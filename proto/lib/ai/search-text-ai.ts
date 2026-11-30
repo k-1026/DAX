@@ -1,5 +1,5 @@
-// AI-1 "문장으로 찾기"의 Claude 버전에 쓰는 순수 부품: 질문 문장(프롬프트), 답의 모양(schema), 답 검사.
-// Claude 답은 그대로 믿지 않고 여기서 다시 검사한다(없는 지역, 범위 밖 숫자는 버림).
+// AI-1 "문장으로 찾기"의 Gemini 버전에 쓰는 순수 부품: 질문 문장(프롬프트), 답의 모양(schema), 답 검사.
+// Gemini 답은 그대로 믿지 않고 여기서 다시 검사한다(없는 지역, 범위 밖 숫자는 버림).
 // 시험(tests/search-text-ai.test.mjs)에서 바로 불러 쓰도록 값 import 없이 만든다.
 import type { InterpretedFilters, Interpretation } from "./search-text";
 
@@ -16,9 +16,10 @@ export type SearchLimits = {
 const FLOOR_KEYS = ["ground1", "upper", "basement"] as const;
 const FLOOR_LABELS: Record<(typeof FLOOR_KEYS)[number], string> = { ground1: "1층", upper: "지상 2층 이상", basement: "지하" };
 
-const nullableNumber = { anyOf: [{ type: "number" }, { type: "null" }] };
+// "숫자 또는 빈칸"은 Gemini가 받아 주는 기본 방식(type 목록)으로 쓴다. 11/30 함께 정함.
+const nullableNumber = { type: ["number", "null"] };
 
-/** Claude가 돌려줄 JSON 모양 */
+/** Gemini가 돌려줄 JSON 모양 */
 export const SEARCH_TEXT_SCHEMA = {
   type: "object",
   properties: {
@@ -30,7 +31,7 @@ export const SEARCH_TEXT_SCHEMA = {
     deposit_max: nullableNumber,
     area_min_pyeong: nullableNumber,
     area_max_pyeong: nullableNumber,
-    industry: { anyOf: [{ type: "string" }, { type: "null" }] },
+    industry: { type: ["string", "null"] },
   },
   required: ["gu", "dong", "unknown_areas", "floors", "rent_max", "deposit_max", "area_min_pyeong", "area_max_pyeong", "industry"],
   additionalProperties: false,
@@ -92,7 +93,7 @@ export type AiInterpretation = Interpretation & {
   unknownAreas: string[];
 };
 
-/** Claude 답(JSON)을 검사해서 규칙 방식과 같은 모양(Interpretation)으로 바꾼다. 모양이 틀리면 null. */
+/** Gemini 답(JSON)을 검사해서 규칙 방식과 같은 모양(Interpretation)으로 바꾼다. 모양이 틀리면 null. */
 export function toInterpretation(raw: unknown, areas: Record<string, string[]>, limits: SearchLimits): AiInterpretation | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const data = raw as Record<string, unknown>;
@@ -106,7 +107,7 @@ export function toInterpretation(raw: unknown, areas: Record<string, string[]>, 
   for (const gu of stringList(data.gu)) if (knownGu.has(gu) && !filters.gu.includes(gu)) filters.gu.push(gu);
   for (const dong of stringList(data.dong)) if (knownDong.has(dong) && !filters.dong.includes(dong)) filters.dong.push(dong);
 
-  // 대구 밖 지역: Claude가 unknown_areas에 적은 이름. 대구 이름(줄임말 "수성" 포함)이 잘못 들어오면 뺀다.
+  // 대구 밖 지역: Gemini가 unknown_areas에 적은 이름. 대구 이름(줄임말 "수성" 포함)이 잘못 들어오면 뺀다.
   const knownStems = new Set([...knownGu].map((gu) => gu.replace(/[구군]$/, "")));
   const unknownAreas: string[] = [];
   for (const name of stringList(data.unknown_areas)) {

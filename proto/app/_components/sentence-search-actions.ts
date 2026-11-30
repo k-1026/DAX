@@ -1,14 +1,14 @@
 "use server";
 // "문장으로 찾기" [조건으로 바꾸기]. 성공했을 때만 횟수를 1회 차감한다.
-// Claude(Haiku 5.5)로 풀고, 키가 없거나 실패하면 규칙 방식으로 대신 푼다(lib/ai/search-text-claude.ts).
+// Gemini(gemini-3.5-flash-lite)로 풀고, 키가 없거나 실패하면 규칙 방식으로 대신 푼다(lib/ai/search-text-gemini.ts).
 import { filtersToQuery } from "@/lib/ai/search-text";
 import { outsideAreaMessage } from "@/lib/ai/search-text-ai";
-import { interpretSearchTextSmart } from "@/lib/ai/search-text-claude";
+import { interpretSearchTextSmart } from "@/lib/ai/search-text-gemini";
 import { getAiStatus, consumeAi } from "@/lib/ai/usage";
 import { getAreas } from "@/lib/search/listings";
 
 export type SentenceResult =
-  | { ok: true; chips: string[]; notes: string[]; href: string; remaining: number | null; source: "claude" | "rule" }
+  | { ok: true; chips: string[]; notes: string[]; href: string; remaining: number | null; source: "gemini" | "rule" }
   | { ok: false; message: string; remaining: number | null };
 
 export async function convertSearchText(text: string): Promise<SentenceResult> {

@@ -27,7 +27,7 @@ test('대구 밖 지역 안내 문구: 받침에 따라 은/는', () => {
   assert.match(outsideAreaMessage(['LA']), /^LA은\(는\) /);
 });
 
-test('Claude 답을 규칙 방식과 같은 모양·문구로 바꾼다', () => {
+test('Gemini 답을 규칙 방식과 같은 모양·문구로 바꾼다', () => {
   const result = toInterpretation(
     { ...empty, gu: ['수성구'], dong: ['범어동'], floors: ['ground1'], rent_max: 200, deposit_max: 3000, area_min_pyeong: 15, area_max_pyeong: 26 },
     AREAS,
