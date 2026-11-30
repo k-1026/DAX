@@ -1,7 +1,7 @@
 -- 6-G 결제(시험 모드): 결제 주문 기록, 월 구독 요금 설정값
 -- 흐름: 결제 버튼 → 주문 1건(ready) 저장 → 토스페이먼츠 결제창 → 승인 성공 시 paid + 구독 1개월 부여
 -- 주문과 구독은 서버(서비스 키)만 바꾼다. 사용자는 자기 주문만 조회할 수 있다.
--- 되돌리기: supabase/rollback/20261130000100_payment_orders_rollback.sql
+-- 되돌리기: supabase/rollback/20261130031109_payment_orders_rollback.sql
 
 create table public.payment_orders (
   id            bigint generated always as identity primary key,
@@ -35,7 +35,9 @@ create policy "본인 또는 관리자만 결제 주문 조회"
   on public.payment_orders for select to authenticated
   using (user_id = (select auth.uid()) or (select public.is_admin()));
 
--- 월 구독 요금(원). 팀이 금액을 정하기 전까지 가정값 9,900원. 관리자 설정값 화면에서 바꿀 수 있다.
+-- 월 구독 요금(원). 팀이 금액을 정하기 전까지 가정값 9,900원.
+-- 바꾸는 법: 시험 DB 적용 전이면 이 숫자를 고친다. 적용 뒤라면 Supabase 화면이 아니라 새 migration 파일로 update 한다.
+-- (관리자 설정값 화면은 보기 전용이다. 실서비스 DB에는 migration 파일만 적용된다.)
 insert into public.app_settings (key, value, description) values
   ('subscription.monthly_price', '9900', '월 구독 요금 (원)')
 on conflict (key) do nothing;
