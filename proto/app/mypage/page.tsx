@@ -114,6 +114,17 @@ async function MypageContent() {
         }
       />
 
+      <Section title="구독">
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          {access.tier === "subscriber"
+            ? "구독 중이에요. 이용 기간 확인과 해지는 구독 화면에서 할 수 있어요."
+            : "구독하면 새 매물 알림과 24시간 먼저 보기를 쓸 수 있어요."}
+        </p>
+        <Link href="/subscribe" className="self-start text-sm text-accent underline">
+          {access.tier === "subscriber" ? "내 구독 관리" : "구독 안내 보기"}
+        </Link>
+      </Section>
+
       <Section title="선호 조건">
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           한 세트만 저장돼요. 검색 화면에서 &ldquo;내 선호 조건으로 검색&rdquo;을 누르면 바로 적용돼요.
