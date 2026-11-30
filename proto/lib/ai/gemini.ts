@@ -20,18 +20,37 @@ export function getGemini(): GoogleGenAI | null {
 
 export type GeminiJsonResult = { ok: true; data: unknown } | { ok: false; reason: "no_key" | "not_completed" | "bad_json" | "error" };
 
-/**
- * 정해진 JSON 모양(schema)으로만 답을 받는다.
- * 실패해도 던지지 않고 ok=false로 돌려준다. 화면이 멈추지 않게 하기 위해서다.
- */
-export async function askGeminiJson(params: {
+type AskParams = {
   system: string;
   user: string;
   schema: Record<string, unknown>;
   model?: string;
-}): Promise<GeminiJsonResult> {
+  /**
+   * 한 번 물을 때 기다리는 시간(밀리초). 기본 10초.
+   * 사용자 화면(문장으로 찾기)은 기본값을 쓴다. 주 1회 작업은 30초를 쓴다. 11/30 함께 정함.
+   */
+  timeoutMs?: number;
+  /** 실패했을 때 바로 다시 묻는 횟수. 기본 0번. 주 1회 작업은 1번. 11/30 함께 정함. */
+  retries?: number;
+};
+
+/**
+ * 정해진 JSON 모양(schema)으로만 답을 받는다.
+ * 실패해도 던지지 않고 ok=false로 돌려준다. 화면이 멈추지 않게 하기 위해서다.
+ */
+export async function askGeminiJson(params: AskParams): Promise<GeminiJsonResult> {
   const client = getGemini();
   if (!client) return { ok: false, reason: "no_key" };
+  const attempts = 1 + Math.max(0, Math.floor(params.retries ?? 0));
+  let last: GeminiJsonResult = { ok: false, reason: "error" };
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    last = await askOnce(client, params);
+    if (last.ok) return last;
+  }
+  return last;
+}
+
+async function askOnce(client: GoogleGenAI, params: AskParams): Promise<GeminiJsonResult> {
   try {
     const interaction = await client.interactions.create(
       {
@@ -39,13 +58,13 @@ export async function askGeminiJson(params: {
         system_instruction: params.system,
         input: params.user,
         response_format: { type: "text", mime_type: "application/json", schema: params.schema },
-        // 쉬운 변환 작업이라 생각을 적게 하도록 한다(속도). 11/30 함께 정함.
+        // 쉬운 변환·분류 작업이라 생각을 적게 하도록 한다(속도). 11/30 함께 정함.
         generation_config: { thinking_level: "low", max_output_tokens: 2048 },
         // 한 번 묻고 끝나므로 Google 쪽에 다시 불러오기용으로 보관하지 않는다. 11/30 함께 정함.
         store: false,
       },
-      // 사용자 화면이라 10초 안에 답이 없으면 다시 시도하지 않고 규칙 방식으로 넘어간다. 11/30 함께 정함.
-      { timeout_ms: 10_000, retries: { strategy: "none" } },
+      // 다시 묻기는 위의 askGeminiJson이 정해진 횟수만큼 직접 한다(부품 자체의 자동 재시도는 끔).
+      { timeout_ms: params.timeoutMs ?? 10_000, retries: { strategy: "none" } },
     );
     if (interaction.status && interaction.status !== "completed") return { ok: false, reason: "not_completed" };
     const text = interaction.output_text;
