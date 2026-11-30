@@ -21,16 +21,12 @@ export function paymentReady() {
   return Boolean(client?.startsWith("test_") && secret?.startsWith("test_"));
 }
 
-/** 월 구독 요금. DB 설정값(subscription.monthly_price)을 쓰고, 없으면 기본값. */
+/** 월 구독 요금. DB 함수 payment_monthly_price(설정값 subscription.monthly_price)를 쓰고, 없으면 기본값. */
 export async function monthlyPrice() {
   const db = createServiceClient();
   if (!db) return DEFAULT_PRICE;
-  const { data } = await db
-    .from("app_settings")
-    .select("value")
-    .eq("key", "subscription.monthly_price")
-    .maybeSingle();
-  const value = Number(data?.value);
+  const { data } = await db.rpc("payment_monthly_price");
+  const value = Number(data);
   return Number.isInteger(value) && value > 0 ? value : DEFAULT_PRICE;
 }
 
@@ -62,15 +58,4 @@ export async function confirmPayment(paymentKey: string, orderId: string, amount
   } catch {
     return { ok: false, code: "NETWORK", message: "결제사와 연결하지 못했어요. 잠시 후 다시 시도해 주세요." };
   }
-}
-
-/** 한 달 뒤 같은 날. 그 날이 없는 달이면 그 달 마지막 날(약관 제11조 2항). */
-export function addOneMonth(from: Date) {
-  const next = new Date(from);
-  const day = next.getUTCDate();
-  next.setUTCDate(1);
-  next.setUTCMonth(next.getUTCMonth() + 1);
-  const last = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate();
-  next.setUTCDate(Math.min(day, last));
-  return next;
 }
