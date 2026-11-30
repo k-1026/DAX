@@ -74,6 +74,7 @@ export const SETTING_LABELS: Record<string, Item> = {
 
   "수신 거부 수 전주 대비 주의 배수": I("메일·결제", "수신 거부가 전주보다 이만큼 늘면 주의", "배"),
   "결제 실패 후 유예 시간": I("메일·결제", "결제 실패 후 기다려 주는 시간", "시간"),
+  "월 구독 요금 (원)": I("메일·결제", "한 달 구독 요금", "원"),
 };
 
 export type SettingRow = { key: string; value: unknown; description: string | null };
