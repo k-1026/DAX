@@ -82,3 +82,4 @@
 | 19:20 | C의 PR #8(알림함 + 메일 Gmail로 변경) 검토 | 테스트 50개 통과, lint·타입·줄바꿈 OK, new 최신 위. migration 20261130160000_alerts(지문 e4aee96c6250): 연습 DB에 28개 파일 모두 적용 OK, 주간 단계 맨 앞에 alerts_weekly + 기존 6단계 유지, 알림 만들기 함수 동작, 되돌리기 시 원래 6단계로 복구 확인. 참고: 메일을 Resend→Gmail로 바꾼 것도 같이 들어 있음(환경변수 바뀜 → D에게 알림), 새 부품 nodemailer(머지 후 npm install) | (이 커밋) |
 | 19:25 | 알림 migration 공사 전 확인 | 알림표_아직없음=true, 알림단계_이미있음=false, 기존단계_있음=true → 적용해도 됨 | (이 커밋) |
 | 19:30 | 알림 migration 실행 (시험 DB, 61cf608 고정 링크) | Success. No rows returned → 다음: 생긴 것 확인 | (이 커밋) |
+| 19:35 | 알림 migration 공사 후 확인 | 알림표_생김=true, 알림함수_개수=4, 알림단계_들어감=true, 기존단계_유지=true → **시험 DB 적용 완료** ✅ | (이 커밋) |
