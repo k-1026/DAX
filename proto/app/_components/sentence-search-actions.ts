@@ -23,7 +23,7 @@ export async function convertSearchText(text: string): Promise<SentenceResult> {
       ok: false,
       message:
         status.tier === "guest"
-          ? "비회원 AI 이용 횟수를 모두 썼어요. 로그인하면 하루 10회까지 쓸 수 있어요."
+          ? "비회원 AI 이용 횟수를 모두 썼어요. 로그인하면 하루 5회까지 쓸 수 있어요."
           : "오늘 AI 이용 횟수를 모두 썼어요. 내일 다시 이용할 수 있어요.",
       remaining: 0,
     };

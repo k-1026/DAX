@@ -25,7 +25,7 @@ export async function askSummaryChip(key: string, search: string): Promise<ChipR
   if (status.remaining !== null && status.remaining <= 0) {
     return {
       ok: false,
-      text: guest ? "비회원 AI 이용 횟수를 모두 썼어요. 로그인하면 하루 10회까지 쓸 수 있어요." : "오늘 AI 이용 횟수를 모두 썼어요. 내일 다시 이용할 수 있어요.",
+      text: guest ? "비회원 AI 이용 횟수를 모두 썼어요. 로그인하면 하루 5회까지 쓸 수 있어요." : "오늘 AI 이용 횟수를 모두 썼어요. 내일 다시 이용할 수 있어요.",
       remaining: 0,
     };
   }
