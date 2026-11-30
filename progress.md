@@ -51,3 +51,4 @@
 | 15:20 | 오늘 만든 브랜치 확인 | feat/db-apply-log(PR #4), claude/blissful-gates-2ue0td(오전 세션: Aside 스크립트·확인 SQL·테스트 — 지금 브랜치와 겹침), claude/fervent-lovelace-hfki3c(지금), PR #3 브랜치는 원격에서 사라짐(PR은 남아 있음) | (이 커밋) |
 | 15:25 | PR #4(feat/db-apply-log)에 결과 올림 | 테스트 DB 칸 26개 ✅ 11/30 · B, 1절 4번 확인 대상 수정, 3절 기록 1줄 | PR #4 커밋 07152f3 |
 | 15:30 | 2단계 시작. 확인 질문(PR을 거친 이유) 답: 팀원 승인을 받아 충돌 없이 안전하게 | ✅ 정답. 저장소는 공개(public)라 무료 요금제에서도 보호 규칙이 실제로 작동함 | (이 커밋) |
+| 15:40 | GitHub Settings 들어가 봄 | "You don't have access to repository options" → 내 계정은 관리자 아님(쓰기 권한만). 저장소 주인(k-1026)에게 보호 규칙 켜기를 부탁하기로 함 | (이 커밋) |
