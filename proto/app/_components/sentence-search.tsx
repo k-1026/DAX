@@ -1,5 +1,5 @@
 "use client";
-// 조건 패널 맨 위 "문장으로 찾기" (데모 모양). 규칙 기반 시험용 응답이다.
+// 조건 패널 맨 위 "문장으로 찾기". Claude가 풀었는지, 규칙 방식으로 대신 풀었는지 결과 아래에 표시한다.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { mergeQuery } from "@/lib/search/query";
@@ -77,7 +77,9 @@ export function SentenceSearch({ summary }: { summary: AiSummary }) {
               ))}
               <p className="text-xs font-medium text-ok">✓ 조건 상자와 추천에 바로 반영했어요.</p>
               <p className="text-[11px] text-faint">
-                {remainingText(summary, remaining)} · 시험용 응답(규칙 기반)이에요. 바뀐 조건은 아래에서 바로 고칠 수 있어요.
+                {remainingText(summary, remaining)} ·{" "}
+                {result.source === "claude" ? "AI(Claude)가 만든 결과라 틀릴 수 있어요." : "시험용 응답(규칙 기반)이에요."} 바뀐 조건은 아래에서 바로 고칠 수
+                있어요.
               </p>
             </>
           ) : (
