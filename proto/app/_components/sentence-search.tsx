@@ -78,8 +78,9 @@ export function SentenceSearch({ summary }: { summary: AiSummary }) {
               <p className="text-xs font-medium text-ok">✓ 조건 상자와 추천에 바로 반영했어요.</p>
               <p className="text-[11px] text-faint">
                 {remainingText(summary, remaining)} ·{" "}
-                {result.source === "gemini" ? "AI(Gemini)가 만든 결과라 틀릴 수 있어요." : "시험용 응답(규칙 기반)이에요."} 바뀐 조건은 아래에서 바로 고칠 수
-                있어요.
+                {result.source === "gemini"
+                  ? "AI가 알아들은 조건이에요. 다르면 아래에서 바로 고칠 수 있어요."
+                  : "시험용 응답(규칙 기반)이에요. 바뀐 조건은 아래에서 바로 고칠 수 있어요."}
               </p>
             </>
           ) : (
