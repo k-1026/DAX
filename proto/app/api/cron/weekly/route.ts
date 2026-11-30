@@ -1,6 +1,7 @@
-// 예약 실행용: 매주 월요일 새벽 3시 주간 실행 (피드백 분석 → 품질 평가 → 개선 제안)
+// 예약 실행용: 매주 월요일 새벽 3시 주간 실행 (알림함 → 피드백 분석 → 품질 평가 → 개선 제안)
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { alertsStep } from "@/lib/alerts/weekly";
 import { GEMINI_CHECK_MODEL, GEMINI_MODEL, getGemini } from "@/lib/ai/gemini";
 import { buildWeeklyAiFailureMail, hasWeeklyAiFailures, type WeeklyAiFailures } from "@/lib/ai/weekly-alert";
 import { fakeClassifier, feedbackSteps } from "@/lib/feedback/analysis";
@@ -66,6 +67,7 @@ export async function POST(request: NextRequest) {
     call,
     runId as string,
     [
+      alertsStep(),
       ...feedbackSteps({ primary, secondary, alertTo, deliver }),
       qualityStep(),
       ...improvementSteps(useGemini ? geminiGrouper(onGroupFail) : fakeGrouper()),

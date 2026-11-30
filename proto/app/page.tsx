@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { AlertsBell } from "@/app/_components/alerts-bell";
 import { Avatar } from "@/app/_components/avatar";
 import { FontSizeControl } from "@/app/_components/font-size-control";
 import { date, won } from "@/app/_components/listing-card";
@@ -78,6 +79,7 @@ async function UserStatus() {
 
   return (
     <div className="flex items-center gap-3 text-sm">
+      <AlertsBell />
       <Link href="/mypage" aria-label="마이페이지로 이동" title="마이페이지">
         <Avatar url={profile?.avatar_url} name={name} size={36} />
       </Link>
