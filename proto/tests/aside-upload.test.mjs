@@ -57,3 +57,20 @@ test('전체 검사: 겹치는 매물번호는 막고, 빈 항목이 많으면 �
 
   assert.ok(checkItems([]).errors.some((e) => /0건/.test(e)));
 });
+
+test('Aside 견본 CSV(27칸)의 칸 이름을 시험 DB 칸 이름으로 바꾼다', () => {
+  const pairs = {
+    유형: 'property_type', 세부유형: 'subtype', 거래유형: 'deal_type', 현재용도: 'current_use',
+    추천용도: 'recommended_use', 노출시작일: 'posted_at', 역거리_m: 'station_distance_m', 정류소거리_m: 'bus_stop_distance_m',
+  };
+  for (const [korean, key] of Object.entries(pairs)) assert.equal(headerKey(korean), key, korean);
+  // 시험 DB에 없던 칸은 일부러 빼고 올린다.
+  assert.equal(headerKey('합쳐진_매물수'), null);
+  assert.equal(headerKey('삭제된_매물번호'), null);
+});
+
+test('전체층은 화면이 쓰는 글자 그대로 둔다 ("5층")', () => {
+  const { item, problems } = normalizeItem({ total_floors: '5층' });
+  assert.deepEqual(problems, []);
+  assert.equal(item.total_floors, '5층');
+});

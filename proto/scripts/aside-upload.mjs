@@ -40,28 +40,30 @@ const HEADER_ALIASES = {
   maintenance_fee: ["관리비", "관리비(만원)"],
   url: ["링크", "주소링크", "원문", "원문링크", "매물링크"],
   confirmed_at: ["확인일", "확인일자", "매물확인일", "확인날짜"],
-  posted_at: ["게시일", "등록일", "게시일자", "등록일자"],
+  posted_at: ["게시일", "등록일", "게시일자", "등록일자", "노출시작일"],
   lat: ["위도"],
   lng: ["경도"],
   building_name: ["건물명", "건물이름"],
   address: ["주소", "도로명주소"],
   jibun: ["지번", "지번주소"],
-  property_type: ["매물종류", "매물 종류", "종류"],
-  subtype: ["세부종류", "세부 종류"],
-  current_use: ["현재업종", "현업종", "현재 업종"],
-  recommended_use: ["추천업종", "추천 업종"],
+  property_type: ["매물종류", "매물 종류", "종류", "유형"],
+  subtype: ["세부종류", "세부 종류", "세부유형"],
+  deal_type: ["거래유형", "거래 유형", "거래종류"],
+  current_use: ["현재업종", "현업종", "현재 업종", "현재용도"],
+  recommended_use: ["추천업종", "추천 업종", "추천용도"],
   building_use_class: ["건축물용도", "건축물 용도", "용도"],
   approval_date: ["사용승인일", "준공일"],
-  station_distance_m: ["역거리", "지하철거리", "역까지거리(m)"],
-  bus_stop_distance_m: ["버스정류장거리", "정류장거리", "정류장까지거리(m)"],
+  station_distance_m: ["역거리", "지하철거리", "역까지거리(m)", "역거리_m"],
+  bus_stop_distance_m: ["버스정류장거리", "정류장거리", "정류장까지거리(m)", "정류소거리_m"],
   features: ["특징", "매물특징", "설명", "상세설명"],
   status: ["상태", "거래상태"],
 };
 
 const NUMBER_FIELDS = new Set([
   "area_m2", "supply_area_m2", "deposit", "rent", "maintenance_fee", "lat", "lng",
-  "total_floors", "station_distance_m", "bus_stop_distance_m",
+  "station_distance_m", "bus_stop_distance_m",
 ]);
+// 전체층(total_floors)은 화면이 "2층/5층"처럼 글자로 쓰므로 숫자로 바꾸지 않는다.
 const DATE_FIELDS = new Set(["confirmed_at", "posted_at", "approval_date"]);
 
 const squash = (text) => String(text).replace(/\s+/g, "").toLowerCase();
