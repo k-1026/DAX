@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D : ON 중간발표 2 대본</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--main:#2b8a7e;--main-d:#1f6660;--soft:#f2f9f7;--soft-2:#e3f2ef;--line:#dde5e2;--ink:#1c2321;--sub:#4a5652;--muted:#7c8a86;--amber:#b9821c;--amber-bg:#fbf2df;--fs:19px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif;color:var(--ink);background:#e9eeec;line-height:1.7;font-size:16px;letter-spacing:-.01em;word-break:keep-all}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px 80px}
+header.top{background:#fff;border-bottom:1px solid var(--line)}
+header.top .wrap{padding:40px 16px 26px}
+header.top .bar{width:56px;height:5px;border-radius:3px;background:var(--main);margin-bottom:16px}
+header.top h1{font-size:32px;line-height:1.3;font-weight:800}
+header.top h1 em{font-style:normal;color:var(--main)}
+header.top p{margin-top:8px;color:var(--sub);font-size:15px}
+.how{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:14px;color:var(--sub)}
+.how span{display:flex;align-items:center;gap:6px}
+.chip{display:inline-block;border-radius:6px;padding:0 8px;font-weight:700;font-size:13px}
+nav.toc{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.toc .wrap{display:flex;gap:6px;align-items:center;padding:9px 16px}
+nav.toc .links{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+nav.toc a{flex:none;text-decoration:none;font-size:13.5px;font-weight:700;color:var(--main-d);background:var(--soft-2);border-radius:99px;padding:5px 11px;white-space:nowrap}
+.tools{flex:none;display:flex;gap:6px;align-items:center}
+.tools button{border:0;background:var(--soft-2);color:var(--main-d);font-weight:800;border-radius:8px;height:30px;min-width:32px;padding:0 9px;cursor:pointer;font-family:inherit;font-size:13.5px}
+#sw{background:var(--main);color:#fff;font-variant-numeric:tabular-nums;min-width:66px}
+section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px 30px;margin-top:20px}
+.sh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.no{flex:none;width:40px;height:40px;border-radius:11px;background:var(--main);color:#fff;font-weight:800;font-size:20px;display:grid;place-items:center}
+section h2{font-size:23px;font-weight:800;line-height:1.3}
+h2.sub{font-size:22px;font-weight:800;margin-bottom:12px}
+.time{margin-left:auto;font-size:14px;color:var(--muted);background:var(--soft);border-radius:99px;padding:4px 12px;font-variant-numeric:tabular-nums}
+.time b{color:var(--main-d)}
+p.say{font-size:var(--fs);line-height:1.85;margin:10px 0}
+p.say b{color:var(--main-d)}
+p.act{margin:18px 0 4px}
+p.act span{display:inline-block;font-size:14px;font-weight:700;color:var(--sub);background:#eef1f0;border-radius:6px;padding:2px 10px}
+code{font-family:Consolas,"D2Coding",monospace;font-size:.9em;background:var(--soft);color:var(--main-d);border-radius:4px;padding:1px 5px}
+ol.demo{list-style:none;counter-reset:d;margin:10px 0}
+ol.demo li{counter-increment:d;position:relative;padding:10px 14px 10px 50px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--soft);font-size:var(--fs);line-height:1.75}
+ol.demo li::before{content:counter(d);position:absolute;left:14px;top:13px;width:26px;height:26px;border-radius:50%;background:var(--main);color:#fff;font-size:14px;font-weight:800;display:grid;place-items:center;line-height:1}
+ol.demo li b{color:var(--main-d)}
+details.easy{margin:16px 0 4px;border:1px solid #cfe3de;border-radius:12px;background:var(--soft);overflow:hidden}
+details.easy summary{cursor:pointer;list-style:none;padding:10px 14px;font-weight:800;color:var(--main-d);font-size:15px}
+details.easy summary::-webkit-details-marker{display:none}
+details.easy summary::after{content:" ▾";color:var(--muted);font-weight:500}
+details.easy:not([open]) summary::after{content:" ▸"}
+details.easy ul{margin:0 14px 12px 32px;color:var(--sub);font-size:15px}
+details.easy li{margin:5px 0;line-height:1.6}
+details.easy li b{color:var(--ink)}
+.next{margin-top:18px;background:var(--main);color:#fff;font-weight:800;font-size:15px;border-radius:10px;padding:9px 16px;text-align:right}
+.gl{width:100%;border-collapse:collapse;font-size:15px}
+.gl th{background:var(--soft-2);color:var(--main-d);text-align:left;padding:8px 10px;font-size:14px}
+.gl td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top;color:var(--sub)}
+.gl td:first-child{color:var(--ink);font-weight:700;white-space:nowrap}
+.gl td:nth-child(2){color:var(--main-d);font-weight:700;white-space:nowrap}
+.tw{overflow-x:auto}
+.qa{margin:8px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.qa summary{cursor:pointer;list-style:none;padding:11px 14px;font-weight:700;background:var(--soft);display:flex;gap:8px;font-size:16px}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::before{content:"Q";color:#fff;background:var(--main);border-radius:5px;font-size:12px;padding:0 6px;height:20px;line-height:20px;flex:none;margin-top:2px}
+.qa div{padding:11px 14px;color:var(--sub);font-size:16px}
+.qa div::before{content:"A  ";font-weight:800;color:var(--main)}
+ul.chk{list-style:none}
+ul.chk li{margin:6px 0}
+ul.chk label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:16px;color:var(--sub);padding:8px 12px;border:1px solid var(--line);border-radius:10px}
+ul.chk input{width:18px;height:18px;margin-top:4px;accent-color:var(--main);flex:none}
+ul.chk input:checked+span{text-decoration:line-through;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:30px}
+@media (max-width:640px){section{padding:20px 18px}header.top h1{font-size:26px}.time{margin-left:0}:root{--fs:17.5px}}
+@media print{nav.toc{display:none}body{background:#fff}section{border-color:#ccc}details>*{display:block}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="bar"></div>
+  <h1>D : ON 중간발표 2<br><em>발표 대본</em> · 약 10분</h1>
+  <p>발표 브랜치 최신본 <code>261127_DON_중간발표2.html</code>(팀원 수정 + 새 2장) 기준 · 8장</p>
+  <div class="how">
+    <span><span class="chip" style="background:var(--main);color:#fff">→ 넘김</span> 여기서 → 키</span>
+    <span><span class="chip" style="background:#eef1f0;color:var(--sub)">✋ 손짓</span> 읽지 않음</span>
+    <span><span class="chip" style="background:var(--soft-2);color:var(--main-d)">💡 쉽게 말하면</span> 이해용 · 질문 대비 (눌러서 접기)</span>
+    <span><b style="color:var(--main-d)">0:30 → 1:30</b> 장이 끝날 때 목표 시각</span>
+  </div>
+</div></header>
+<nav class="toc"><div class="wrap">
+  <div class="links"><a href="#s1">1 표지</a><a href="#s2">2 진행상황</a><a href="#s3">3 시스템 구조</a><a href="#s4">4 개발①</a><a href="#s5">5 개발②</a><a href="#s6">6 개발③</a><a href="#s7">7 데모</a><a href="#s8">8 앞으로</a><a href="#gl">용어 사전</a><a href="#qa">예상 질문</a><a href="#chk">발표 전 확인</a></div>
+  <div class="tools"><button id="fold" title="쉽게 말하면 칸 모두 접기/펴기">💡</button><button id="fm" title="글자 작게">가-</button><button id="fp" title="글자 크게">가+</button><button id="sw" title="연습 타이머 (누르면 시작/정지, 두 번 누르면 초기화)">00:00</button></div>
+</div></nav>
+<div class="wrap">
+<section id="s1"><div class="sh"><span class="no">1</span><h2>표지</h2><span class="time">0:00 → <b>0:30</b></span></div><p class="say">안녕하세요. D : ON 팀입니다.</p>
+<p class="say">D : ON은 공실 용도별 매물 추천 AI 서비스입니다. 대구에서 가게 자리를 찾는 분이 <b>내 업종에 맞는 빈 상가</b>를 고를 수 있도록 돕는 PC 웹 서비스입니다.</p>
+<p class="say">오늘은 현재 진행상황, 시스템 구조, 앱 개발 단계, 데모, 앞으로 할 일 순서로 말씀드리겠습니다.</p>
+<details class="easy" open><summary>💡 쉽게 말하면</summary><ul><li><b>MVP</b>는 핵심 기능만 넣은 첫 버전이에요. 지금은 PC 웹만 있어요.</li><li>"공실 용도별 매물 추천"은 "이 빈 상가가 카페에 맞는지, 음식점에 맞는지"를 알려 주는 서비스라는 뜻이에요.</li></ul></details><div class="next">→ 넘김</div></section>
+<section id="s2"><div class="sh"><span class="no">2</span><h2>현재 진행상황</h2><span class="time">0:30 → <b>1:30</b></span></div><p class="say">먼저 지금 어디까지 왔는지입니다. 저희는 웹사이트를 <b>0단계부터 9단계까지</b> 나눠서 만들고 있습니다.</p>
+<p class="act"><span>✋ 위쪽 줄을 왼쪽에서 오른쪽으로 가리키며</span></p>
+<p class="say">근거 정리, 기술 구조, 데이터 설계, 자동 갱신, 추천 메일은 끝났고, 로그인, 사용자 화면, 관리자 화면은 일부가 남았습니다. 배포는 마지막 단계로 남아 있습니다.</p>
+<p class="act"><span>✋ 가운데 주황색 5단계를 가리키며</span></p>
+<p class="say">5단계 스코어링은 <b>"이 자리가 이 업종에 맞는가"를 계산하는 점수 공식</b>을 넣는 단계입니다. 이 공식은 스코어링 팀이 따로 만들고 있어서, 아래에 세부 진행을 펼쳐 두었습니다.</p>
+<p class="act"><span>✋ 아래 패널을 가리키며</span></p>
+<p class="say">범위 좁히기, 정답지 확정, 공공데이터 수집, 점수 공식 설계, 백테스팅까지 마쳤고, 지금은 마지막 6단계인 <b>보완 및 통합</b>을 진행하고 있습니다.</p>
+<p class="say">공식이 확정되면, 앱에 미리 만들어 둔 점수 자리에 연결합니다.</p>
+<details class="easy" open><summary>💡 쉽게 말하면</summary><ul><li><b>위 줄</b>은 웹사이트를 만드는 순서, <b>아래 패널</b>은 그중 5단계에 들어갈 "점수 공식"을 만드는 순서예요.</li><li><b>백테스팅</b>: 정답을 이미 아는 장소(잘 맞는 자리 사례)에 공식을 돌려서, 실제로 높은 점수가 나오는지 시험하는 것.</li><li><b>보완 및 통합</b>: 근거를 찾아 계산식을 고치고, 팀원들이 나눠서 고친 공식을 하나의 기준 버전으로 합치는 일.</li><li>앱은 공식을 기다리는 동안 <b>꽂을 자리</b>(점수 저장 표, 갱신 흐름의 점수 칸, 연결 규격서)를 먼저 만들어 두었어요.</li></ul></details><div class="next">→ 넘김</div></section>
+<section id="s3"><div class="sh"><span class="no">3</span><h2>시스템 구조</h2><span class="time">1:30 → <b>3:00</b></span></div><p class="say">다음은 시스템 구조입니다. 그림은 <b>왼쪽에서 오른쪽으로</b> 보시면 됩니다.</p>
+<p class="say">원칙은 화면과 서버를 <b>TypeScript 한 언어로</b> 만들고, 서버는 직접 관리하지 않고 <b>빌려 쓰는 관리형 서비스</b>를 쓰는 것입니다. 적은 인원으로 운영하기 위해서입니다.</p>
+<p class="act"><span>✋ 첫 번째 칸</span></p>
+<p class="say">맨 왼쪽은 사용자와, <b>매물을 모아 오는 프로그램</b> Aside입니다. Aside는 3일마다 매물을 모으도록 설계했고, 자동으로 돌리는 부분은 아직 연결 전입니다.</p>
+<p class="act"><span>✋ 두 번째 칸</span></p>
+<p class="say">두 번째는 웹사이트, Next.js입니다. 사용자·관리자 화면과 서버 기능이 한 프로젝트 안에 있습니다. 매물은 <b>정해진 주소 한 곳으로만</b> 들어오고, 저희가 정한 비밀 키를 가진 프로그램만 쓸 수 있어서 가짜 매물을 넣을 수 없습니다.</p>
+<p class="act"><span>✋ 세 번째 칸</span></p>
+<p class="say">세 번째는 Supabase, 로그인과 데이터 창고입니다. 가장 중요한 점은 <b>권한을 화면이 아니라 데이터베이스에서 판단한다</b>는 것입니다. 내가 담은 매물은 나만 보이고, 관리자인지 적는 칸은 본인이 바꿀 수 없고, 담기 한도는 검사 함수가 확인합니다.</p>
+<p class="act"><span>✋ 네 번째 칸</span></p>
+<p class="say">맨 오른쪽은 오케스트레이터, <b>작업 순서를 지휘하는 프로그램</b>입니다. 매물이 들어오면 품질 검사, 변화 비교, 검증, 점수, 메일 순서로 처리합니다. 점수는 공식이 정해지면 연결하고, 지금은 건너뜁니다.</p>
+<p class="say">실행 시각은 데이터베이스 안의 알람 시계인 pg_cron이 정하고, 실제 일은 앱이 합니다. 이 예약 실행은 배포한 뒤에 등록합니다.</p>
+<p class="act"><span>✋ 오른쪽 아래 "상시 · 주 1회"와 빨간 점선</span></p>
+<p class="say">매주 한 번 사용자 리뷰를 분석하는데, 리뷰를 이유별로 나누는 일은 <b>AI가 맡을 예정</b>입니다. AI는 분류만 하고, 그 결과로 가중치 보정안이 만들어지며, <b>관리자가 승인해야</b> 점수에 반영됩니다.</p>
+<p class="act"><span>✋ 위쪽 외부 서비스</span></p>
+<p class="say">지도는 카카오맵, 메일은 Resend를 씁니다. 노란 점선인 AI와 결제는 아직 연결 전입니다.</p>
+<details class="easy" open><summary>💡 Next.js와 TypeScript</summary><ul><li><b>TypeScript</b>(타입스크립트)는 <b>언어</b>, <b>Next.js</b>(넥스트제이에스)는 그 언어로 웹사이트를 만드는 <b>도구(틀)</b>예요. 한국어와, 한국어로 책을 만드는 출판 틀의 관계예요.</li><li>TypeScript는 "이 칸엔 숫자만" 같은 약속을 미리 정해 두고, 숫자 자리에 글자를 넣거나 등급 이름에 오타를 내면 <b>실행 전에</b> 알려 줘요.</li><li>Next.js는 폴더 이름이 곧 사이트 주소가 되고, 화면과 서버 기능을 한 프로젝트 안에서 만들 수 있어요. "16"은 버전 번호예요.</li></ul></details>
+<details class="easy" open><summary>💡 Supabase · Auth · Postgres</summary><ul><li><b>Supabase</b>(수파베이스): 데이터베이스, 로그인, 파일 저장을 빌려주는 서비스.</li><li><b>Auth</b>(오스): 로그인 담당. 카카오·이메일 로그인과 로그인 상태 유지(입장 팔찌 같은 것)를 해 줘요. 비밀번호는 우리 코드가 직접 다루지 않아요.</li><li><b>Postgres</b>(포스트그레스): 데이터 창고. 표 35개를 설계했고 지금 32개를 만들었어요. 권한 검사도 여기서 해요.</li><li><b>Storage</b>(스토리지): 프로필 사진 같은 파일 저장 공간.</li></ul></details>
+<details class="easy" open><summary>💡 RLS · 열 권한 · security definer</summary><ul><li><b>행 단위 권한(RLS, 알엘에스)</b>: 표의 <b>줄마다</b> 누가 볼 수 있는지 정해요. → 내가 담은 매물은 나만 보여요.</li><li><b>열 권한</b>: 표의 <b>칸마다</b> 누가 고칠 수 있는지 정해요. → 이름·사진은 고칠 수 있지만 "관리자 여부" 칸은 못 고쳐요.</li><li><b>security definer 함수</b>(시큐리티 데피너): 데이터를 <b>정해진 함수로만</b> 바꾸게 하고, 함수가 먼저 검사해요. → 로그인 회원이 4번째 매물을 담으려 하면 거절해요.</li><li><b>등급 확인 실패 → 가장 낮은 권한</b>: 모르면 비로그인처럼 처리해요. 모를 땐 열어 주지 않는 게 안전하니까요.</li></ul></details>
+<details class="easy" open><summary>💡 오케스트레이터 · pg_cron</summary><ul><li><b>오케스트레이터</b>: "지휘자". 갱신 한 번을 실행 기록 한 건으로 남기고, 실패하면 최대 3번 다시 시도해요. 지휘는 웹사이트 서버가, 실제 계산은 데이터베이스 안의 함수가 해요.</li><li><b>품질 검사</b>: 필수 항목이 빠진 매물이 10% 이상이거나 매물 수가 30% 이상 변하면 멈춰요. 수집이 고장 났을 수 있어서예요.</li><li><b>pg_cron</b>(피지 크론): 데이터베이스 안의 <b>알람 시계</b>. 5분마다 상태 점검, 매시 메일 정리, 매주 월요일 새벽 분석 주소를 불러요. 시각은 DB가, 일은 앱이 해요.</li><li><b>리뷰 → 점수</b>: AI는 리뷰를 분류만 하고, 점수는 관리자가 승인한 보정안으로만 바뀌어요(설계).</li></ul></details><div class="next">→ 넘김</div></section>
+<section id="s4"><div class="sh"><span class="no">4</span><h2>앱 개발 단계 ① 기획·설계 (0~2단계)</h2><span class="time">3:00 → <b>4:20</b></span></div><p class="say">이제 앱을 만든 순서입니다. 앞 장의 0~9단계 가운데 기획과 설계에 해당하는 0단계부터 2단계입니다.</p>
+<p class="act"><span>✋ 왼쪽 상자 · 0단계</span></p>
+<p class="say">0단계에서는 기능을 아이디어가 아니라 <b>사용자 불만 데이터</b>에서 뽑았습니다. 불만 513건 중 허위매물 관련이 268건, <b>52퍼센트</b>였고, 조건으로 거를 수 없다는 불만도 97건 있었습니다.</p>
+<p class="say">그래서 3일마다 다시 확인해 "나간 매물"을 표시하고, 허위가 의심되면 신호 다섯 가지를 이유와 함께 보여 주고, 중개사에게 물어볼 질문을 만들어 줍니다. 조건 입력은 문장으로 찾기로, 비교는 담기와 나란히 비교로 대응합니다.</p>
+<p class="act"><span>✋ 가운데 상자 · 1단계</span></p>
+<p class="say">1단계 기술 구조는 앞 장에서 보신 그대로입니다. Next.js와 Supabase를 쓰고, 배포는 Vercel로 할 예정입니다.</p>
+<p class="act"><span>✋ 오른쪽 상자 · 2단계</span></p>
+<p class="say">2단계 데이터 설계에서는 표를 일곱 묶음, 35개로 설계했고 지금 32개를 만들었습니다. 그리고 <b>나중에 바뀔 것에 대비</b>했습니다. 점수는 갈아 끼울 수 있게 비워 두었고, AI는 점수를 바꾸지 못하게 했고, 중요한 변경은 관리자 승인을 거치게 했습니다.</p>
+<details class="easy" open><summary>💡 쉽게 말하면</summary><ul><li><b>표 35개 / 32개</b>: 표는 엑셀 시트 같은 것. 결제 수단, AI 결과 저장처럼 아직 연결 전인 기능의 표는 연결할 때 만들어요.</li><li><b>점수는 교체형</b>: 점수 공식이 없어서 버전별로 저장하는 자리만 만들어 두고, 공식이 나오면 끼워 넣어요(게임 카트리지 갈아 끼우듯).</li><li><b>의심 신호 5가지</b>: 같은 장소 중복, 오래된 게시, 반복 재등록, 주변보다 지나치게 저렴, 주택 용도 건물.</li></ul></details><div class="next">→ 넘김</div></section>
+<section id="s5"><div class="sh"><span class="no">5</span><h2>앱 개발 단계 ② 권한·자동화·점수 (3~5단계)</h2><span class="time">4:20 → <b>5:40</b></span></div><p class="act"><span>✋ 왼쪽 상자 · 3단계 등급 표</span></p>
+<p class="say">3단계는 로그인과 권한입니다. 비로그인은 AI를 브라우저당 3번, 로그인 회원은 3곳 담기, 2곳 비교, AI <b>하루 5번</b>, 구독 회원은 담기 제한 없이 5곳 비교, AI <b>하루 20번</b>입니다. AI 횟수는 비용 예상을 보고 정했습니다.</p>
+<p class="say">이 한도는 화면이 아니라 데이터베이스가 판단하고, 등급을 확인하지 못하면 가장 낮은 권한으로 처리합니다. 구독 회원에게는 담은 매물에 메모를 남기는 기능도 추가했습니다.</p>
+<p class="act"><span>✋ 가운데 상자 · 4단계</span></p>
+<p class="say">4단계 오케스트레이터는 테스트 DB에서 시험을 마쳤습니다. 수집이 이상하면 반영을 멈추고, 실패하면 세 번까지 다시 시도하고, 개선 후보의 채택은 사람이 합니다. 지금은 규칙 기반 코드이고, <b>AI는 연결 예정</b>입니다.</p>
+<p class="act"><span>✋ 오른쪽 상자 · 5단계 (노란 점선)</span></p>
+<p class="say">5단계 스코어링은 앞에서 보신 대로 공식이 마무리되는 중이라, 앱 쪽은 <b>꽂을 자리</b>를 먼저 만들었습니다. 새 공식은 바로 바꾸지 않고 기존 순위와 나란히 계산해 비교한 뒤, 관리자가 승인하면 반영하고 문제가 있으면 되돌립니다. 점수 구성과 업종 목록 같은 내용은 정해지는 대로 채우겠습니다.</p>
+<details class="easy" open><summary>💡 쉽게 말하면</summary><ul><li><b>그림자 계산</b>: 새 공식을 실제 화면에 쓰기 전에, 뒤에서 기존 공식과 같이 계산해 순위가 어떻게 바뀌는지 먼저 보는 것.</li><li><b>rollback(롤백) 파일</b>: DB를 바꾼 내용을 되돌리는 "실행 취소" 파일. 변경 파일마다 짝으로 있어요.</li><li><b>규칙 기반</b>: AI 없이 정해진 기준으로만 판단한다는 뜻. 평가 분류 자리는 AI를 연결하면 그 부분만 바꿔요.</li></ul></details><div class="next">→ 넘김</div></section>
+<section id="s6"><div class="sh"><span class="no">6</span><h2>앱 개발 단계 ③ 화면·운영·배포 (6~9단계)</h2><span class="time">5:40 → <b>7:00</b></span></div><p class="act"><span>✋ 첫 번째 상자 · 6단계</span></p>
+<p class="say">6단계 사용자 화면은 A부터 F까지, 찾기, 살펴보기, 비교하기, 내 정보를 만들었고, 결제만 남았습니다. AI 도우미 "공실이"는 화면과 횟수 차감까지 있고 <b>실제 AI는 연결 전</b>입니다.</p>
+<p class="act"><span>✋ 두 번째 상자 · 7단계</span></p>
+<p class="say">7단계 추천 메일은 <b>선호 조건에 맞는 새 매물</b>과 담아 둔 매물 소식만 보내고, (광고) 표기, 수신 거부, 밤에는 보내지 않기 같은 규정을 지키게 만들었습니다. 지금은 시험 주소로만 보냅니다.</p>
+<p class="act"><span>✋ 세 번째 상자 · 8단계</span></p>
+<p class="say">8단계 관리자 화면은 화면마다 "다음에 할 일"을 제안합니다. AI가 아니라 규칙 파일로 판단해서 <b>AI 비용이 들지 않습니다.</b></p>
+<p class="act"><span>✋ 네 번째 상자 · 9단계</span></p>
+<p class="say">9단계 배포는 준비 문서까지 만들었습니다. 실서비스에 아직 적용하지 않은 DB 변경 파일이 <b>14개</b>, 설정값 14개, 예약 작업 4개입니다.</p>
+<p class="say">그럼 실제로 만든 앱을 보여 드리겠습니다.</p>
+<details class="easy" open><summary>💡 쉽게 말하면</summary><ul><li><b>migration(마이그레이션)</b>: DB 구조를 바꾸는 내용을 파일로 남긴 것. 지금까지 26개, 되돌리기 파일도 26개.</li><li><b>미적용 SQL 14개</b>: 테스트 DB에는 들어갔지만 실서비스 DB에는 아직 안 넣은 변경 파일.</li><li><b>eval 안 씀</b>(이발): 글자를 그대로 프로그램으로 실행하는 기능을 쓰지 않아서, 규칙 파일에 나쁜 코드가 들어가도 실행되지 않아요.</li><li><b>MAIL_MODE</b>: 메일을 시험 주소로만 보낼지 실제로 보낼지 정하는 스위치. 발표 때도 시험 모드.</li></ul></details><div class="next">→ 넘김</div></section>
+<section id="s7"><div class="sh"><span class="no">7</span><h2>데모</h2><span class="time">7:00 → <b>9:30</b></span></div><p class="say">화면의 주소를 누르면 저희 앱이 새 탭에서 열립니다. 주소는 <b>dax-web-xi.vercel.app</b>입니다.</p>
+<p class="act"><span>✋ 링크 클릭 → 새 탭 · 화면당 20~25초</span></p>
+<p class="say">시연은 저희가 만든 시험 계정으로 하고, 메일은 시험 모드라 실제 회원에게 가지 않습니다.</p>
+<ol class="demo"><li><b>비회원 화면</b> — 로그인하지 않으면 매물과 지도 핀이 3곳만 보이고, AI는 3번까지 쓸 수 있습니다.</li><li><b>로그인</b> — 카카오나 이메일로 로그인하면 필수·선택 동의를 거쳐 첫 화면으로 갑니다.</li><li><b>검색과 비교</b> — 조건으로 검색하면 지도에 핀이 찍힙니다. 매물을 담고, 나란히 비교하고, 엑셀로 저장합니다.</li><li><b>문장 검색과 공실이</b> — 문장으로 찾기와 질문 칩, 공실이 대화입니다. 쓸 때마다 남은 횟수가 줄어듭니다. 지금은 실제 AI가 아니라 시험용으로 동작합니다.</li><li><b>마이페이지</b> — 선호 조건, 내가 남긴 평가, 프로필 사진, 탈퇴를 관리합니다.</li><li><b>관리자 화면</b> — 개요에 "현재 관리자 확인 필요 사항"이 모여 있고, 화면마다 다음에 할 일을 제안합니다.</li></ol>
+<p class="act"><span>✋ 발표 화면으로 돌아오기 · 안 열리면 준비한 캡처로 같은 순서 설명</span></p>
+<details class="easy" open><summary>💡 쉽게 말하면</summary><ul><li><b>Vercel</b>(버셀): 만든 웹사이트를 인터넷에 올려 주는 서비스. 지금 주소는 시험 사이트예요.</li><li><b>공실이·문장으로 찾기</b>: 지금은 규칙으로 동작하는 시험용이에요. "AI가 답했다"고 말하지 않기.</li></ul></details><div class="next">→ 넘김</div></section>
+<section id="s8"><div class="sh"><span class="no">8</span><h2>앞으로 할 일</h2><span class="time">9:30 → <b>10:10</b></span></div><p class="say">마지막으로 앞으로 할 일입니다.</p>
+<p class="say">먼저 배포입니다. 실서비스 DB를 백업하고, 변경 파일 <b>14개를 한 파일씩</b>, 같은 파일인지 확인하며 적용합니다. 그다음 Vercel에 올리고 주소와 예약 실행을 등록한 뒤, 매물 수집이 제대로 들어오는지 확인합니다.</p>
+<p class="say">남은 과제는 점수 공식 연결, 실제 AI 연결, 결제, 관리자 승인 버튼입니다. 일반 공개 전에는 매물 수집, 광고 메일, 약관, AI 데이터의 해외 전송, 결제에 대한 법적 확인이 필요합니다.</p>
+<p class="say">개발하면서 지킨 원칙은 네 가지입니다. 단계마다 확정하고, 테스트 DB에서 먼저 확인하고, 권한과 규칙은 시험 코드로 검증하고, 정해지지 않은 값은 지어내지 않고 "미확정"으로 둡니다.</p>
+<p class="say">감사합니다. 질문 받겠습니다.</p>
+<details class="easy" open><summary>💡 쉽게 말하면</summary><ul><li><b>해시 확인</b>: 파일의 지문 같은 값을 비교해서, 테스트에서 확인한 파일과 실제로 적용하는 파일이 한 글자도 다르지 않은지 보는 것.</li><li><b>한 파일씩</b>: 하나 넣고 확인 → 다음 파일. 문제가 생기면 어느 파일 때문인지 바로 알고 되돌릴 수 있어요.</li><li><b>국외 이전</b>: AI 회사 서버가 해외에 있으면, 검색 문장이 해외로 전송된다고 사용자에게 알려야 해요.</li></ul></details></section>
+
+<section id="gl"><h2 class="sub">용어 사전</h2><div class="tw"><table class="gl"><tr><th>용어</th><th>읽는 법</th><th>뜻</th></tr><tr><td>MVP</td><td>엠브이피</td><td>핵심 기능만 넣은 첫 버전</td></tr><tr><td>TypeScript</td><td>타입스크립트</td><td>값의 종류를 미리 약속해 실수를 실행 전에 잡아 주는 프로그래밍 언어</td></tr><tr><td>JavaScript</td><td>자바스크립트</td><td>웹에서 가장 많이 쓰는 언어. TypeScript는 여기에 타입 검사를 더한 것</td></tr><tr><td>Next.js</td><td>넥스트제이에스</td><td>화면과 서버를 한 프로젝트에서 만드는 웹 프레임워크. Nest.js(네스트)와는 다른 도구</td></tr><tr><td>React</td><td>리액트</td><td>화면 부품을 만드는 도구</td></tr><tr><td>Vercel</td><td>버셀</td><td>웹사이트를 인터넷에 올려 주는(배포) 서비스</td></tr><tr><td>Supabase</td><td>수파베이스</td><td>데이터베이스·로그인·파일 저장을 빌려주는 서비스</td></tr><tr><td>Auth</td><td>오스</td><td>로그인·본인 확인 기능(Authentication)</td></tr><tr><td>Postgres</td><td>포스트그레스</td><td>데이터베이스 프로그램(정식 이름 PostgreSQL, 포스트그레스큐엘)</td></tr><tr><td>Storage</td><td>스토리지</td><td>파일 저장 공간(프로필 사진)</td></tr><tr><td>DB</td><td>디비</td><td>데이터베이스, 데이터 창고</td></tr><tr><td>SQL</td><td>에스큐엘 · 시퀄</td><td>데이터베이스에 명령하는 언어</td></tr><tr><td>API</td><td>에이피아이</td><td>프로그램끼리 주고받는 창구(주소)</td></tr><tr><td>서버 액션</td><td>서버 액션</td><td>버튼을 누르면 서버에서 실행되는 코드</td></tr><tr><td>RLS</td><td>알엘에스</td><td>행 단위 권한. 표의 줄마다 누가 볼 수 있는지 정하는 규칙</td></tr><tr><td>열 권한</td><td>열 권한</td><td>표의 칸마다 누가 고칠 수 있는지 정하는 규칙</td></tr><tr><td>security definer</td><td>시큐리티 데피너</td><td>정해진 검사를 거친 뒤에만 데이터를 바꾸는 DB 함수 방식</td></tr><tr><td>migration</td><td>마이그레이션</td><td>DB 구조 변경을 파일로 남긴 것</td></tr><tr><td>rollback</td><td>롤백</td><td>변경을 되돌리는 파일(실행 취소)</td></tr><tr><td>hash</td><td>해시</td><td>파일의 지문 같은 값. 같은 파일인지 비교할 때 써요</td></tr><tr><td>오케스트레이터</td><td>오케스트레이터</td><td>여러 작업을 순서대로 지휘하는 프로그램</td></tr><tr><td>에이전트</td><td>에이전트</td><td>정해진 일을 스스로 처리하는 프로그램. 지금은 규칙 기반</td></tr><tr><td>cron</td><td>크론</td><td>정해진 시각마다 자동 실행</td></tr><tr><td>pg_cron / pg_net</td><td>피지 크론 / 피지 넷</td><td>DB 안의 알람 시계 / DB가 인터넷 주소를 부르는 기능</td></tr><tr><td>Aside</td><td>어사이드</td><td>팀원 PC에서 매물을 모아 오는 수집 프로그램</td></tr><tr><td>ingest</td><td>인제스트</td><td>"받아들이다". 매물을 받는 입구 주소 /api/ingest</td></tr><tr><td>Resend</td><td>리센드</td><td>메일 발송 서비스</td></tr><tr><td>토스페이먼츠</td><td>토스페이먼츠</td><td>결제 대행 서비스(연결 전)</td></tr><tr><td>백테스팅</td><td>백테스팅</td><td>정답을 아는 사례에 공식을 돌려 맞는지 시험</td></tr><tr><td>정답지</td><td>정답지</td><td>업종에 잘 맞는 자리로 확인된 실제 사례</td></tr><tr><td>가중치 · 보정안</td><td>가중치 · 보정안</td><td>점수 항목별 중요도 / 리뷰를 바탕으로 만든 가중치 수정 제안</td></tr><tr><td>그림자 계산</td><td>그림자 계산</td><td>새 공식을 뒤에서 기존 공식과 나란히 계산해 비교</td></tr><tr><td>환경변수</td><td>환경변수</td><td>비밀 키·주소 같은 설정값. 코드에 적지 않고 따로 보관</td></tr><tr><td>eval</td><td>이발</td><td>글자를 그대로 프로그램으로 실행하는 기능(안전 때문에 쓰지 않음)</td></tr></table></div></section>
+<section id="qa"><h2 class="sub">예상 질문과 답</h2><details class="qa"><summary>2장의 위아래 단계는 무슨 관계예요?</summary><div>위는 웹사이트를 만드는 0~9단계이고, 아래는 그중 5단계에 들어갈 점수 공식을 스코어링 팀이 만드는 세부 단계예요.</div></details><details class="qa"><summary>통합이 뭐예요?</summary><div>팀원들이 나눠서 고친 점수 공식을 하나의 기준 버전으로 합치고, 다시 계산해 비교하는 단계예요. 하나로 고정해야 실제 매물에 일관되게 적용할 수 있어요.</div></details><details class="qa"><summary>백테스팅 결과는 어땠나요?</summary><div>[스코어링 담당이 답하기] 이 대본에는 결과 숫자가 없어요.</div></details><details class="qa"><summary>점수는 언제 나와요?</summary><div>공식은 보완·통합 중이라 확정되면 연결해요. 앱에는 저장 표, 점수 칸, 연결 규격서가 준비돼 있어요.</div></details><details class="qa"><summary>에이전트인데 AI를 안 써요?</summary><div>지금은 순서·재시도·검사를 규칙으로 구현했어요. 리뷰 분류처럼 AI가 필요한 자리는 바꿔 끼울 수 있게 만들어 뒀고 연결 예정이에요.</div></details><details class="qa"><summary>AI가 리뷰를 보고 점수를 바꾸나요?</summary><div>아니요. AI는 리뷰를 이유별로 분류만 하고, 그 결과로 보정안이 만들어져요. 점수는 관리자가 승인한 뒤에만 바뀌어요.</div></details><details class="qa"><summary>AI 횟수는 왜 5회·20회예요?</summary><div>AI는 쓸 때마다 비용이 들어서, 비용 예상을 보고 로그인 하루 5회, 구독 하루 20회로 정했어요. 설정값이라 코드 수정 없이 바꿀 수 있어요.</div></details><details class="qa"><summary>수집이 잘못되면요?</summary><div>필수 항목 누락이 10% 이상이거나 매물 수가 30% 이상 변하면 반영하지 않고 멈춰요.</div></details><details class="qa"><summary>Aside는 자동으로 도나요?</summary><div>3일 주기로 설계했지만 자동 실행은 아직 연결 전이에요. 갱신이 78시간 넘게 없으면 관리자에게 경보가 가요.</div></details><details class="qa"><summary>개인정보는 어떻게 다뤄요?</summary><div>비회원은 접속 정보를 알아볼 수 없게 바꾼 값만 저장하고, 경보 메일에서는 이메일·전화번호를 가려요. 탈퇴하면 계정을 지워요.</div></details><details class="qa"><summary>데모 사이트는 실서비스예요?</summary><div>시험 사이트(dax-web-xi)이고 테스트 DB 기준이에요. 실서비스 반영은 9단계예요.</div></details><details class="qa"><summary>매물 수집은 법적으로 괜찮아요?</summary><div>확인이 끝나지 않은 위험 항목이에요. 지금은 발표 시연 범위이고, 일반 공개 전에 확인해야 해요.</div></details><details class="qa"><summary>왜 Python을 안 썼어요?</summary><div>화면과 서버를 TypeScript 하나로 관리해 구성을 단순하게 하려고 했어요.</div></details><details class="qa"><summary>시험은 어떻게 했어요?</summary><div>테스트 DB에서 전체 흐름을 돌려 봤고, 관리자 규칙과 담기 기능은 자동 시험 코드로 확인해요.</div></details><details class="qa"><summary>모르는 질문이 나오면?</summary><div>"아직 미확정이라 확인 후 말씀드리겠습니다."</div></details></section>
+<section id="chk"><h2 class="sub">발표 전 확인</h2><ul class="chk"><li><label><input type="checkbox"> <span>2장의 스코어링 1~5 완료 · 6 보완 및 통합 진행 중 표기가 맞는지 스코어링 담당에게 확인</span></label></li><li><label><input type="checkbox"> <span>데모 주소(dax-web-xi.vercel.app)에 최신 기능이 올라가 있는지 미리 열어 보기</span></label></li><li><label><input type="checkbox"> <span>시험 계정·관리자 계정 로그인, 메일 시험 모드 확인</span></label></li><li><label><input type="checkbox"> <span>데모가 안 열릴 때를 대비한 화면 캡처 준비</span></label></li><li><label><input type="checkbox"> <span>소리 내어 한 번 읽으며 시간 재기 — 넘치면 3장 "쉽게 말하면"은 읽지 말고 질문 대비로만 쓰기</span></label></li></ul></section>
+<footer>D : ON 중간발표 2 대본 · 발표 브랜치 최신본 기준 · 타이머를 누르고 소리 내어 읽으며 시간을 재 보세요</footer>
+</div>
+<script>
+(function(){
+  var root=document.documentElement,fs=19;
+  try{var v=parseFloat(localStorage.getItem('don-fs2'));if(v)fs=v;}catch(e){}
+  function apply(){root.style.setProperty('--fs',fs+'px');try{localStorage.setItem('don-fs2',fs);}catch(e){}}
+  if(fs!==19)apply();
+  document.getElementById('fm').onclick=function(){fs=Math.max(15,fs-1);apply();};
+  document.getElementById('fp').onclick=function(){fs=Math.min(28,fs+1);apply();};
+  var open=true;document.getElementById('fold').onclick=function(){open=!open;document.querySelectorAll('details.easy').forEach(function(d){d.open=open;});};
+  var sw=document.getElementById('sw'),t0=null,acc=0,iv=null;
+  function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+  function tick(){sw.textContent=fmt(Math.floor((acc+(t0?Date.now()-t0:0))/1000));}
+  sw.addEventListener('click',function(){if(t0){acc+=Date.now()-t0;t0=null;clearInterval(iv);}else{t0=Date.now();iv=setInterval(tick,250);}tick();});
+  sw.addEventListener('dblclick',function(){t0=null;acc=0;clearInterval(iv);tick();});
+})();
+</script>
+</body>
+</html>
