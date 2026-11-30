@@ -510,7 +510,7 @@ var D = /*@@DATA@@*/null;
       '<div class="stack" style="grid-template-rows:minmax(0,1fr) auto">' +
       '<div class="panel"><div class="ph"><h2>v3에 들어간 것</h2><p>scoring_engine.py --formula v3 · 기본 실행(v2)은 그대로</p></div><table><tbody>' +
         items.map(function(r){ return '<tr><td style="width:128px"><b>' + esc(r[0]) + '</b></td><td class="small">' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table>' +
-        '<p class="tiny">출처: ' + esc(F['출처']) + ' · 합동 결정 D2 · D3 · D4 · D6 · D7은 11-30 권혜림 제안(진행안)으로 적용, 신은혜 이견은 12/1 12시까지</p></div>' +
+        '<p class="tiny">출처: ' + esc(F['출처']) + ' · 합동 결정 D2 · D3 · D4 · D6 · D7은 11-30 권혜림 제안으로 적용, 12/1 신은혜 이견 없어 확정</p></div>' +
       '<div class="panel" style="overflow:visible"><div class="ph"><h2>D3 그룹 가중치</h2><p>가설 유지 + 민감도</p></div>' +
         '<p class="small">그룹 하나를 ±5점 옮기면(나머지는 비율대로) 상위 10 유지: ' + CATS.map(function(c){ return c + ' ' + sens[c]['상위10_유지_최소']; }).join(' · ') +
         '. 의료는 비용 +5에서 가장 크게 바뀜. 그룹 점수 CRITIC은 업종 차이가 거의 없어(' + four['그룹가중치']['CRITIC(β1 가)']['식음료'].join(' · ') + ' 등) 참고로만 둠.</p></div></div>' +
