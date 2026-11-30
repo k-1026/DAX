@@ -75,8 +75,8 @@ def combine(F, w):
     return num_ / den
 
 
-def main():
-    sys.stdout.reconfigure(encoding="utf-8")
+def build():
+    """(가) 규칙의 업종별 입지 인자 점수와 헤도닉 설계 행렬. 검증 스크립트(location_weight_d2_check.py)도 씀."""
     cand = json.load(open(os.path.join(se.OUT, "배후수요_보완_후보.json"), encoding="utf-8"))
     common_d = [tuple(p) for p in cand["공통_시장가치_후보"][COMMON_D_KEY]["곡선"]]
     spec_d = {c: [tuple(p) for p in cand["업종별_후보"][c][nm]["곡선"]] for c, nm in (("교육", "6~18세"), ("의료", "종사자"))}
@@ -135,6 +135,13 @@ def main():
     n_h = len(y)
     Fc = np.column_stack([np.where(np.isnan(Bs), np.array([se.interp(ldt.D11, x) for x in dsub]),
                                    0.6 * np.array([se.interp(ldt.D11, x) for x in dsub]) + 0.4 * np.nan_to_num(Bs)), A_, D_common])[hi]
+    return dict(recs=recs, use=use, v2=v2, F_all=F_all, hi=hi, rows=rows, X0=X0, y=y, cl=cl, Fc=Fc, n_h=n_h)
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    ctx = build()
+    recs, use, v2, F_all, hi, X0, y, cl, Fc, n_h = (ctx[k] for k in ("recs", "use", "v2", "F_all", "hi", "X0", "y", "cl", "Fc", "n_h"))
 
     def ols_rss(X):
         b, *_ = np.linalg.lstsq(X, y, rcond=None)

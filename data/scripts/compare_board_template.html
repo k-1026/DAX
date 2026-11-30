@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>스코어링 v1·v2 비교</title>
+<title>스코어링 v1·v2·v3 비교</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
@@ -132,7 +132,7 @@ tbody tr:last-child td{border-bottom:0}
 
 <div class="stage" id="stage"><div class="board" id="board">
   <header class="head">
-    <h1><small>DAEGU VACANCY SCORING · v1 → v2</small>스코어링 v1 · v2 비교</h1>
+    <h1><small>DAEGU VACANCY SCORING · v1 → v2 → v3</small>스코어링 v1 · v2 비교</h1>
     <nav class="tabs" role="tablist" aria-label="보기" id="tabs"></nav>
     <div class="meta" id="meta"></div>
   </header>
@@ -180,6 +180,7 @@ var D = /*@@DATA@@*/null;
       ['세부 업종', '없음 → 10개 (5개 대분류 × 2). 층 점수표·기본 면적만 따로, 나머지는 대분류 값'],
       ['층 인자 제외', '11-18 p ≥ 0.05면 제외(공연문화·전시장·쇼룸) → 11-25 없앰: 수축 선택비가 대신함' + (ex.length ? ' (남은 제외: ' + ex.join(', ') + ')' : '')],
       ['공간 인자 (11-25)', '층 = 수축 선택비 100 × ÷ 최대(하한 40·지하 일괄 40 없앰), 면적 = 11구간 수축 선택비(희망 면적은 최소 조건), 연식 = 헤도닉 곡선, 공간 그룹 안 비중 업종별(' + CATS.map(function(c){ return c + ' ' + D.same_cfg.space_weight[c][1].join('·'); }).join(' · ') + ')'],
+      ['입지 인자 (11-30)', '지하철 = 대경선 포함 역 거리 시장 가치 곡선(의료만 업종별), 버스 = 시장 가치 곡선, 지하철 : 버스 전 업종 60 : 40(사무업무 70 : 30 없앰), 활성도 = 200m 상가 수 시장 가치 곡선, 배후 수요 = 300m(교육 6~18세 · 의료 종사자 업종별, 나머지 20~49세 공통), 입지 그룹 안 비중 ' + CATS.map(function(c){ return c + ' ' + D.same_cfg.loc_weight[c][1].join('·'); }).join(' · ') + ' (이전 ' + CATS.map(function(c){ return D.same_cfg.loc_weight[c][0].join('·'); }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(' / ') + ')'],
       ['용도 일치도 판정', '점수표(100·60·50·30)는 그대로, 판정이 바뀐 매물 ' + D.cats.map(function(c){ return c.cat + ' ' + c.chg.use_changed; }).join(' · ')],
       ['엔진·파일', 'scoring_engine.py v2, v1 사본(scoring_engine_v1.py), 점수_v2.csv·config·검사, 분류 열·세부 업종 열 추가'],
       ['임대료 부담+보증금', '두 인자 → 한 인자. 환산 월 임대료 = 월세 + 보증금 × 1%, 월세·보증금 상한 안 후보의 10% 분위값마다 100 → 20점, 가장 비싼 후보 10점. 관리비 제외, 무권리 +10 삭제, 비용 비중 ' + D.cost.s1['식음료'].join(' · ') + ' → ' + D.cost.s2['식음료'].join(' · ')],
@@ -187,19 +188,19 @@ var D = /*@@DATA@@*/null;
     ];
     var same = [
       ['그룹 4개 · 비용 밖 인자 8개 구성 (비용은 3 → 2개)', D.same_cfg.groups && D.same_cfg.factors_noncost],
-      ['업종별 그룹 가중치 · 입지·업종 적합 그룹 안 비중 · 지하철 비율 (공간 비중은 11-25 바뀜)', D.same_cfg.weights],
-      ['구간 기준값 (가성비·지하철·버스) — 임대료 부담·보증금 고정 구간 삭제, 면적은 선택비, 연식은 헤도닉 곡선으로 바뀜', D.same_cfg.breakpoints],
+      ['업종별 그룹 가중치 · 업종 적합 그룹 안 비중 (공간 비중은 11-25, 입지 비중·지하철 비율은 11-30 바뀜)', D.same_cfg.weights],
+      ['가성비 구간 기준값 — 임대료 부담·보증금 고정 구간 삭제, 면적은 선택비, 연식·지하철·버스는 헤도닉 곡선으로 바뀜', D.same_cfg.breakpoints],
       ['용도 일치도 점수 100 · 60 · 50 · 30', D.same_cfg.use_score],
       ['반영률 60 미만 추천 제외 (v2는 좌표 없는 매물도 제외)', D.same_cfg.min_coverage],
       ['결측은 그룹 안에서 재분배 · 절대평가 (예외: 임대료 부담+보증금 · 면적 적합도)', true],
-      ['외부 인자(상권 활성도 · 배후 수요) · 건물 용도 등급 — v1 결과 파일 그대로', true],
+      ['건물 용도 등급 — v1 결과 파일 그대로 (상권 활성도 · 배후 수요는 11-30부터 입지인자_v2.csv)', true],
       ['가성비 표본 10건', true],
       ['추천 대상 매물 수 (' + (CATS.every(function(c){ return D.nscored[c] === D.nscored_v1[c]; }) ? '업종마다 ' + D.nscored['식음료'].toLocaleString() + '건, 좌표 없는 매물 제외' : CATS.filter(function(c){ return D.nscored[c] !== D.nscored_v1[c]; }).map(function(c){ return c + ' ' + D.nscored_v1[c].toLocaleString() + '→' + D.nscored[c].toLocaleString(); }).join(' · ')) + ')', CATS.every(function(c){ return D.nscored[c] === D.nscored_v1[c]; })]
     ];
     return '<section class="view on rows" data-v="summary"><div class="kpis">' +
       kpi('업종 분류', 'v2', '추천용도 + 특징 칸, 규칙 파일로 분리') +
       kpi('세부 업종', '0 → 10', '층 점수표·기본 면적만 따로') +
-      kpi('공간 인자', '11-25', '층·면적 수축 선택비 · 연식 헤도닉 · 비중 업종별') +
+      kpi('공간 · 입지 인자', '11-25 · 11-30', '층·면적 수축 선택비 · 연식·교통·활성도 헤도닉 · 비중 업종별') +
       kpi('순위 상관 (7개 업종)', Math.min.apply(null, rho7).toFixed(3) + '+', 'v1 대비, 공연문화만 ' + byCat['공연문화'].chg.rho.toFixed(3)) +
       kpi('계산식 근거', t['있음'] + ' · ' + t['부분'] + ' · ' + t['없음'], '있음 · 부분 · 없음 (요소 ' + (t['있음'] + t['부분'] + t['없음']) + '개)') +
       kpi('화면', 'v1', '스코어링 보드는 아직 v1 점수') + '</div>' +
@@ -449,9 +450,12 @@ var D = /*@@DATA@@*/null;
       ['새 파일', 'data/09.스코어링/특징칸_업종신호_v2.csv', '특징 칸에서만 나온 업종 558쌍 검토 목록'],
       ['새 파일', 'data/scripts/factor_sensitivity.py · 09.스코어링/인자민감도_v2.json', '인자·그룹 제거 시험 (탭 10)'],
       ['새 파일', 'data/scripts/build_compare_board.py · compare_board_template.html', '이 화면'],
+      ['새 파일', 'data/09.스코어링/점수_v3.csv · 점수_v3_config.json · 점수_v3_검사.json · 건물용도_v2.csv', '산식 기준본 v3 (11-30, 탭 13)'],
+      ['새 파일', 'data/09.스코어링/근거보완_공간입지.json · 근거보완_비용업종적합.json', '근거 탭 내용을 사람별로 나눔 (D6, 11-30)'],
+      ['새 파일', 'data/09.스코어링/D2_비용업종적합_CRITIC_v3.json · 4안비교_v3.json · 합동결정_적용점검.json', 'D2 · 4안 비교 · 적용 점검 (탭 13)'],
       ['수정', 'data/09.스코어링/스코어링 모델 구축 설계.md · README.md', '3-1·5·11·13~15장'],
       ['그대로', 'data/09.스코어링/외부인자_v1.csv · 건물용도_v1.csv', 'v2 엔진도 이 파일을 읽음'],
-      ['그대로', '발표용 데모파일/v2.대구_공실추천(데모).html · data/scripts/demo_template_v2.html', '화면은 아직 v1 점수']
+      ['수정', '발표용 데모파일/v2.대구_공실추천(데모).html · data/scripts/build_demo_v2.py · demo_template_v2.html', '11-30 화면 점수를 v3로 바꿈 (월세 · 보증금 상한 후보, 30건 규칙, 면적 조건, 건물 용도 확인 필요 표시)']
     ];
     var pc = {'새 파일':'p-new','수정':'p-part','그대로':'p-same'};
     return '<section class="view two" data-v="files">' +
@@ -464,22 +468,61 @@ var D = /*@@DATA@@*/null;
         '면적 조건(최소 80 · 최대 200㎡) 시험: 미달 1,790건 추천 제외, 통과 매물 면적 적합도 비움',
         '임대료 부담+보증금: 문서 재현 예(월세 150만 · 보증금 2,000만 → 후보 1,499건, 점수 99.8 · 85 · 60 · 59.3 · 20 · 19.7)와 같음',
         '좌표 없는 매물 48건 추천 제외 후 추천 대상 수가 8개 업종 모두 v1과 같음',
-        '이 화면의 숫자는 결과 파일과 설계 문서 표에서 빌드할 때 읽음'
+        '이 화면의 숫자는 결과 파일과 설계 문서 표에서 빌드할 때 읽음',
+        '데모 화면(v3) = 엔진 v3: 월세 300 · 상한 없음 · 면적 80~200㎡에서 추천 대상 수가 같고(2,259 · 2,669 · 910), 상위 10은 같은 점수 동점 순서만 다름 (11-30)'
       ].map(function(t, i){ return '<li style="grid-template-columns:24px minmax(0,1fr); padding:3px 0"><span class="no">' + (i + 1) + '</span><span style="color:var(--ink)">' + t + '</span></li>'; }).join('') + '</ol></div>' +
       '<div class="panel" style="overflow:visible"><div class="ph"><h2>확인하지 않은 것</h2></div><ol class="list">' + [
-        '화면 점수 = 엔진 점수 (화면이 아직 v1을 읽음)',
         '운동시설 v1 건수 167 대 재현 146의 차이 원인',
         '근거 출처 중 2차 자료(보도·해설·심판 요약)의 원문',
         '특징 칸 규칙을 고친 뒤 추천 문장·업종 나열 513쌍 전체 재검토',
         '매물 월세가 부가세 포함가인지 (부동산원 환산임대료는 부가세 제외)'
       ].map(function(t, i){ return '<li style="grid-template-columns:24px minmax(0,1fr); padding:3px 0"><span class="no">' + (i + 1) + '</span><span style="color:var(--ink)">' + t + '</span></li>'; }).join('') + '</ol></div>' +
       '<div class="panel"><div class="ph"><h2>남은 일</h2></div><ol class="list">' + [
-        '스코어링 보드 화면을 v2 점수로 바꾸고 세부 업종 선택 추가',
+        '데모 화면에 세부 업종 선택 추가, v3를 기본 산식으로 바꿀지 결정',
         '경계 업종 배정 · "공연문화" 명칭 · 8업종 밖 안내 팀 확인',
         '근거 "없음" 요소의 보완안 적용 여부 결정 (탭 8~10)',
         'good/bad 평가가 쌓이면 하한 40·구간값·가중치 보정',
         '예산을 넣었을 때 반영률 60 기준이 그대로 맞는지 (좌표 없는 매물은 2026-11-18부터 무조건 제외)'
       ].map(function(t, i){ return '<li style="grid-template-columns:24px minmax(0,1fr); padding:3px 0"><span class="no">' + (i + 1) + '</span><span style="color:var(--ink)">' + t + '</span></li>'; }).join('') + '</ol></div></div></section>';
+  }
+
+  // ------------------------------------------------------------ 탭 13. 산식 기준본 v3 (2026-11-30)
+  function vV3(){
+    var V = D.v3, F = V.formula, four = V.four, ST = four['단계별_변화'], PR = four['안별_모습'];
+    var items = [['용도 일치도', F['용도일치도']], ['가성비', F['가성비']], ['임대료 부담+보증금', F['임대료보증금']], ['예산 밖 매물', F['예산밖']],
+      ['건물 용도', F['건물용도']], ['그룹 안 비중 (D2)', F['그룹안비중']], ['건물 용도 빈칸 (D7)', F['건물용도_빈칸']], ['그대로 둔 것', F['그대로']]];
+    var labs = ['산식 변경 효과', '그룹 안 비중(D2) 효과', '합계: 기준안 → 지금 v3'];
+    var head = '<tr><th rowspan="2">업종</th>' + labs.map(function(l){ return '<th class="c" colspan="2">' + esc(l.replace('합계: ', '')) + '</th>'; }).join('') + '<th class="c" colspan="2">D2 업종 적합 비중</th></tr><tr>' +
+      labs.map(function(){ return '<th class="r">순위 상관</th><th class="r">상위 10</th>'; }).join('') + '<th class="r">일치도</th><th class="r">건물 용도</th></tr>';
+    var body = CATS.map(function(c){
+      return '<tr><td><b>' + c + '</b></td>' + labs.map(function(l){ var x = ST[l][c]; return '<td class="r num">' + x['순위상관'].toFixed(3) + '</td><td class="r num">' + x['상위10_유지'] + '/10</td>'; }).join('') +
+        '<td class="r num">' + V.inner['업종적합'][c][0] + '</td><td class="r num">' + V.inner['업종적합'][c][1] + '</td></tr>';
+    }).join('');
+    var G = ['비용', '공간', '입지', '업종적합'];
+    var cell = function(v){ return '<td class="r num"' + (v < 0 ? ' style="color:var(--no); font-weight:700"' : '') + '>' + v.toFixed(2) + '</td>'; };
+    var infl = CATS.map(function(c){
+      var a = PR['기준안'][c]['그룹_실제영향'], b = PR['내부비중안'][c]['그룹_실제영향'];
+      return '<tr><td><b>' + c + '</b></td>' + G.map(function(g){ return cell(a[g]); }).join('') + G.map(function(g){ return cell(b[g]); }).join('') +
+        '<td class="r num">' + four['그룹가중치']['가설(β0)'][c].join(' · ') + '</td></tr>';
+    }).join('');
+    var sens = V.joint['D3_민감도_±5점'];
+    return '<section class="view" data-v="v3" style="grid-template-columns:minmax(0,5fr) minmax(0,7fr)">' +
+      '<div class="stack" style="grid-template-rows:minmax(0,1fr) auto">' +
+      '<div class="panel"><div class="ph"><h2>v3에 들어간 것</h2><p>scoring_engine.py --formula v3 · 기본 실행(v2)은 그대로</p></div><table><tbody>' +
+        items.map(function(r){ return '<tr><td style="width:128px"><b>' + esc(r[0]) + '</b></td><td class="small">' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table>' +
+        '<p class="tiny">출처: ' + esc(F['출처']) + ' · 합동 결정 D2 · D3 · D4 · D6 · D7은 11-30 권혜림 제안(진행안)으로 적용, 신은혜 이견은 12/1 12시까지</p></div>' +
+      '<div class="panel" style="overflow:visible"><div class="ph"><h2>D3 그룹 가중치</h2><p>가설 유지 + 민감도</p></div>' +
+        '<p class="small">그룹 하나를 ±5점 옮기면(나머지는 비율대로) 상위 10 유지: ' + CATS.map(function(c){ return c + ' ' + sens[c]['상위10_유지_최소']; }).join(' · ') +
+        '. 의료는 비용 +5에서 가장 크게 바뀜. 그룹 점수 CRITIC은 업종 차이가 거의 없어(' + four['그룹가중치']['CRITIC(β1 가)']['식음료'].join(' · ') + ' 등) 참고로만 둠.</p></div></div>' +
+      '<div class="stack" style="grid-template-rows:auto minmax(0,1fr)">' +
+      '<div class="panel" style="overflow:visible"><div class="ph"><h2>4안 비교: 무엇 때문에 순위가 바뀌었나</h2><p>예산 · 면적 미입력, 추천 대상끼리 · 추천 대상 2,669 · 반영률 중앙값 100은 모든 안에서 같음</p></div>' +
+        '<table><thead>' + head + '</thead><tbody>' + body + '</tbody></table>' +
+        '<p class="tiny">산식 변경 = 신은혜 새 기준(용도 일치도 · 가성비 · 30건 규칙 · 건물 용도 규칙) + 건물 용도 빈칸 채움, 그룹 안 비중은 옛 가설. 그 위에 D2 CRITIC 비중. 기준안 = 점수_v2(공간 · 입지 보완 포함). 4안비교_v3.json</p></div>' +
+      '<div class="panel"><div class="ph"><h2>그룹 실제 영향 (그룹 점수와 총점의 순위 상관)</h2><p>빨간 숫자 = 음수 · Becker 외 (2017) 비중 ≠ 실제 영향</p></div>' +
+        '<table><thead><tr><th rowspan="2">업종</th><th class="c" colspan="4">기준안 v2</th><th class="c" colspan="4">지금 v3</th><th class="r" rowspan="2">그룹 가중치<br>(가설)</th></tr><tr>' +
+        G.concat(G).map(function(g){ return '<th class="r">' + GL[g] + '</th>'; }).join('') + '</tr></thead><tbody>' + infl + '</tbody></table>' +
+        '<p class="small">입지가 좋은 곳은 임대료가 비싸 비용 점수가 낮고, 입지 점수는 70~100에 모여 있어 입지가 총점 순서를 거의 정하지 못합니다. 5개 업종에서 음수라 "입지가 나쁜 매물이 위로" 가는 쪽으로 움직입니다. 그룹 가중치 값은 팀 합의 사항이라 바꾸지 않았고, 슬라이더 안내와 good/bad 학습 때 함께 봅니다.</p></div>' +
+      '</div></section>';
   }
 
   // ------------------------------------------------------------ 조립
@@ -489,13 +532,13 @@ var D = /*@@DATA@@*/null;
     ['ev1', '근거 ① 비용·공간', function(){ return vEvidence(['비용','공간'], 'ev1', '비용 · 공간 그룹'); }],
     ['ev2', '근거 ② 입지·업종 적합', function(){ return vEvidence(['입지','업종적합'], 'ev2', '입지 · 업종 적합 그룹'); }],
     ['ev3', '근거 ③ 공통·우선순위', function(){ return vEvidence(['공통'], 'ev3', '공통 규칙 (집계 · 반영률 · 보간 · 업종별 가중치)', priority); }],
-    ['impact', '계산식 변경 영향', vImpact], ['files', '파일·남은 일', vFiles]
+    ['impact', '계산식 변경 영향', vImpact], ['files', '파일·남은 일', vFiles], ['v3', 'v3 기준본', vV3]
   ];
   $('tabs').innerHTML = TABS.map(function(t, i){ return '<button type="button" role="tab" id="tab-' + t[0] + '" data-t="' + t[0] + '" aria-selected="' + (i === 0) + '"><i>' + (i + 1) + '</i>' + t[1] + '</button>'; }).join('');
   $('views').innerHTML = TABS.map(function(t){ return t[2](); }).join('');
   Array.prototype.forEach.call(document.querySelectorAll('.view'), function(v, i){ v.classList.toggle('on', i === 0); v.setAttribute('role', 'tabpanel'); });
-  $('meta').innerHTML = '매물 ' + D.meta.n.toLocaleString() + '건 · 엔진 v1 → v2<br>빌드 ' + D.built + ' · 숫자는 결과 파일에서 읽음';
-  $('foot').innerHTML = '<span>출처: 점수_v1·v2 (csv·config·검사) · 용도분류_v2_meta · 인자민감도_v2 · 스코어링 모델 구축 설계.md</span><span>← → 로 탭 이동</span>';
+  $('meta').innerHTML = '매물 ' + D.meta.n.toLocaleString() + '건 · 엔진 v1 → v2 (탭 13: v3)<br>빌드 ' + D.built + ' · 숫자는 결과 파일에서 읽음';
+  $('foot').innerHTML = '<span>출처: 점수_v1·v2·v3 (csv·config·검사) · 용도분류_v2_meta · 인자민감도_v2 · 4안비교_v3 · 합동결정_적용점검 · 스코어링 모델 구축 설계.md</span><span>← → 로 탭 이동</span>';
 
   function show(key){
     TABS.forEach(function(t){ $('tab-' + t[0]).setAttribute('aria-selected', t[0] === key); });

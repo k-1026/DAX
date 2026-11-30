@@ -31,18 +31,36 @@ v1과 달라진 것 (설계 문서 3-1장 결정, 2026-11-16~17)
          공간 그룹 안에서 재분배(조건으로 이미 걸렀으므로 점수로 두 번 세지 않음). 면적 없는 매물도 조건을 확인할 수 없어 뺌.
      건물 연식: 헤도닉 회귀(같은 동·층·면적·유형에서 연식별 ㎡당 임대료) 단조 곡선. 업종 공통.
      공간 그룹 안 비중: 업종별로 판별력(AUC, 중개사 추천용도) 최적 + 인자마다 최소 10 (중첩 5겹 교차검증).
+  8. 입지 인자 보완 (2026-11-26~30 시험, 11-30 적용, 기록: 09.스코어링/입지_작업기록_1126.md, 결정 D11~D15·D2):
+     입지 공통 규칙 (가) 역할 나눔: 위치 가치 = 시장 가치(임대료 헤도닉) 공통 곡선. 업종 맞춤 곡선은 점포 AUC 0.6 이상 +
+       상위 후보가 뚜렷이 오르고 AUC가 내리지 않을 때만 (교육 배후 수요, 의료 지하철·배후 수요).
+     지하철 (D11): 대경선 포함 가장 가까운 역 직선거리, 시장 가치 곡선 163m 100 · 355m 86 · 633m 이상 73.
+       의료만 상가정보 점포 10분위 수축 선택비 곡선 (대경선 포함 역으로 다시 만듦).
+     버스 (D12): 시장 가치 곡선 41m 100 · 82~120m 92 · 183m 91 · 285m 이상 79.
+     지하철 : 버스 (D13): 전 업종 60 : 40 (사무업무 70 : 30 없앰).
+     상권 활성도 (D14): 전 업종 반경 200m 안 전체 상가 수 → 시장 가치 곡선 (44곳 이하 70.5 ~ 446곳 이상 100). 백분위 없앰.
+     배후 수요 (D15): 반경 300m. 교육 6~18세 · 의료 종사자 업종별 점포 선택비 곡선, 나머지 6개 업종 20~49세 시장 가치 곡선.
+     입지 그룹 안 비중 (D2): 교통 · 활성도 · 배후 수요 = 40 · 30 · 30 (점수 1점당 임대료 계수 43·28·29), 교육만 30 · 20 · 50.
+     측정값은 location_factors_v2.py → 입지인자_v2.csv. 외부인자_v1.csv는 v1 엔진용으로 그대로 둠.
+  9. 산식 기준본 v3 (2026-11-30, --formula v3 → 점수_v3.*). 기본 실행(v2)은 점수_v2.*를 그대로 재현한다.
+     신은혜 새 기준(origin/신은혜 스코어링 인자 검증/, 11-23~26)을 넣고 공간·입지는 그대로:
+     용도 일치도 명시 100 · 다용도 50 · 그 밖 25 (classify_use v3: 연습실 → 공연문화, 점핑 → 운동시설),
+     가성비 (월세 + 보증금 × 1%) ÷ 전용면적, 같은 동 + 층 · 연식 · 면적 구간에서 10건까지 단계별로 풀기 (build_value_v3),
+     임대료 부담+보증금 후보 30건 미만이면 경계값을 대구 전체로, 예산 상한을 넘는 매물은 추천 제외, 건물 용도 = 건물용도_v2.csv (building_use.py 11-25 규칙).
+     합동 결정 진행안 (11-30 권혜림 제안): D2 비용 · 업종 적합 그룹 안 비중 = CRITIC (S_V3),
+     D7 건물 용도 확인필요 = 같은 주용도 확실한 매물 중앙값으로 채움 (impute_building, 건물용도_추정 열), D3 그룹 가중치는 가설 유지.
   v1 엔진은 scoring_engine_v1.py에 그대로 남겨 두었다(점수_v1.* 재현용).
 
 입력
   data/07.대구_매물유형별_csv/대구_구역별_매물 (최종).csv   기본 매물
-  data/09.스코어링/외부인자_v1.csv                         상권 활성도, 배후 수요 (external_factors.py)
+  data/09.스코어링/입지인자_v2.csv                         역 거리(대경선 포함), 상가 수 200m, 인구·종사자 300m (location_factors_v2.py)
   data/09.스코어링/건물용도_v1.csv                         건물 용도 적합성 (building_use.py)
 출력
   data/09.스코어링/점수_v2.csv          매물별 공통 인자 점수 + 업종·세부 업종별 총점·그룹 점수·인자 점수
   data/09.스코어링/점수_v2_config.json  이 엔진의 가중치·기준값 (화면과 피드백 스냅샷이 같은 값을 쓰도록)
   data/09.스코어링/점수_v2_검사.json    분포, 데이터 반영률, 업종 간 상위 10개 겹침
 
-실행: py -I data/scripts/scoring_engine.py [--rent 300] [--deposit 3000] [--min-area 80] [--max-area 200]
+실행: py -I data/scripts/scoring_engine.py [--formula v3] [--rent 300] [--deposit 3000] [--min-area 80] [--max-area 200]
     (만원·㎡, --budget은 --rent와 같음, --want는 --min-area와 같음)
 """
 import csv
@@ -62,7 +80,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 DATA = os.path.join(ROOT, "data")
 OUT = os.path.join(DATA, "09.스코어링")
 LISTING_CSV = os.path.join(DATA, "07.대구_매물유형별_csv", "대구_구역별_매물 (최종).csv")
-EXT_CSV = os.path.join(OUT, "외부인자_v1.csv")
+EXT_CSV = os.path.join(OUT, "외부인자_v1.csv")     # 11-30 이전 입지(활성도·배후 수요 백분위). v2 엔진은 읽지 않음
+LOC_CSV = os.path.join(OUT, "입지인자_v2.csv")
 BLD_CSV = os.path.join(OUT, "건물용도_v1.csv")
 VERSION = "v2"
 TODAY = date(2026, 11, 10)
@@ -73,8 +92,7 @@ FACTORS = {"비용": ["임대료보증금", "가성비"], "공간": ["층", "면
            "입지": ["교통", "상권활성도", "배후수요"], "업종적합": ["용도일치도", "건물용도"]}
 
 # 비용 세부 비중: 임대료 부담+보증금 = 기존 임대료 부담 + 보증금 비중의 합 (50 + 20 = 70, 공연문화 40 + 30 = 70)
-S_DEFAULT = {"비용": [70, 30], "공간": [50, 35, 15], "입지": [30, 40, 30], "업종적합": [40, 60]}
-S_DEST = {"비용": [70, 30], "공간": [35, 45, 20], "입지": [25, 25, 50], "업종적합": [40, 60]}
+S_DEFAULT = {"비용": [70, 30], "업종적합": [40, 60]}
 # 공간 그룹 안 비중 (층 · 면적 적합도 · 건물 연식), D1 2026-11-25: 판별력(AUC) 최적 + 인자마다 최소 10.
 # 근거: 09.스코어링/공간_그룹안비중_D1_최소비중.json (space_weight_d1_min.py). 세부 업종은 대분류 비중을 따른다.
 SPACE_W = {"식음료": [65, 15, 20], "소매": [75, 10, 15], "뷰티": [10, 60, 30], "공연문화": [20, 70, 10],
@@ -84,22 +102,31 @@ SPACE_W_BEFORE = {"식음료": [50, 35, 15], "소매": [50, 35, 15], "뷰티": [
                   "사무업무": [35, 45, 20], "교육": [35, 45, 20], "의료": [35, 45, 20], "운동시설": [35, 45, 20]}
 
 
+# 입지 그룹 안 비중 (교통 · 상권 활성도 · 배후 수요), D2 2026-11-30: 점수 1점당 임대료 계수 비례 40·30·30,
+# 교육만 업종별 배후 수요 곡선 비중 50 유지. 근거: 09.스코어링/입지_그룹안비중_D2.json, 입지_그룹안비중_D2_검증.json
+LOC_W = {c: [40, 30, 30] for c in ["식음료", "소매", "뷰티", "공연문화", "사무업무", "의료", "운동시설"]}
+LOC_W["교육"] = [30, 20, 50]
+# 11-30 이전 가설 비중과 지하철 비율 (비교·기록용)
+LOC_W_BEFORE = {"식음료": [30, 40, 30], "소매": [30, 40, 30], "뷰티": [30, 40, 30], "공연문화": [40, 40, 20],
+                "사무업무": [50, 20, 30], "교육": [25, 25, 50], "의료": [25, 25, 50], "운동시설": [25, 25, 50]}
+SUBWAY_BEFORE = {"사무업무": 0.7}
+SUBWAY_SHARE = 0.6       # D13: 지하철 : 버스 = 60 : 40, 전 업종
+
+
 def _s(base, c):
-    return dict(base, 공간=SPACE_W[c])
+    return dict(base, 공간=SPACE_W[c], 입지=LOC_W[c])
 
 
-# 그룹 가중치·교통 비율·공간 밖 그룹 안 비중은 v1 그대로. floor(층 점수표)와 area_curve(면적 점수 곡선)는 실행할 때 계산한다.
+# 그룹 가중치·비용·업종 적합 그룹 안 비중은 v1 그대로. floor(층 점수표)와 area_curve(면적 점수 곡선)는 실행할 때 계산한다.
 PRESET = {
-    "식음료":   {"g": [25, 20, 35, 20], "s": _s(S_DEFAULT, "식음료"), "subway": 0.6},
-    "소매":     {"g": [25, 20, 35, 20], "s": _s(S_DEFAULT, "소매"), "subway": 0.6},
-    "뷰티":     {"g": [25, 20, 35, 20], "s": _s(S_DEFAULT, "뷰티"), "subway": 0.6},
-    "공연문화": {"g": [35, 30, 20, 15], "s": _s({"비용": [70, 30], "입지": [40, 40, 20], "업종적합": [40, 60]}, "공연문화"),
-                 "subway": 0.6},
-    "사무업무": {"g": [35, 25, 30, 10], "s": _s({"비용": [70, 30], "입지": [50, 20, 30], "업종적합": [40, 60]}, "사무업무"),
-                 "subway": 0.7},
-    "교육":     {"g": [30, 20, 25, 25], "s": _s(S_DEST, "교육"), "subway": 0.6},
-    "의료":     {"g": [20, 20, 25, 35], "s": _s(S_DEST, "의료"), "subway": 0.6},
-    "운동시설": {"g": [30, 30, 20, 20], "s": _s(S_DEST, "운동시설"), "subway": 0.6},
+    "식음료":   {"g": [25, 20, 35, 20], "s": _s(S_DEFAULT, "식음료"), "subway": SUBWAY_SHARE},
+    "소매":     {"g": [25, 20, 35, 20], "s": _s(S_DEFAULT, "소매"), "subway": SUBWAY_SHARE},
+    "뷰티":     {"g": [25, 20, 35, 20], "s": _s(S_DEFAULT, "뷰티"), "subway": SUBWAY_SHARE},
+    "공연문화": {"g": [35, 30, 20, 15], "s": _s(S_DEFAULT, "공연문화"), "subway": SUBWAY_SHARE},
+    "사무업무": {"g": [35, 25, 30, 10], "s": _s(S_DEFAULT, "사무업무"), "subway": SUBWAY_SHARE},
+    "교육":     {"g": [30, 20, 25, 25], "s": _s(S_DEFAULT, "교육"), "subway": SUBWAY_SHARE},
+    "의료":     {"g": [20, 20, 25, 35], "s": _s(S_DEFAULT, "의료"), "subway": SUBWAY_SHARE},
+    "운동시설": {"g": [30, 30, 20, 20], "s": _s(S_DEFAULT, "운동시설"), "subway": SUBWAY_SHARE},
 }
 # 층·면적 수축 선택비 (D5·D7, 2026-11-24): 점수 = 100 × 선택비' ÷ 업종 최대. 하한 없음
 FLOOR_BANDS = ("1층", "2층", "3층이상", "지하")          # floor_band()의 0·1·2·3
@@ -112,9 +139,32 @@ BP = {
     # 건물 연식 (D9, 2026-11-24): 헤도닉 회귀 연식 구간 계수 → 100 × exp(계수) ÷ 최대, 단조 감소로 정리.
     # x = 구간 가운데 경과연수(년). 37년 넘으면 47. 근거: 09.스코어링/건물연식_보완.json (building_age_review.py)
     "건물연식": [(2.9, 100), (7.8, 75), (11.8, 70), (18.2, 70), (23.0, 57), (28.6, 57), (32.3, 50), (37.0, 47)],
-    "지하철":   [(250, 100), (500, 75), (850, 50), (1500, 20), (2000, 10)],  # m
-    "버스":     [(60, 100), (100, 80), (150, 60), (250, 30)],             # m
+    # 입지 (2026-11-26~30 결정): 시장 가치 곡선 = 법정동 고정 헤도닉의 구간 계수 → 100 × exp(계수) ÷ 최대, 단조 정리.
+    # x = 구간 가운데 값(매물 중앙값). 근거: 지하철거리_보완.json·대경선_포함_검토.json(D11), 버스거리_보완.json(D12),
+    # 상권활성도_보완.json(D14), 배후수요_보완_후보.json "공통_시장가치_후보" 20~49세_300m(D15)
+    "지하철":   [(163, 100.0), (355, 85.6), (633, 72.8)],                               # m, 대경선 포함 역
+    "버스":     [(41, 100.0), (82, 92.4), (120, 92.4), (183, 90.6), (285, 78.5)],         # m
+    "상권활성도": [(44, 70.5), (76, 71.1), (121, 72.3), (165, 81.4), (194, 90.0), (229, 92.7), (446, 100.0)],  # 200m 안 상가 수
+    "배후수요": [(619, 75.7), (1031, 79.7), (1284, 79.7), (1485, 81.6), (1658, 81.6), (1850, 81.6), (2055, 82.6),
+                 (2277, 92.1), (2650, 92.1), (3476, 100.0)],                                # 300m 안 20~49세 인구
 }
+# 입지 측정값 열 (입지인자_v2.csv)
+LOC_COL = {"지하철": "역거리_대경선포함_m", "상권활성도": "상가수_200m", "배후수요": "인구20_49_300m"}
+# 업종 맞춤 곡선 (입지 공통 규칙 11-27): 상가정보 점포 10분위 수축 선택비, 100 × ÷ 최대, 구간 가운데 사이 선형 보간.
+# 근거: 의료 지하철 = 입지인자_v2_meta.json(대경선 포함 역, 11-30 다시 만듦), 배후 수요 = 배후수요_보완_후보.json "업종별_후보"
+LOC_SPEC = {
+    "의료": {"지하철": ("역거리_대경선포함_m", [(102, 100), (205, 42), (287, 38), (372, 34), (465, 27), (592, 24),
+                                            (767, 25), (1030, 35), (1516, 30), (6242, 22)]),
+             "배후수요": ("종사자_300m", [(322, 19.6), (772, 26.0), (1056, 26.0), (1302, 31.8), (1536, 33.7), (1804, 45.6),
+                                       (2103, 51.5), (2515, 57.2), (3409, 79.6), (6270, 100.0)])},
+    "교육": {"배후수요": ("인구6_18_300m", [(8, 15.6), (86, 12.6), (158, 20.5), (210, 19.9), (269, 23.6), (341, 27.4),
+                                          (448, 37.2), (600, 48.6), (805, 62.6), (1298, 100.0)])},
+}
+# 11-30 이전 입지 식 (기록용. 엔진 점수에는 쓰지 않음)
+LOC_LEGACY = {"지하철": [(250, 100), (500, 75), (850, 50), (1500, 20), (2000, 10)], "지하철_역": "대구교통공사 역만 (매물 파일 역거리_m)",
+              "버스": [(60, 100), (100, 80), (150, 60), (250, 30)],
+              "상권활성도": "업종 반경(식음료·소매·뷰티·공연문화·의료 300m, 교육·사무업무·운동시설 500m) 안 상가 수 → 대구 매물 중 백분위",
+              "배후수요": "업종 반경 안 업종별 연령 지표 합 → 대구 매물 중 백분위 (외부인자_v1.csv)"}
 # 임대료 부담+보증금: 고정 구간이 아니라 이용자 예산 안 후보로 매번 계산 (make_cost_scorer)
 COST_RULE = {"환산": "월세 + 보증금 × 1%", "보증금_월환산율": 0.01, "관리비": "제외(화면에 따로 표시)",
              "후보": "월세 ≤ 월세 상한 그리고 보증금 ≤ 보증금 상한 (입력한 칸만, 둘 다 없으면 대구 전체)",
@@ -129,6 +179,29 @@ MIN_COVERAGE = 60
 REQUIRE_COORD = True
 VALUE_MIN_N = 10
 USE_SCORE = {"명시": 100, "다용도": 60, "신호없음": 50, "타업종만": 30}
+# ------------------------------------------------------------------ 산식 기준본 v3 (2026-11-30, --formula v3)
+# 공간·입지(권혜림 11-25·11-30) + 신은혜 새 기준(스코어링 인자 검증/, 11-23~26). v2는 그대로 두고 비교한다.
+FORMULA = "v2"
+USE_SCORE_V3 = {"명시": 100, "다용도": 50, "그 밖": 25}          # 용도 일치도 3단계 (신은혜 11-23)
+COST_MIN_POOL_V3 = 30                                            # 후보 30건 미만이면 경계값을 대구 전체로 (신은혜 11-26)
+BLD_CSV_V3 = os.path.join(OUT, "건물용도_v2.csv")                 # building_use.py 11-25 규칙 수정본 (신은혜 e58d49a)
+FORMULA_V3 = {"용도일치도": "명시 100 · 다용도 50 · 그 밖 25, 연습실 → 공연문화 · 점핑 → 운동시설 (classify_use v3)",
+              "가성비": "(월세 + 보증금 × 1%) ÷ 전용면적, 같은 동 + 층 4구간 · 연식 6구간 · 면적 5구간에서 10건 될 때까지 단계별로 풀기 "
+                        "(지상 6 · 지하 8단계), 자기 자신과 중복 매물 제외, 0.5배 100 · 1.0배 50 · 1.5배 25 · 1.75배 이상 0",
+              "임대료보증금": "v2 식 + 후보 30건 미만이면 분위값·최고값을 대구 전체로 (후보는 그대로)",
+              "예산밖": "월세 · 보증금 상한을 넣으면 넘는 매물은 추천 순위에서 뺌 (희망 면적과 같은 규칙, 비용 점수 빈칸 재분배 없앰)",
+              "건물용도": "건물용도_v2.csv (사용승인일 1일, 위락 C, 500㎡ 기준, 옛 코드 Z3 · Z6 · Z8, 확인필요 규칙 5가지, 단지 내 상가 줄)",
+              "그룹안비중": "D2 (11-30 권혜림 제안 진행안): 비용 · 업종 적합 = CRITIC(최소~최대 정규화, 예산 미입력, v3 인자 점수) 반올림. "
+                            "근거 09.스코어링/D2_비용업종적합_CRITIC_v3.json",
+              "건물용도_빈칸": "D7 (11-30 권혜림 제안 진행안): 확인필요 매물은 같은 대장 주용도의 확실한 매물(높음 · 보통) 업종별 중앙값으로 채움. "
+                              "그 주용도 매물이 5건 미만이거나 주용도가 비면 업종 전체 중앙값(80). 점수_v3.csv 건물용도_추정 열로 화면에 표시",
+              "그대로": "공간(11-25) · 입지(11-30) 식, 공간 · 입지 그룹 안 비중, 업종별 그룹 가중치(D3: 가설 유지 + 민감도), 반영률 60, 좌표 없는 매물 제외",
+              "출처": "origin/신은혜 스코어링 인자 검증/ (b09f74e 문서, e58d49a 코드)"}
+# D2 그룹 안 비중 (v3만). [임대료 부담+보증금, 가성비] · [용도 일치도, 건물 용도]
+S_V3 = {"비용": {c: [49, 51] for c in ("식음료", "소매", "뷰티", "공연문화", "사무업무", "교육", "의료", "운동시설")},
+        "업종적합": {"식음료": [58, 42], "소매": [54, 46], "뷰티": [53, 47], "공연문화": [47, 53],
+                    "사무업무": [60, 40], "교육": [56, 44], "의료": [53, 47], "운동시설": [48, 52]}}
+BLD_IMPUTE_MIN_N = 5          # D7: 같은 주용도 확실한 매물이 이보다 적으면 업종 전체 중앙값
 # 11-25 이전 식 (검토 스크립트 재현·비교용. 엔진 점수에는 쓰지 않음)
 LEGACY = {"면적_넓음": [(0.2, 100), (0.5, 70), (1.0, 40), (2.0, 10)], "면적_좁음": [(0.2, 100), (0.3, 60), (0.5, 20), (0.6, 0)],
           "건물연식": [(5, 100), (10, 85), (20, 65), (30, 45), (40, 30)], "층_하한": 40, "지하": 40}
@@ -173,18 +246,21 @@ def converted_rent(L):
     return None if m is None or d is None else m + d * DEPOSIT_RATE
 
 
-def make_cost_scorer(listings, rent_cap=None, dep_cap=None):
-    """임대료 부담+보증금 점수. 반환: ({매물번호: 점수 또는 None(후보 밖)}, 후보 요약)"""
-    pool = {}
+def make_cost_scorer(listings, rent_cap=None, dep_cap=None, min_pool=None):
+    """임대료 부담+보증금 점수. 반환: ({매물번호: 점수 또는 None(후보 밖)}, 후보 요약)
+    min_pool: 후보가 이 수 미만이면 경계값·가장 비싼 값을 대구 전체 매물로 구한다(후보는 그대로). v3 = 30."""
+    pool, everyone = {}, []
     for L in listings:
         m, d = num(L["월세"]), num(L["보증금"])
         if m is None or d is None:
             continue
+        everyone.append(m + d * DEPOSIT_RATE)
         if (rent_cap is None or m <= rent_cap) and (dep_cap is None or d <= dep_cap):
             pool[L["매물번호"]] = m + d * DEPOSIT_RATE
     if not pool:
         return {}, {"후보수": 0}
-    costs = sorted(pool.values())
+    small = min_pool is not None and len(pool) < min_pool
+    costs = sorted(everyone if small else pool.values())
     cuts = [quantile(costs, p) for p in range(10, 100, 10)]
     marks = list(zip(cuts, COST_MARKS)) + [(costs[-1], COST_MAX_SCORE)]
 
@@ -198,7 +274,128 @@ def make_cost_scorer(listings, rent_cap=None, dep_cap=None):
 
     info = {"월세상한": rent_cap, "보증금상한": dep_cap, "후보수": len(pool),
             "경계값_10_90": [round(x, 2) for x in cuts], "최고": round(costs[-1], 2)}
+    if min_pool is not None:
+        info.update(최소후보=min_pool, 경계값_기준="대구 전체" if small else "후보")
     return {k: score(c) for k, c in pool.items()}, info
+
+
+# ------------------------------------------------------------------ 가성비 v3 (신은혜 11-23 기준, 스코어링 인자 검증/가성비/)
+VALUE_V3_BP = [(0.5, 100), (1.0, 50), (1.5, 25), (1.75, 0)]
+VALUE_V3_AGE = [10, 15, 20, 25, 30]          # 연식 6구간 경계(년): 10 미만 / 10~15 / … / 30 이상
+VALUE_V3_AREA = [33, 66, 99, 132]            # 면적 5구간 경계(㎡, 전용)
+VALUE_V3_UNKNOWN_FLOOR = ("전체층", "기타(저/중/고/전체층)")
+VALUE_V3_CHECK = {"2658788057": "1층 2개 호실 + 2층 묶음 가격인데 면적은 한 호실", "2658789341": "위 매물과 같은 묶음의 다른 호실"}
+# 비교 순서: (지역, 층, 연식, 면적) 중 무엇을 맞추는지. 지역 "동" = 구+법정동, "구", "대구"
+VALUE_V3_STEPS = {"지상": [("동", 1, 1, 1), ("동", 1, 1, 0), ("구", 1, 1, 1), ("구", 1, 1, 0), ("구", 0, 1, 0), ("구", 0, 0, 0)],
+                  "지하": [("동", 1, 1, 1), ("동", 1, 1, 0), ("구", 1, 1, 1), ("구", 1, 1, 0), ("대구", 1, 1, 1), ("대구", 1, 1, 0),
+                          ("구", 1, 0, 0), ("대구", 1, 0, 0)]}
+
+
+def approval_date(s):
+    """사용승인일: YYYY-MM-DD, 연월만(YYYYMM) → 그달 1일, 연도만(YYYY) → 7월 1일, 그 밖 None"""
+    s = (s or "").strip()
+    try:
+        if len(s) == 10:
+            return date.fromisoformat(s)
+        if len(s) == 6 and s.isdigit():
+            return date(int(s[:4]), int(s[4:]), 1)
+        if len(s) == 4 and s.isdigit():
+            return date(int(s), 7, 1)
+    except ValueError:
+        return None
+    return None
+
+
+def value_floor_band(L):
+    """층 4구간(0 1층 · 1 2층 · 2 3층 이상 · 3 지하). 전체층·기타는 건물 층수 1~N층의 중앙값(0.5는 올림)."""
+    b = floor_band(L["층"])
+    if b is None and L["층"].strip() in VALUE_V3_UNKNOWN_FLOOR:
+        m = re.match(r"^(\d+)", L["전체층"] or "")
+        if m:
+            n = math.ceil((int(m.group(1)) + 1) / 2)
+            b = 0 if n == 1 else (1 if n == 2 else 2)
+    return b
+
+
+def _bin(x, edges):
+    return None if x is None else sum(1 for e in edges if x >= e)
+
+
+def _dist_m(a, b):
+    lon1, lat1, lon2, lat2 = map(math.radians, (num(a["경도"]), num(a["위도"]), num(b["경도"]), num(b["위도"])))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    return 2 * 6371000 * math.asin(math.sqrt(h))
+
+
+def value_duplicates(listings):
+    """같은 매물 쌍: 구·동·층·전용면적·보증금·월세가 같고, 좌표 100m 이내 + 사용승인일 62일 이내
+    (좌표가 없으면 사용승인일이 같음). 남기는 쪽: 빈칸 아닌 칸이 많은 쪽 → 확인일이 늦은 쪽 → 매물번호가 큰 쪽.
+    반환: {뺀 매물번호: 남긴 매물번호}"""
+    by = {}
+    for L in listings:
+        by.setdefault((L["구"], L["법정동"], L["층"], L["전용면적"], L["보증금"], L["월세"]), []).append(L)
+    drop = {}
+    rank = lambda L: (sum(1 for v in L.values() if (v or "").strip()), L["확인일"], int(L["매물번호"]))
+    for grp in by.values():
+        for i, a in enumerate(grp):
+            for b in grp[i + 1:]:
+                da, db = approval_date(a["사용승인일"]), approval_date(b["사용승인일"])
+                if has_coord(a) and has_coord(b):
+                    same = _dist_m(a, b) <= 100 and da and db and abs((da - db).days) <= 62
+                else:
+                    same = da is not None and da == db
+                if same:
+                    keep, lose = (a, b) if rank(a) >= rank(b) else (b, a)
+                    drop[lose["매물번호"]] = keep["매물번호"]
+    return drop
+
+
+def build_value_v3(listings):
+    """가성비 v3. 반환: ({매물번호: {"가성비", "가성비_비율", "가성비_기준", "가성비_비교수"}}, 요약)"""
+    drop = value_duplicates(listings)
+    info = {}
+    for L in listings:
+        m, d, a = num(L["월세"]), num(L["보증금"]), num(L["전용면적"])
+        if m is None or d is None or not a:
+            continue
+        ad = approval_date(L["사용승인일"])
+        chk = date.fromisoformat(L["확인일"])
+        age = None if ad is None else max(0.0, (chk - ad).days / 365.25)
+        info[L["매물번호"]] = {"u": (m + d * DEPOSIT_RATE) / a, "gu": L["구"], "dong": (L["구"], L["법정동"]),
+                               "fl": value_floor_band(L), "age": _bin(age, VALUE_V3_AGE), "area": _bin(a, VALUE_V3_AREA)}
+    pool = {k: v for k, v in info.items() if k not in drop}
+    out, stages = {}, {"지상": Counter(), "지하": Counter()}
+    for k, v in pool.items():
+        kind = "지하" if v["fl"] == 3 else "지상"
+        res = None
+        for si, (reg, use_fl, use_age, use_area) in enumerate(VALUE_V3_STEPS[kind]):
+            def match(o):
+                if (o["fl"] == 3) != (kind == "지하") and (kind == "지하" or use_fl):   # 지하는 지하끼리. 지상은 층 조건이 있을 때만 지상끼리
+                    return False
+                if reg == "동" and o["dong"] != v["dong"] or reg == "구" and o["gu"] != v["gu"]:
+                    return False
+                if use_fl and o["fl"] != v["fl"] or use_age and o["age"] != v["age"] or use_area and o["area"] != v["area"]:
+                    return False
+                return True
+            if (use_fl and v["fl"] is None) or (use_age and v["age"] is None):
+                continue
+            cmp_ = [o["u"] for ko, o in pool.items() if ko != k and match(o)]
+            if len(cmp_) >= VALUE_MIN_N:
+                res = (v["u"] / median(cmp_), "%s%d" % (kind, si + 1), len(cmp_))
+                break
+        if res is None:
+            out[k] = {"가성비": None, "가성비_비율": None, "가성비_기준": "비교 매물 부족", "가성비_비교수": 0}
+            continue
+        stages[kind][res[1]] += 1
+        ratio, stage, n = res
+        out[k] = {"가성비": None if k in VALUE_V3_CHECK else interp(VALUE_V3_BP, ratio), "가성비_비율": round(ratio, 3),
+                  "가성비_기준": "확인필요" if k in VALUE_V3_CHECK else stage, "가성비_비교수": n}
+    for lose, keep in drop.items():           # 중복으로 뺀 매물은 남긴 쪽 값을 그대로 씀
+        if keep in out:
+            out[lose] = dict(out[keep], 가성비_기준=out[keep]["가성비_기준"] + "(중복)")
+    summary = {"계산대상": len(pool), "중복제외": len(drop), "단계별": {k: dict(sorted(c.items())) for k, c in stages.items()},
+               "확인필요": list(VALUE_V3_CHECK)}
+    return out, summary
 
 
 def floor_band(s):
@@ -320,7 +517,9 @@ def common_factors(L, value_ref, u):
     rent = num(L["월세"])
     area = num(L["전용면적"])
     # 가성비
-    if rent and area:
+    if value_ref.get("v3") is not None:
+        f.update(value_ref["v3"].get(L["매물번호"], {"가성비": None, "가성비_비율": None, "가성비_기준": "값 없음", "가성비_비교수": 0}))
+    elif rent and area:
         key_d = (L["구"], L["법정동"], L["층"].startswith("1층"))
         key_g = (L["구"], L["층"].startswith("1층"))
         ref = value_ref["dong"].get(key_d) or value_ref["gu"].get(key_g)
@@ -339,8 +538,7 @@ def common_factors(L, value_ref, u):
         f["건물연식"] = interp(BP["건물연식"], y)
     except ValueError:
         f["건물연식"] = None
-    # 교통 (지하철·버스는 업종별 비율로 섞음 → 여기선 각각만)
-    f["지하철"] = interp(BP["지하철"], num(L["역거리_m"]))
+    # 교통: 버스만 여기서. 지하철은 대경선 포함 역 거리(입지인자_v2.csv)라 score_listing에서 계산 (의료는 업종별 곡선)
     f["버스"] = interp(BP["버스"], num(L["정류소거리_m"]))
     # 업종 신호 (용도 일치도용) — classify_use.py v2
     f["_hits"] = {c: c in u["cats"] for c in CATS}
@@ -352,6 +550,10 @@ def common_factors(L, value_ref, u):
 
 
 def use_match(cf, cat):
+    if FORMULA == "v3":
+        if cf["_hits"][cat]:
+            return USE_SCORE_V3["명시"], "명시"
+        return (USE_SCORE_V3["다용도"], "다용도") if cf["_multi"] else (USE_SCORE_V3["그 밖"], "그 밖")
     if cf["_hits"][cat]:
         return USE_SCORE["명시"], "명시"
     if cf["_multi"]:
@@ -375,7 +577,30 @@ def wavg(pairs):
     return (sum(w * v for w, v in pairs) / tw, tw) if tw else (None, 0)
 
 
-def score_listing(cf, ext, bld, key, basis, cost=None, want=None):
+def location_factor(loc, cat, name):
+    """입지 인자 점수. loc = 입지인자_v2.csv 한 줄(좌표 없으면 None). 업종 맞춤 곡선이 있으면 그것, 아니면 공통 곡선."""
+    if not loc:
+        return None
+    col, curve = LOC_SPEC.get(cat, {}).get(name, (LOC_COL[name], BP[name]))
+    return interp(curve, num(loc.get(col)))
+
+
+def load_loc():
+    """입지인자_v2.csv → {매물번호: 줄}. 없으면 location_factors_v2.py를 먼저 돌려야 함."""
+    if not os.path.exists(LOC_CSV):
+        raise SystemExit("입지인자_v2.csv 없음: py -I data/scripts/location_factors_v2.py 를 먼저 실행")
+    return {r["매물번호"]: r for r in csv.DictReader(open(LOC_CSV, encoding="utf-8-sig", newline=""))}
+
+
+def load_ext_loc():
+    """검토 스크립트용: 외부인자_v1.csv 줄(11-30 이전 활성도·배후 수요 열) 위에 입지인자_v2.csv 열을 합침. 열 이름은 겹치지 않음."""
+    out = {r["매물번호"]: dict(r) for r in csv.DictReader(open(EXT_CSV, encoding="utf-8-sig", newline=""))}
+    for k, r in load_loc().items():
+        out.setdefault(k, {}).update(r)
+    return out
+
+
+def score_listing(cf, loc, bld, key, basis, cost=None, want=None):
     """key는 대분류("식음료") 또는 세부 업종("식음료>배달전문").
     세부 업종은 층 점수표와 면적 점수 곡선만 다르고 나머지 인자는 대분류 것을 쓴다.
     cost는 make_cost_scorer가 준 이 매물의 임대료 부담+보증금 점수(후보 밖이면 None).
@@ -389,11 +614,14 @@ def score_listing(cf, ext, bld, key, basis, cost=None, want=None):
     fac["면적적합도"] = None if want else area_score(cf["_area"], b["area_curve"])
     fac["건물연식"] = cf["건물연식"]
     sw, bw = p["subway"], 1 - p["subway"]
-    fac["교통"], _ = wavg([(sw, cf["지하철"]), (bw, cf["버스"])])
-    fac["상권활성도"] = num(ext.get("활성도_" + cat)) if ext else None
-    fac["배후수요"] = num(ext.get("배후수요_" + cat)) if ext else None
+    fac["교통"], _ = wavg([(sw, location_factor(loc, cat, "지하철")), (bw, cf["버스"])])
+    fac["상권활성도"] = location_factor(loc, cat, "상권활성도")
+    fac["배후수요"] = location_factor(loc, cat, "배후수요")
     fac["용도일치도"], _ = use_match(cf, cat)
-    fac["건물용도"] = num(bld.get("용도적합_" + cat)) if bld and bld.get("매칭신뢰도") != "확인필요" else None
+    if bld and bld.get("매칭신뢰도") != "확인필요":
+        fac["건물용도"] = num(bld.get("용도적합_" + cat))
+    else:   # v3(D7): 확인필요 매물은 main에서 넣은 추정값, v2는 빈칸
+        fac["건물용도"] = num(bld.get("용도추정_" + cat)) if bld else None
 
     groups, used = {}, 0.0
     for gi, g in enumerate(GROUPS):
@@ -409,6 +637,38 @@ def score_listing(cf, ext, bld, key, basis, cost=None, want=None):
 
 
 # ------------------------------------------------------------------ main
+def set_formula(name):
+    """산식 고르기. "v2" = 점수_v2 재현(기본), "v3" = 11-30 산식 기준본. 출력 파일 이름도 점수_<name>.*"""
+    global FORMULA, VERSION
+    if name not in ("v2", "v3"):
+        raise SystemExit("--formula 는 v2 또는 v3")
+    FORMULA = VERSION = name
+    cu.set_ruleset(name)
+    if name == "v3":   # D2: 비용 · 업종 적합 그룹 안 비중
+        for c in CATS:
+            PRESET[c]["s"] = dict(PRESET[c]["s"], **{g: S_V3[g][c] for g in S_V3})
+
+
+def impute_building(bld):
+    """D7 (v3): 확인필요 매물에 용도추정_<업종> 값을 넣는다. 반환: 채움 기준 요약."""
+    sure = [b for b in bld.values() if b.get("매칭신뢰도") in ("높음", "보통") and b.get("용도적합_" + CATS[0])]
+    by_use = {}
+    for b in sure:
+        by_use.setdefault(b.get("대장_주용도", ""), []).append(b)
+    allmed = {c: median([num(b["용도적합_" + c]) for b in sure]) for c in CATS}
+    med = {u: {c: median([num(b["용도적합_" + c]) for b in v]) for c in CATS}
+           for u, v in by_use.items() if u and len(v) >= BLD_IMPUTE_MIN_N}
+    n = {"같은주용도": 0, "업종전체": 0}
+    for b in bld.values():
+        if b.get("매칭신뢰도") != "확인필요":
+            continue
+        m = med.get(b.get("대장_주용도", ""))
+        n["같은주용도" if m else "업종전체"] += 1
+        for c in CATS:
+            b["용도추정_" + c] = (m or allmed)[c]
+    return {"확인필요_채움": n, "업종전체_중앙값": allmed, "주용도별_중앙값": med, "최소건수": BLD_IMPUTE_MIN_N}
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     args = sys.argv[1:]
@@ -416,11 +676,17 @@ def main():
     rent_cap, dep_cap = arg("--rent", "--budget"), arg("--deposit")
     amin, amax = arg("--min-area", "--want"), arg("--max-area")
     want = amin is not None or amax is not None
+    set_formula(args[args.index("--formula") + 1] if "--formula" in args else "v2")
+    v3 = FORMULA == "v3"
+    bld_csv = BLD_CSV_V3 if v3 else BLD_CSV
 
     with open(LISTING_CSV, encoding="utf-8-sig", newline="") as f:
         listings = list(csv.DictReader(f))
-    ext = {r["매물번호"]: r for r in csv.DictReader(open(EXT_CSV, encoding="utf-8-sig", newline=""))} if os.path.exists(EXT_CSV) else {}
-    bld = {r["매물번호"]: r for r in csv.DictReader(open(BLD_CSV, encoding="utf-8-sig", newline=""))} if os.path.exists(BLD_CSV) else {}
+    ext = load_loc()
+    bld = {r["매물번호"]: r for r in csv.DictReader(open(bld_csv, encoding="utf-8-sig", newline=""))} if os.path.exists(bld_csv) else {}
+    if v3 and not bld:
+        raise SystemExit("건물용도_v2.csv 없음: py data/scripts/building_use.py 를 먼저 실행")
+    bld_impute = impute_building(bld) if v3 else None
 
     use = {L["매물번호"]: classify_listing(L) for L in listings}
     basis = build_basis(listings, use)
@@ -438,11 +704,14 @@ def main():
             groups_g.setdefault((L["구"], L["층"].startswith("1층")), []).append(u)
     value_ref = {"dong": {k: median(v) for k, v in groups_d.items() if len(v) >= VALUE_MIN_N},
                  "gu": {k: median(v) for k, v in groups_g.items()}}
+    value_info = None
+    if v3:
+        value_ref["v3"], value_info = build_value_v3(listings)
 
-    cost_score, cost_info = make_cost_scorer(listings, rent_cap, dep_cap)
+    cost_score, cost_info = make_cost_scorer(listings, rent_cap, dep_cap, COST_MIN_POOL_V3 if v3 else None)
 
     rows, by_cat = [], {k: [] for k in KEYS}
-    area_out = 0
+    area_out = budget_out = 0
     for L in listings:
         u = use[L["매물번호"]]
         cf = common_factors(L, value_ref, u)
@@ -451,13 +720,19 @@ def main():
         coord = has_coord(L)
         aok = area_ok(cf["_area"], amin, amax)
         area_out += not aok
+        # v3: 월세 · 보증금 상한을 넣으면 넘는 매물(후보 밖)은 순위에서 뺀다 (합치는 순서 3단계, 11-30 방향 확정)
+        if v3 and (rent_cap is not None or dep_cap is not None) and L["매물번호"] not in cost_score:
+            aok = False
+            budget_out += 1
         row = {"매물번호": L["매물번호"], "구": L["구"], "법정동": L["법정동"], "층": L["층"],
                "전용면적": L["전용면적"], "보증금": L["보증금"], "월세": L["월세"],
                "환산월임대료": rnd(cf["환산월임대료"]), "임대료보증금": rnd(cost),
                "가성비": rnd(cf["가성비"]), "가성비_비율": cf.get("가성비_비율"),
-               "건물연식": rnd(cf["건물연식"]), "지하철": rnd(cf["지하철"]), "버스": rnd(cf["버스"]),
+               **({"가성비_기준": cf.get("가성비_기준"), "가성비_비교수": cf.get("가성비_비교수")} if v3 else {}),
+               "건물연식": rnd(cf["건물연식"]), "지하철": rnd(location_factor(e, "", "지하철")), "버스": rnd(cf["버스"]),
                "무권리": cf["무권리"], "관리비미기재": cf["관리비미기재"],
                "건물매칭": (b or {}).get("매칭방법", ""), "건물매칭신뢰도": (b or {}).get("매칭신뢰도", ""),
+               **({"건물용도_추정": bool(b) and b.get("매칭신뢰도") == "확인필요"} if v3 else {}),
                "분류_업종": "|".join(c for c in CATS if c in u["cats"]), "분류_다용도": u["multi"],
                # 세부 업종 말이 적힌 매물 표시용 (점수에는 쓰지 않음)
                "분류_세부업종": "|".join(c + SUB_SEP + s for c in cu.SPLIT for s in u["subs"].get(c, []))}
@@ -507,16 +782,25 @@ def main():
                                  "희망면적_있음": "최소 면적 미만(·최대 면적 초과)은 추천 제외, 통과 매물은 면적 적합도 비움(공간 그룹 안 재분배)"},
                    "space_weight_before": SPACE_W_BEFORE,
                    "classifier": "classify_use.py (v2)", "sub_sep": SUB_SEP,
-                   "breakpoints": BP, "cost_rule": COST_RULE, "cost_pool": cost_info, "use_score": USE_SCORE, "value_min_n": VALUE_MIN_N,
+                   "breakpoints": BP, "loc_col": LOC_COL, "loc_spec": LOC_SPEC, "loc_weight_before": LOC_W_BEFORE,
+                   "subway_before": SUBWAY_BEFORE, "loc_legacy": LOC_LEGACY, "cost_rule": COST_RULE, "cost_pool": cost_info, "use_score": USE_SCORE, "value_min_n": VALUE_MIN_N,
                    "min_coverage": MIN_COVERAGE, "require_coord": REQUIRE_COORD,
-                   "rent_cap": rent_cap, "deposit_cap": dep_cap, "min_area": amin, "max_area": amax}, f, ensure_ascii=False, indent=1)
+                   "rent_cap": rent_cap, "deposit_cap": dep_cap, "min_area": amin, "max_area": amax,
+                   **({"formula": FORMULA_V3, "use_score_v3": USE_SCORE_V3, "cost_min_pool": COST_MIN_POOL_V3,
+                       "value_v3": {"breakpoints": VALUE_V3_BP, "연식경계": VALUE_V3_AGE, "면적경계": VALUE_V3_AREA,
+                                    "단계": VALUE_V3_STEPS, "확인필요": VALUE_V3_CHECK, "요약": value_info},
+                       "group_inner_v3": S_V3, "building_impute": bld_impute,
+                       "building_csv": os.path.basename(bld_csv)} if v3 else {})}, f, ensure_ascii=False, indent=1)
 
     # ---------------- 검사
     report = {"version": VERSION, "rent_cap": rent_cap, "deposit_cap": dep_cap, "min_area": amin, "max_area": amax,
-              "면적조건_미달_제외": area_out, "임대료보증금_후보": cost_info, "매물수": len(listings),
+              "면적조건_미달_제외": area_out, **({"예산밖_제외": budget_out} if v3 else {}), "임대료보증금_후보": cost_info, "매물수": len(listings),
               "건물용도_매칭매물수": sum(1 for b in bld.values() if b.get("용도적합_식음료")),
               "용도일치도_판정": {c: count([use_match(common_factors(L, value_ref, use[L["매물번호"]]), c)[1] for L in listings]) for c in CATS},
               "층인자_제외": [k for k in KEYS if not basis[k]["floor_used"]],
+              **({"formula": FORMULA, "가성비_v3": value_info,
+                  "건물용도_확인필요": sum(1 for b in bld.values() if b.get("매칭신뢰도") == "확인필요"),
+                  "건물용도_추정채움": bld_impute["확인필요_채움"]} if v3 else {}),
               "업종별": {}, "상위10_겹침": {}}
     tops = {}
     for c in KEYS:

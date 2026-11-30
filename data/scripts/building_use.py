@@ -31,7 +31,7 @@ LISTING_CSV = os.path.join(DATA, "07.대구_매물유형별_csv", "대구_구역
 PNU_CACHE = os.path.join(DATA, "08.외부데이터", "04_필지매칭", "pnu_cache.json")
 BLD_DIR = os.path.join(DATA, "08.외부데이터", "05_건축물대장")
 OUT = os.path.join(DATA, "09.스코어링")
-VERSION = "v1"
+VERSION = "v2"  # 2026-11-30 신은혜 11-25 판정 규칙 수정본(e58d49a). v1 결과(건물용도_v1.csv)는 11-24 코드(c58fb6f)
 WORKERS = 3
 BLD_MIN_INTERVAL = 0.15  # 공공데이터포털 요청 간 최소 간격(초). 6병렬·무간격에서 HTTP 429가 대량 발생했음.
 NEAR_M = 30
@@ -194,21 +194,49 @@ def building_record(pnu):
 GRADE_SCORE = {"A": 100, "B": 80, "C": 40, "D": 30}
 GROUP_NAME = {"01": "단독주택", "02": "공동주택", "03": "제1종근린생활시설", "04": "제2종근린생활시설", "05": "문화및집회시설",
               "06": "종교시설", "07": "판매시설", "09": "의료시설", "10": "교육연구시설", "11": "노유자시설", "13": "운동시설",
-              "14": "업무시설", "15": "숙박시설", "16": "위락시설", "17": "공장", "18": "창고시설"}
+              "14": "업무시설", "15": "숙박시설", "16": "위락시설", "17": "공장", "18": "창고시설",
+              # 2026-11-25 추가: 이름이 없어 사유에 "용도코드 20"처럼 숫자로 나오던 코드 (등급은 그대로 C)
+              "08": "운수시설", "19": "위험물저장및처리시설", "20": "자동차관련시설", "22": "자원순환관련시설"}
+
+
+# 건축물대장의 Z로 시작하는 옛 용도 분류 중 판정에 쓰는 것 (2026-11-24 결정: Z3 → B, Z6·Z8 → C)
+OLD_GROUP_NAME = {"Z3": "기타근린생활시설", "Z6": "판매및영업시설", "Z8": "교육연구및복지시설"}
+
+
+def is_unknown_group(grp):
+    """대장 용도코드로 용도를 알 수 없는 경우: 공백, 또는 Z·b로 시작하는 기타 코드.
+    옛 분류 중 Z3(근린생활시설)·Z6(판매및영업시설)·Z8(교육연구및복지시설)은 judge()에서 따로 판정하므로 제외."""
+    g = (grp or "").strip()
+    return g == "" or (g[:1] in ("Z", "b") and g not in OLD_GROUP_NAME)
 
 
 def judge(cat, grp, area, name=""):
     """grp: 용도 대분류 코드 2자리, area: 매물 전용면적(㎡), name: 해당 층(또는 건물) 용도 명칭. (등급, 사유) 반환."""
     a = area or 0
-    if grp in ("01", "02") and any(w in name for w in WELFARE):
-        return "B", "공동주택 단지 내 상가(복리·부대시설): 근린생활시설 범위 업종 가능, 단지 관리규약 확인 필요"
+    if is_unknown_group(grp):
+        return "C", "용도코드 '%s': 대장 용도를 알 수 없음 → 매칭신뢰도 확인필요(인자 제외)" % grp.strip()
+    if grp == "Z3":
+        return "B", "기타근린생활시설: 근린생활시설이나 제1종·제2종 구분이 없음 → 같은 시설군 안 기재변경 수준, 종류 확인 필요"
+    if grp == "04" and ("고시원" in name or "다중생활" in name):
+        # 2026-11-25 결정: 고시원(다중생활시설)은 제2종 근생이지만 건축법 시행령 제14조 제5항 제5호 라목에 따라
+        # 영업시설군이라, 다른 근린생활시설 업종으로 바꾸려면 용도변경 신고가 필요하다.
+        return "C", "제2종근생 중 다중생활시설(고시원): 영업시설군이라 용도변경 신고 필요"
+    if grp in ("Z6", "Z8"):
+        return "C", "%s(옛 분류): 근린생활시설이 아님 → 다른 시설군이라 용도변경 필요" % OLD_GROUP_NAME[grp]
+    # 2026-11-25 결정: 단지 내 상가 규칙은 공동주택(02)에만 적용. 단독주택(01)은 문구에 "근린생활시설"이 있어도
+    # 아파트 단지가 아니므로(상가주택 등) 주거용도 D. 전체 실험에서 바뀐 매물 2건, 둘 다 이미 확인필요라 점수 영향 없음.
+    if grp == "02" and any(w in name for w in WELFARE):
+        # 2026-11-25 결정: 사유 문구 변경. B인 이유는 관리규약이 아니라 대장에 제1·2종 구분이 없기 때문.
+        return "B", "공동주택 단지 내 상가: 근린생활시설 종류가 적혀 있지 않아 판정 불가"
     if grp in ("01", "02"):
         return "D", "주거용도(%s) → 근린생활시설 등으로 용도변경 필요" % GROUP_NAME[grp]
     if cat == "식음료":
         if grp == "04":
             return "A", "제2종근생: 일반음식점 가능"
         if grp == "16":
-            return "A", "위락시설: 주점류 가능"
+            # 2026-11-24 결정: 위락시설(문화집회시설군 4)에서 일반음식점(근린생활시설군 7)으로는 하위군 변경이라
+            # 용도변경 신고가 필요하다. 식음료 업종에 유흥·단란주점은 들어가지 않는다.
+            return "C", "위락시설: 일반음식점은 근린생활시설군이라 용도변경 신고 필요"
         if grp == "03":
             return ("B", "제1종근생: 휴게음식점·제과점(300㎡ 미만)만 가능, 일반음식점은 제2종으로 변경 필요") if a < 300 else ("B", "제1종근생: 300㎡ 이상은 제2종으로 기재변경 필요")
     elif cat == "소매":
@@ -236,7 +264,7 @@ def judge(cat, grp, area, name=""):
         if grp == "10":
             return "A", "교육연구시설: 학원 가능"
         if grp == "03":
-            return "B", "제1종근생: 학원은 제2종이라 같은 시설군 안에서 기재변경"
+            return ("B", "제1종근생: 학원은 제2종이라 같은 시설군 안에서 기재변경") if a < 500 else ("C", "500㎡ 이상 학원은 교육연구시설 필요")
     elif cat == "운동시설":
         if grp == "04":
             return ("A", "제2종근생: 체력단련장 등(500㎡ 미만) 가능") if a < 500 else ("C", "500㎡ 이상은 운동시설 필요")
@@ -250,14 +278,16 @@ def judge(cat, grp, area, name=""):
         if grp == "04":
             return ("A", "제2종근생: 사무소(500㎡ 미만) 가능") if a < 500 else ("C", "500㎡ 이상 사무소는 업무시설 필요")
         if grp == "03":
-            return ("A", "제1종근생: 사무소(30㎡ 미만) 가능") if a < 30 else ("B", "제1종근생: 30㎡ 이상 사무소는 제2종으로 기재변경")
+            if a < 30:
+                return "A", "제1종근생: 사무소(30㎡ 미만) 가능"
+            return ("B", "제1종근생: 30㎡ 이상 사무소는 제2종으로 기재변경") if a < 500 else ("C", "500㎡ 이상 사무소는 업무시설 필요")
     elif cat == "공연문화":
         if grp == "05":
             return "A", "문화및집회시설: 공연장·전시장 가능"
         if grp == "04":
             return ("A", "제2종근생: 공연장(500㎡ 미만)·사진관 등 가능") if a < 500 else ("C", "500㎡ 이상 공연장은 문화및집회시설 필요")
         if grp == "03":
-            return "B", "제1종근생: 공연장은 제2종이라 같은 시설군 안에서 기재변경"
+            return ("B", "제1종근생: 공연장은 제2종이라 같은 시설군 안에서 기재변경") if a < 500 else ("C", "500㎡ 이상 공연장은 문화및집회시설 필요")
     name = GROUP_NAME.get(grp, "용도코드 " + grp)
     return "C", "%s → 다른 시설군이라 용도변경 필요" % name
 
@@ -278,7 +308,9 @@ def norm_name(s):
     return re.sub(r"[\s()\-·.,]", "", (s or "")).lower()
 
 
-APR_TOL_DAYS = 62  # 네이버 매물 사용승인일은 대장과 하루~두 달 차이 나거나 연월(YYYYMM)만 있는 경우가 있음
+# 2026-11-24 결정: 62일 → 1일. 2~62일 차이 매물은 층수 일치율이 55~65%로 0일(94%)보다 크게 낮아,
+# "날짜가 가깝다"를 같은 건물의 증거로 보지 않는다. (연월만 있는 매물은 같은 달이면 근접일치로 그대로 둠)
+APR_TOL_DAYS = 1
 
 
 def apr_cmp(csv_apr, bld_apr):
@@ -338,7 +370,8 @@ def choose_building(titles, L):
     return max(pool, key=lambda t: float(t.get("totArea") or 0)), "복수건물_연면적최대선택"
 
 
-WELFARE = ("생활편익시설", "부대시설", "복리시설", "근린생활시설", "상가", "판매시설")
+# 2026-11-25 결정(10번): "점포" 추가. 시장 안 점포가 대장에 "아파트 / 점포"로 등록돼 주거용도 D를 받던 문제.
+WELFARE = ("생활편익시설", "부대시설", "복리시설", "근린생활시설", "상가", "판매시설", "점포")
 
 
 def is_residential(x):
@@ -355,10 +388,12 @@ def pick_floor(floors, title, fl, area):
     pk = title.get("mgmBldrgstPk")
     cand = [x for x in floors if x.get("flrGbCdNm") == gb and int(x.get("flrNo") or -1) == no
             and str(x.get("mainAtchGbCd", "0")) == "0"]
-    same = [x for x in cand if x.get("mgmBldrgstPk") == pk]
-    cand = same or cand
-    if not cand:
-        return None, "해당층없음"
+    same = [x for x in cand if str(x.get("mgmBldrgstPk")) == str(pk)]
+    if not same:
+        # 2026-11-25 결정: 고른 건물(동)에 그 층 줄이 없으면 다른 동의 줄을 쓰지 않는다.
+        # 매물이 어느 동인지 대장으로 확인할 수 없으므로 main()에서 매칭신뢰도를 확인필요로 둔다.
+        return None, ("다른동만있음" if cand else "해당층없음")
+    cand = same
     nonres = [x for x in cand if not is_residential(x)]
     cand = nonres or cand  # 같은 층에 주택과 상가가 함께 있으면 상가 쪽
     if len(cand) == 1:
@@ -366,6 +401,39 @@ def pick_floor(floors, title, fl, area):
     groups = {str(x.get("mainPurpsCd", ""))[:2] for x in cand}
     best = min(cand, key=lambda x: abs(float(x.get("area") or 0) - (area or 0)))
     return best, ("해당층_용도여러개_같은분류" if len(groups) == 1 else "해당층_용도여러개_면적근접선택")
+
+
+# 2026-11-25 결정: 단지 내 상가 매물은 같은 층에서 공용 공간 줄을 빼고 실제 상가 줄로 판정한다.
+# 공용 공간: 기타용도에 아래 낱말이 있고, 점포 종류를 뜻하는 낱말(COMMON_SPACE_KEEP)이 없는 줄.
+# 예) "세탁소 / 생활시설(세탁소, 화장실)"은 화장실이 있어도 세탁소가 있으므로 상가 줄로 본다.
+COMMON_SPACE_WORDS = ("계단", "기계실", "경비실", "주차", "대피", "로비", "보일러", "전기실", "발전기", "수위실", "관리실",
+                      "관리사무", "승강기", "엘리베이터", "홀", "복도", "물탱크", "저수조", "펌프", "피트", "공조", "화장실",
+                      "방재", "변전", "통신실", "램프", "덕트", "옥탑", "설비실", "MDF", "EPS", "창고")
+COMMON_SPACE_ALWAYS = ("쓰레기", "재활용", "휴게공간")
+COMMON_SPACE_KEEP = ("세탁", "소매", "음식", "의원", "미용", "이용", "제과", "다방", "사무소", "학원", "약국", "슈퍼", "점포")
+
+
+def is_common_space(x):
+    e = x.get("etcPurps") or ""
+    if any(w in e for w in COMMON_SPACE_ALWAYS):
+        return True
+    return any(w in e for w in COMMON_SPACE_WORDS) and not any(w in e for w in COMMON_SPACE_KEEP)
+
+
+def pick_apt_shop_row(floors, title, fl):
+    """단지 내 상가 매물: 같은 동·같은 층에서 주택 코드(01·02)가 아니고 공용 공간도 아닌 상가 줄을 찾는다.
+    상가 줄의 용도 대분류가 하나뿐이면 그중 면적이 가장 큰 줄을 돌려준다.
+    상가 줄이 없거나 대분류가 둘 이상이면(매물이 어느 쪽인지 알 수 없음) None → 지금처럼 단지 내 상가 B."""
+    if not fl:
+        return None
+    gb, no = fl
+    pk = str(title.get("mgmBldrgstPk"))
+    same = [x for x in floors if x.get("flrGbCdNm") == gb and int(x.get("flrNo") or -1) == no
+            and str(x.get("mainAtchGbCd", "0")) == "0" and str(x.get("mgmBldrgstPk")) == pk]
+    shops = [x for x in same if str(x.get("mainPurpsCd", ""))[:2] not in ("01", "02") and not is_common_space(x)]
+    if not shops or len({str(x.get("mainPurpsCd", ""))[:2] for x in shops}) != 1:
+        return None
+    return max(shops, key=lambda x: float(x.get("area") or 0))
 
 
 # ------------------------------------------------------------------ main
@@ -547,6 +615,25 @@ def main():
 
         area = float(L["전용면적"] or 0)
         fx, fhow = pick_floor(rec["floors"], t, parse_floor(L["층"]), area)
+        apt_common = False
+        if fx and str(fx.get("mainPurpsCd", ""))[:2] == "02" and any(
+                w in (fx.get("mainPurpsCdNm") or "") + " " + (fx.get("etcPurps") or "") for w in WELFARE):
+            # 2026-11-25 결정: 단지 내 상가로 분류되는 줄을 골랐으면, 같은 동·같은 층에서 공용 공간이 아닌
+            # 실제 상가 줄(주택 코드가 아닌 줄)을 다시 찾아 그 줄의 용도 코드로 판정한다.
+            shop = pick_apt_shop_row(rec["floors"], t, parse_floor(L["층"]))
+            if shop is not None:
+                fx, fhow = shop, "단지내상가_같은층상가줄"
+                bump("단지내상가_같은층상가줄로_판정")
+            elif any(w in (fx.get("etcPurps") or "") for w in COMMON_SPACE_WORDS):
+                # 2026-11-25 결정: 상가 줄을 못 찾았는데 고른 줄에 공용 공간(계단실·주차장·관리실 등)이 적혀 있으면
+                # 매물 칸이 상가인지 대장만으로 판단할 수 없으므로 아래에서 확인필요로 둔다.
+                # (예: "관리실,계단실,…,복리시설" 한 줄, "아파트, 소매점, 주민복리시설, 주차경비실" 한 줄, "주차장" 한 줄)
+                apt_common = True
+        elif fx and str(fx.get("mainPurpsCd", ""))[:2] == "02" and any(
+                w in (fx.get("etcPurps") or "") for w in COMMON_SPACE_WORDS):
+            # 2026-11-25 결정(10번): 상가 낱말 없이 공동주택 코드인 줄이라도 계단실·경비실·관리실 같은 공용 공간 줄이면
+            # 매물 칸을 주택으로 볼 근거가 없으므로 주거용도 D를 주지 않고 확인필요로 둔다.
+            apt_common = True
         src = fx or t
         uname = (src.get("mainPurpsCdNm") or "") + " " + (src.get("etcPurps") or "")
         if fx:
@@ -562,7 +649,32 @@ def main():
         bump("판정기준_" + r["판정기준"].split("(")[0])
         grp = code[:2]
         r["용도대분류코드"] = grp
-        r["용도대분류"] = GROUP_NAME.get(grp, "")
+        r["용도대분류"] = GROUP_NAME.get(grp, OLD_GROUP_NAME.get(grp, ""))
+        if is_unknown_group(grp) and r["매칭신뢰도"] != "확인필요":
+            # 대장 용도를 알 수 없으면 등급을 믿을 수 없으므로 건물 용도 인자에서 빼도록 신뢰도를 낮춘다.
+            stat["신뢰도_" + r["매칭신뢰도"]] -= 1
+            r["매칭신뢰도"] = "확인필요"
+            bump("신뢰도_확인필요")
+            bump("신뢰도_용도코드불명으로_확인필요")
+        pf = parse_floor(L["층"])
+        if not fx and fhow == "해당층없음" and pf and pf[0] == "지하" and r["매칭신뢰도"] != "확인필요":
+            # 2026-11-24 결정: 매물은 지하층인데 대장에 그 지하층이 없으면(경사지 층 표기 차이, 대장 미등재 공간,
+            # 매물 층 입력 오류 등) 건물 주용도로 추정하지 않고 건물 용도 인자에서 뺀다.
+            stat["신뢰도_" + r["매칭신뢰도"]] -= 1
+            r["매칭신뢰도"] = "확인필요"
+            bump("신뢰도_확인필요")
+            bump("신뢰도_지하층미등재로_확인필요")
+        if not fx and fhow == "다른동만있음" and r["매칭신뢰도"] != "확인필요":
+            # 2026-11-25 결정: 그 층 줄이 다른 동에만 있으면 건물 주용도로 추정하지 않고 인자에서 뺀다.
+            stat["신뢰도_" + r["매칭신뢰도"]] -= 1
+            r["매칭신뢰도"] = "확인필요"
+            bump("신뢰도_확인필요")
+            bump("신뢰도_다른동줄만있어_확인필요")
+        if apt_common and r["매칭신뢰도"] != "확인필요":
+            stat["신뢰도_" + r["매칭신뢰도"]] -= 1
+            r["매칭신뢰도"] = "확인필요"
+            bump("신뢰도_확인필요")
+            bump("신뢰도_단지내상가_공용공간줄이라_확인필요")
         for cat in CATEGORIES:
             g, why = judge(cat, grp, area, uname)
             r["용도적합_" + cat] = GRADE_SCORE[g]

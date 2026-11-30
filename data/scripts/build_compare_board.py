@@ -7,7 +7,7 @@
   data/09.스코어링/인자민감도_v2.json                                            (factor_sensitivity.py)
   data/09.스코어링/스코어링 모델 구축 설계.md                                     (분류 기준·결정 표)
   data/scripts/scoring_engine_v1.py (v1 키워드) · classify_use.py (v2 규칙)
-근거 조사 결과(EVIDENCE)는 이 파일에 적는다 (2026-11-18 조사).
+근거 조사 결과(EVIDENCE)는 09.스코어링/근거보완_공간입지.json · 근거보완_비용업종적합.json (D6, 2026-11-30 나눔)
 
 템플릿  data/scripts/compare_board_template.html
 출력    발표용 데모파일/v2.대구_공실_스코어링_v1v2비교_16x9.html
@@ -79,99 +79,42 @@ S = {  # 출처 (이름, 주소)
     "rosen": ["Rosen (1974) Hedonic Prices and Implicit Markets, Journal of Political Economy — 헤도닉 가격 방법", "https://www.jstor.org/stable/1830899"],
     "cameron": ["Cameron·Miller (2015) A Practitioner's Guide to Cluster-Robust Inference, JHR — 같은 건물 매물 묶음 군집 강건 표준오차", "https://cameron.econ.ucdavis.edu/research/Cameron_Miller_JHR_2015_February.pdf"],
     "molit": ["국토교통부 상업업무용 부동산 매매 실거래가 자료 (공공데이터포털 API) — 대구 2023~2025", "https://www.data.go.kr/data/15126463/openapi.do"],
+    # 2026-11-26~30 입지 인자 보완 (권혜림, 기록: 09.스코어링/입지_작업기록_1126.md)
+    "railst": ["국가철도공단 도시광역철도 역사정보 표준데이터 (공공데이터포털) — 대구교통공사 1·2·3호선 + 대경선 역 좌표", "https://www.data.go.kr/data/15013205/standard.do"],
+    "busstop": ["국토교통부 전국 버스정류장 위치정보 (공공데이터포털)", "https://www.data.go.kr/data/15067528/fileData.do"],
+    "semas": ["소상공인시장진흥공단 상가(상권)정보 (공공데이터포털) — 대구 2026-09, 좌표 있는 116,628곳", "https://www.data.go.kr/data/15083033/fileData.do"],
+    "sgis": ["통계청 SGIS 집계구 인구·종사자 (2024) — 반경 안 인구 합 계산", "https://sgis.mods.go.kr"],
+    "burnham": ["Burnham·Anderson (2002) Model Selection and Multimodel Inference 2판 — AIC 차이 2 넘으면 차이 있음, 10 넘으면 뚜렷", "https://link.springer.com/book/10.1007/b97636"],
+    "kosis": ["KOSIS 국민생활체육조사 2025 (문화체육관광부) — 연령대별 체력단련장 이용, 20~40대 중심", "https://kosis.kr/statHtml/statHtml.do?orgId=113&tblId=DT_113_STBL_1029181"],
     "varma": ["Varma·Simon (2006) Bias in error estimation when using cross-validation for model selection, BMC Bioinformatics — 고르는 과정까지 교차검증 안에 넣는 중첩 교차검증", "https://bmcbioinformatics.biomedcentral.com/articles/10.1186/1471-2105-7-91"],
 }
 
+# 근거 조사 결과는 사람별 파일로 나눔 (D6, 2026-11-30 합동 결정 권혜림 제안 진행안). 각자 자기 파일만 고친다.
+#   09.스코어링/근거보완_공간입지.json      권혜림 (공간 · 입지 · 공통)
+#   09.스코어링/근거보완_비용업종적합.json  신은혜 (비용 · 업종 적합)
 # 판정: 있음 = 그 식(또는 요소)을 그대로 쓰는 문헌·법령 / 부분 = 형태·기준점·방향 일부만 대응 / 없음 = 대응하는 근거를 찾지 못함
-EVIDENCE = [
-    {"group": "비용", "factor": "임대료 부담+보증금",
-     "formula": "후보 = 월세 ≤ 월세 상한 그리고 보증금 ≤ 보증금 상한(입력한 칸만, 둘 다 없으면 대구 전체) → 환산 월 임대료 = 월세 + 보증금 × 1% → 후보의 10%~90% 분위값에 100·90·…·20점, 가장 비싼 후보 10점(사이는 선형 보간). 관리비 제외",
-     "parts": [["월세 + 보증금 × 전환율 ÷ 12", "있음", "환산임대료 산식과 같음. 부동산원은 ㎡당 값을 전용+공용면적으로 나눔", "reb"],
-               ["전환율 연 12% (월 1%)", "부분", "법정 전환 상한이지 시장 전환율이 아님. 기준금리 2.67% 미만이면 상한이 12%보다 낮아짐. 대구 상권별 전환율은 확인 못함", "law5"],
-               ["보증금 × 1%", "부분", "환산보증금(월세 × 100)과 같은 비율. 법 적용범위를 가르는 조항이라 검산용", "law2"],
-               ["관리비 제외", "있음", "환산임대료는 관리비·부가세 제외. 매물 월세가 부가세 포함가인지는 미확인", "reb"],
-               ["월세·보증금 칸마다 따로 필터", "없음", "우리 설계. 환산 예산 하나로 거르면 보증금 상한을 넘는 매물이 통과(월 100만 / 보증금 1,000만 시험 229건)", None],
-               ["후보 분위값을 경계로", "부분", "경계값은 이용자 예산 안 후보 분포에서 나옴(데이터 근거). 백분위 순위 정규화와 비슷한 구조", "prank"],
-               ["경계값마다 10점, 최저 10점", "없음", "우리 설계. 사이는 선형 보간(공통 규칙)", None]],
-     "upgrade": "전환율을 min(12%, 기준금리 × 4.5)로 자동 계산, 부동산원 대구 상권 전환율을 확보하면 대체. 10점 간격은 good/bad '임대료·조건' bad 사유로 보정",
-     "upsrc": "reb", "level": "B",
-     "added": [["합침", "임대료 부담 + 보증금 → 한 인자", None, "비용 세부 비중은 두 인자의 합 70 (공연문화 40 + 30)", None],
-               ["바뀜", "입력 1칸 → 2칸", None, "임대료 상한(월세 + 관리비) → 월세 상한 + 보증금 상한", None],
-               ["바뀜", "점수 방식", None, "(월세 + 관리비) ÷ 예산의 고정 구간(50% 100점 · 100% 40점) → 예산 안 후보의 환산 월 임대료 순서. 예산은 후보 고르기에만 씀", None],
-               ["삭제", "관리비", None, "결측 61%를 0으로 채우던 문제가 없어짐. 화면에 따로 표시", None],
-               ["삭제", "보증금 고정 구간", None, "500만 100 · 2,000만 60 · 8,000만 20 · 1억+ 10 → 환산식 안으로", None],
-               ["삭제", "무권리 +10", None, "권리금 정보라 통합 식에 자리 없음. 정보로만 남김", None],
-               ["바뀜", "예산 미입력", None, "인자 제외 → 대구 전체를 후보로 같은 방식", None]]},
-    {"group": "비용", "factor": "가성비", "formula": "㎡당 월세 ÷ 같은 법정동·층대(1층 / 그 외) 중앙값(10건 미만이면 구·층대) → 0.5배 100 · 1.0배 60 · 1.5배 20 · 1.75배 0",
-     "parts": [["비슷한 매물의 임대료와 비교", "부분", "임대사례비교법은 사례와 비교하되 사정보정·시점수정·가치형성요인 비교를 거침. 우리 식은 중앙값과 단순 비교", "lawappr"],
-               ["층대를 나눠 비교", "부분", "1층 단가가 2층 이상보다 높음(우리 매물 1.6만 대 1.0만 원/㎡, 서울 2019 1층 3.99만 · 2층 2.43만 원/㎡)", "floor"],
-               ["배율별 점수값", "없음", "", None]],
-     "upgrade": "층·면적·연식·역 거리로 기대 월세를 추정하는 헤도닉 회귀 → 실제 ÷ 기대 비율로 점수화. 임대사례비교법의 '가치형성요인 비교'에 해당", "upsrc": "hedonic", "level": "A"},
-    {"group": "비용", "factor": "그룹 안 비중", "formula": "임대료 부담+보증금 70 · 가성비 30 (모든 업종. 이전 임대료 부담 50 · 가성비 30 · 보증금 20, 공연문화 40 · 30 · 30)",
-     "parts": [["비중값", "없음", "가설", None]], "upgrade": "AHP 전문가 설문 또는 good/bad로 학습", "upsrc": "ahp", "level": "B"},
-    {"group": "공간", "factor": "층", "formula": "40 + 60 × 리프트 ÷ 업종 최대 리프트, 리프트 = 업종 추천 매물의 층 비율 ÷ 전체 매물의 층 비율. 지하 40",
-     "parts": [["리프트(선택비)", "있음", "자원선택 분석의 선택비와 같은 식, 상권 분석의 입지계수(LQ)도 같은 구조", "manly"],
-               ["÷ 최대 리프트", "있음", "최댓값 대비 비율 정규화", "fracmax"],
-               ["40~100으로 옮기기", "부분", "구간 지정 자체는 표준, 하한 40이라는 값은 근거 없음", "minmax"],
-               ["층 분포 유의성(p < 0.05일 때만 사용)", "있음", "선택비 분석은 카이제곱 검정과 함께 씀", "chi"],
-               ["업종마다 선호 층이 다름", "있음", "택지개발지구 상가 33곳: 층은 업종 특성에 따라 정해짐", "floorpat"]],
-     "upgrade": "하한 40을 good/bad 층별 비율(증거가중치)로 보정", "level": "A"},
-    {"group": "공간", "factor": "면적 적합도", "formula": "(실제 − 목표) ÷ 목표 → ±20% 100, 넓으면 +50% 70 · +100% 40 · +200% 10, 좁으면 −30% 60 · −50% 20 · −60% 0. 목표 = 희망 면적 또는 업종 추천 매물 중앙값",
-     "parts": [["목표 = 업종 추천 매물 중앙값", "부분", "중개사 추천 분포(데이터 근거)", None],
-               ["넓음·좁음 비대칭 구간값", "없음", "좁은 쪽을 더 깎는 방향만 가설", None]],
-     "upgrade": "희망 면적이 없을 때: 면적 구간별 선택비(업종 비율 ÷ 전체 비율)를 층 점수와 같은 식으로 점수화", "upsrc": "manly", "level": "A"},
-    {"group": "공간", "factor": "건물 연식", "formula": "5년 100 · 10년 85 · 20년 65 · 30년 45 · 40년 이상 30",
-     "parts": [["오래될수록 낮음(방향)", "부분", "매장용 빌딩 임대료 결정요인에 경과연수가 들어감(계수 부호는 원문 미확인)", "age"],
-               ["40년에서 최저", "부분", "철근콘크리트조 기준내용연수 40년", "life"],
-               ["연도별 점수값", "없음", "", None]],
-     "upgrade": "우리 매물로 ㎡당 월세와 경과연수를 회귀해 연식 계수로 점수화", "upsrc": "hedonic", "level": "A"},
-    {"group": "공간", "factor": "그룹 안 비중", "formula": "층 50 · 면적 35 · 연식 15 (목적지형 업종 35 · 45 · 20)",
-     "parts": [["비중값", "없음", "가설", None]], "upgrade": "AHP 또는 good/bad 학습", "upsrc": "ahp", "level": "B"},
-    {"group": "입지", "factor": "교통 · 지하철", "formula": "역 거리 250m 100 · 500m 75 · 850m 50 · 1.5km 20 · 2km 이상 10",
-     "parts": [["250m · 500m 구간", "부분", "서울시 역세권 1차 250m · 2차 500m. 기준점이 승강장 경계(우리는 역 좌표)", "station"],
-               ["850m 구간", "부분", "철도역 도보권 0.5마일(약 800m) 관행", "halfmile"],
-               ["구간별 점수값", "없음", "", None]],
-     "upgrade": "기준점을 승강장·출입구로 바꾸고 250 · 500 · 800m를 구간 끝으로", "upsrc": "station", "level": "A"},
-    {"group": "입지", "factor": "교통 · 버스", "formula": "정류소 거리 60m 100 · 100m 80 · 150m 60 · 250m 30",
-     "parts": [["구간값", "없음", "우리 매물 분포(90%가 207m 안)로 잡음", None],
-               ["도보권 끝", "부분", "버스 도보권 400m(도시 기준) 관행·보도. 우리 구간(250m에서 30점)이 훨씬 엄격", "busmin"]],
-     "upgrade": "400m를 도보권 끝으로 두는 구간", "upsrc": "busmin", "level": "A"},
-    {"group": "입지", "factor": "지하철 : 버스 비율", "formula": "60 : 40 (사무업무 70 : 30)",
-     "parts": [["비율값", "부분", "우리 데이터 상관과 선행 연구 4편을 종합(5장). 비율을 직접 정해 주는 자료는 없음", None]],
-     "upgrade": "good/bad '입지·상권' bad 사유로 재확인", "level": "A"},
-    {"group": "입지", "factor": "상권 활성도", "formula": "업종 반경(300m · 500m) 안 전체 상가 수 → 좌표 있는 대구 매물 중 백분위",
-     "parts": [["백분위 정규화", "있음", "종합지수 정규화 방법", "prank"],
-               ["반경 300m", "부분", "서울시 상권분석서비스의 옛 동심원 반경 예시. 지금은 보행 도달권으로 바뀜", "golmok"],
-               ["상가 수 = 활성도", "없음", "대리 지표", None]],
-     "upgrade": "직선 반경 대신 보행 도달권(도로망 기준)으로 집계", "upsrc": "golmok", "level": "A"},
-    {"group": "입지", "factor": "배후 수요", "formula": "업종 반경 안 거주·종사자 인구(업종별 연령 지표) → 백분위",
-     "parts": [["백분위 정규화", "있음", "", "prank"],
-               ["반경 500m(교육·운동·사무)", "부분", "보행권 반경으로 흔히 씀(공식 기준 확인 못 함)", "golmok"],
-               ["업종별 연령 지표", "없음", "가설", None]],
-     "upgrade": "공공 통계에서 업종별 고객 연령 구성을 찾으면 그 비중으로 가중", "level": "A"},
-    {"group": "입지", "factor": "그룹 안 비중", "formula": "교통 30 · 활성도 40 · 배후 수요 30 (업종별로 다름)",
-     "parts": [["비중값", "없음", "가설", None]], "upgrade": "AHP 또는 good/bad 학습", "upsrc": "ahp", "level": "B"},
-    {"group": "업종적합", "factor": "용도 일치도", "formula": "명시 100 · 다용도 60 · 신호 없음 50 · 다른 업종만 30",
-     "parts": [["단계의 순서", "부분", "우리 데이터: 명시 매물의 층 일치도 89.5, 언급 없음 73.0 (2026-11-17)", None],
-               ["점수값", "없음", "", None]],
-     "upgrade": "good/bad로 단계별 good 비율을 보고 값 보정", "level": "A"},
-    {"group": "업종적합", "factor": "건물 용도", "formula": "A 100 (그대로 입점) · B 80 (같은 근생군 기재변경) · C 40 (용도변경) · D 30 (주거)",
-     "parts": [["등급 구분", "있음", "같은 시설군 안은 기재변경, 다른 시설군은 허가·신고. 시행령 별표1 용도 분류", "bldlaw"],
-               ["점수값", "없음", "", None]],
-     "upgrade": "절차 단계(기재변경 < 신고 < 허가) 순서는 유지하고, 간격은 good/bad '입점 어려움' 사유로 보정", "level": "A"},
-    {"group": "업종적합", "factor": "그룹 안 비중", "formula": "용도 일치도 40 · 건물 용도 60",
-     "parts": [["비중값", "없음", "가설", None]], "upgrade": "AHP 또는 good/bad 학습", "upsrc": "ahp", "level": "B"},
-    {"group": "공통", "factor": "집계", "formula": "그룹 점수 = 인자 가중 평균, 총점 = 그룹 가중 평균. 결측 인자는 빼고 남은 가중치로 다시 나눔",
-     "parts": [["가중 산술평균 + 결측 재정규화", "있음", "종합지수 도구가 같은 방식을 씀", "amean"]], "upgrade": "", "level": "C"},
-    {"group": "공통", "factor": "반영률 60 미만 제외", "formula": "100점 배점 중 값이 있는 배점 합이 60 미만이면 추천 제외. 좌표 없는 매물(48건)은 반영률과 관계없이 제외(2026-11-18)",
-     "parts": [["가용률 기준을 두는 방식", "있음", "", "thresh"], ["60이라는 값", "없음", "예시는 2/3(67)", None]], "upgrade": "", "level": "C"},
-    {"group": "공통", "factor": "구간 사이 선형 보간", "formula": "모든 구간 인자: 기준점 사이를 직선으로",
-     "parts": [["형태", "있음", "", "uta"], ["기준점 값", "없음", "인자마다 위 판정 참고", None]],
-     "upgrade": "평가가 쌓이면 UTA로 기준점 값을 추정", "level": "A"},
-    {"group": "공통", "factor": "업종별 그룹 가중치", "formula": "예: 식음료 비용 25 · 공간 20 · 입지 35 · 업종 적합 20",
-     "parts": [["가중치값", "없음", "가설. 사용자가 슬라이더로 조정", None]],
-     "upgrade": "AHP 전문가 설문 또는 good/bad로 학습(학습값을 쓰면 '고정 프리셋' 원칙이 바뀌는 C 수준)", "upsrc": "ahp", "level": "C"},
-]
+# 파일 안 "src"에 출처를 더할 수 있음 (위 S와 키가 겹치면 멈춤). 화면 틀(compare_board_template.html)은 권혜림만 고침.
+EVIDENCE_FILES = ["근거보완_공간입지.json", "근거보완_비용업종적합.json"]
+GROUP_ORDER = ["비용", "공간", "입지", "업종적합", "공통"]
+
+
+def load_evidence():
+    ev = []
+    for name in EVIDENCE_FILES:
+        with open(os.path.join(SC, name), encoding="utf-8") as f:
+            J = json.load(f)
+        for k, v in J.get("src", {}).items():
+            if k in S and S[k] != v:
+                raise SystemExit("출처 키 겹침: %s (%s)" % (k, name))
+            S[k] = v
+        ev += J["evidence"]
+    bad = [e["group"] for e in ev if e["group"] not in GROUP_ORDER]
+    if bad:
+        raise SystemExit("모르는 그룹: %s" % bad)
+    return sorted(ev, key=lambda e: GROUP_ORDER.index(e["group"]))   # 같은 그룹 안 순서는 파일 순서 그대로
+
+
+EVIDENCE = load_evidence()
 
 
 # 추가 변경된 사항 (권혜림 담당: 그룹 안 비중). 형식은 은혜 님 열과 같음: [구분, 요소, 판정, 설명, 출처 키(또는 목록)]
@@ -282,6 +225,137 @@ def apply_space(evidence, c2):
          " 등. AUC 이전 → 새: 식음료 0.815 → 0.819, 뷰티 0.738 → 0.760, 사무업무 0.627 → 0.652, 교육 0.768 → 0.783, 의료 0.879 → 0.885, 공연문화 0.564 → 0.571 (소매·운동시설 ±0.002). 부트스트랩 범위 좁음(의료 층 15~25, 뷰티 면적 50~65)",
          ["varma", "becker"]],
     ]
+
+
+D30 = " 11.30"
+
+
+def apply_location(evidence, c2):
+    """입지 인자 보완 (2026-11-26~30 시험·결정, 11-30 엔진 적용). 곡선·비중은 엔진 config에서 읽고,
+    시험 숫자는 09.스코어링/지하철거리_보완.json · 대경선_포함_검토.json · 버스거리_보완.json · 교통비율_보완.json ·
+    상권활성도_보완.json · 배후수요_보완*.json · 입지_일관성_검증*.json · 입지_그룹안비중_D2*.json."""
+    row = {(e["group"], e["factor"]): e for e in evidence}
+    bp, spec = c2["breakpoints"], c2["loc_spec"]
+    pts = lambda curve, unit="m", f="%g": " · ".join((f + "%s %g") % (x, unit, round(y)) for x, y in curve)
+    leg = c2["loc_legacy"]
+    lw = " · ".join(c + " " + "·".join(str(x) for x in c2["preset"][c]["s"]["입지"]) for c in CATS)
+    before = c2["loc_weight_before"]
+
+    e = row[("입지", "교통 · 지하철")]
+    e["formula"] = ("대경선 포함 가장 가까운 역까지 직선거리 → 시장 가치 곡선 " + pts(bp["지하철"]) + " 이상, 사이 선형 보간. "
+                    "의료만 업종별 곡선(상가정보 점포 10분위 수축 선택비): " + pts(spec["의료"]["지하철"][1]))
+    e["parts"] = [["멀수록 임대료 낮음 (시장 가치 곡선)", "있음", "헤도닉(법정동·층·면적·유형·연식 고정, 2,669건, 같은 건물 군집 강건): 250~500m −14%, 500m 넘으면 −28% 뒤 평평. 100 × exp(계수) ÷ 최대", "rosen"],
+                  ["250m · 500m · 850m 구간", "부분", "역세권 250·500m, 도보권 0.5마일과 맞고 우리 매물도 그 구간에서 임대료가 단계적으로 떨어짐. 기준점은 역 좌표 1점(출입구 좌표 없음)", "station"],
+                  ["대경선 역 포함", "부분", "넣은 모형이 임대료를 더 잘 설명(AIC +5.4 법정동 · +4.4 구, 2 넘으면 지지). 서대구역 500m 안 매물은 없어 직접 확인 못 함", "burnham"],
+                  ["의료만 업종별 곡선", "부분", "의료 점포는 역 158m 안에 2.7배(점포 AUC 0.628). 매물 상위 50 적합 0.04 → 0.28로 뚜렷이 오름. 나머지 7개 업종은 차이 작음(Cohen w 0.07 이하)", "manly"]]
+    e["upgrade"] = "역 출입구 좌표가 공개되면 기준점을 출입구로. 보행 거리(도로망)로 다시 재기"
+    e["upsrc"] = "station"
+    e["added"] = (e.get("added") or []) + [
+        ["바뀜" + D30, "250m 100 · 500m 75 · 850m 50 · 1.5km 20 · 2km 10 → 시장 가치 곡선 (D11)", "부분",
+         "850m 뒤로는 임대료가 더 내려가지 않음(850~1,500m −29% · 1.5~2km −27% · 2km 넘으면 −20%) → 1.5km 20 · 2km 10은 데이터와 다름", ["rosen", "cameron"]],
+        ["바뀜" + D30, "역 = 대구교통공사 역만(매물 파일 역거리) → 대경선 역 포함, 좌표로 다시 잼", "부분",
+         "대구역·동대구역 앞 매물이 1호선 역 기준으로 85~245m 멀게 재졌음. 지하철 점수가 1점 넘게 바뀌는 매물 약 34건", ["railst", "burnham"]],
+        ["추가" + D30, "의료 업종별 곡선 (입지 공통 규칙: 점포 AUC 0.6 이상 + 상위 후보 뚜렷이 오름)", "부분",
+         "대경선 포함 역으로 다시 만듦(11-26 곡선과 1점 안팎 차이). 적용 뒤 일관성 검증에서도 AUC · 상위 50 · 구별 상위 10 모두 오름", ["manly", "casella", "semas"]],
+    ]
+
+    e = row[("입지", "교통 · 버스")]
+    e["formula"] = "정류소 거리 → 시장 가치 곡선 " + pts(bp["버스"]) + " 이상, 사이 선형 보간, 업종 공통"
+    e["parts"] = [["가까울수록 임대료 높음", "있음", "헤도닉: 60~250m 약 −8%, 250m 넘으면 −22%", "rosen"],
+                  ["구간 점수값", "부분", "82~183m의 92 · 91은 오차 안에서 같은 값. 250m 넘는 매물이 5%라 79점은 덜 정확", None],
+                  ["업종 공통", "부분", "업종 차이 Cohen w 0.01~0.05(작음), 업종별 곡선 판별력은 4개 오르고 4개 내림", "cohen"]]
+    e["upgrade"] = "보행 거리(도로망)로 다시 재기. 노선 수·배차 간격 반영"
+    e["upsrc"] = "busstop"
+    e["added"] = (e.get("added") or []) + [
+        ["바뀜" + D30, "60m 100 · 100m 80 · 150m 60 · 250m 30 → 시장 가치 곡선 (D12)", "부분",
+         "지금 식은 250m에서 30점까지 떨어지지만 임대료 차이는 −22%라 79점 수준. 도보권 400m 관행보다 엄격하던 문제도 함께 풀림", ["rosen", "busmin"]],
+    ]
+
+    e = row[("입지", "지하철 : 버스 비율")]
+    e["formula"] = "60 : 40, 전 업종"
+    e["parts"] = [["비율값", "부분", "두 곡선을 섞은 교통 점수가 임대료를 가장 잘 따라가는 지하철 비중 55~60%(건물 군집 부트스트랩 200회 90% 범위). 60은 그 안", "rosen"],
+                  ["업종 공통", "부분", "사무업무를 70 : 30으로 둘 근거 없음(판별력 변화 없음)", None]]
+    e["upgrade"] = "good/bad '입지·상권' bad 사유로 재확인"
+    e["added"] = (e.get("added") or []) + [
+        ["바뀜" + D30, "사무업무 70 : 30 → 60 : 40 (D13)", "부분", "70은 시장 가치 근거 범위(55~60%) 밖. 나머지 업종 60 : 40은 범위 안이라 그대로", ["rosen", "cameron"]],
+    ]
+
+    e = row[("입지", "상권 활성도")]
+    e["formula"] = "반경 200m 안 전체 상가 수 → 시장 가치 곡선 " + pts(bp["상권활성도"], "곳") + " 이상, 그보다 적으면 " + "%g" % bp["상권활성도"][0][1] + ", 전 업종"
+    e["parts"] = [["상가 수 = 활성도", "부분", "같은 법정동·역·정류장 거리 안에서도 상가 많은 곳 임대료 +42%(AIC +118). 시장 가치로 지지되지만 대리 지표인 점은 같음", "rosen"],
+                  ["반경 200m", "부분", "100~200m가 300m보다 AIC 13, 500m보다 54 나음. 보행 도달권은 무료 도로망 도구가 없어 시험 못 함", "golmok"],
+                  ["업종 공통", "부분", "업종 차이 작음(소매만 작은 효과), 업종별 곡선 판별력 안 오름", "cohen"]]
+    e["upgrade"] = "직선 반경 대신 보행 도달권(도로망 기준)으로 집계"
+    e["upsrc"] = "golmok"
+    e["added"] = (e.get("added") or []) + [
+        ["바뀜" + D30, "업종 반경(300m · 500m) 상가 수 백분위 → 200m 시장 가치 곡선 (D14)", "부분",
+         "점수 폭 0~100 → 70~100(1점 ≈ 임대료 약 1%, 지하철·버스와 같은 단위). 500m(교육·사무업무·운동시설)는 근거가 가장 약했음", ["rosen", "burnham", "semas"]],
+        ["삭제" + D30, "백분위 정규화", None, "순서만 남겨 임대료 차이 크기를 잃음", None],
+    ]
+
+    e = row[("입지", "배후 수요")]
+    e["formula"] = ("반경 300m 안 인구 → 교육 6~18세 · 의료 종사자는 업종별 점포 선택비 곡선, 나머지 6개 업종은 20~49세 시장 가치 곡선 "
+                    "(%g명 %g ~ %g명 이상 100)" % (bp["배후수요"][0][0], round(bp["배후수요"][0][1]), bp["배후수요"][-1][0]))
+    e["parts"] = [["반경 300m", "부분", "교육·운동시설·의료·뷰티 모두 300m가 500 · 800m보다 점포를 잘 가름", "golmok"],
+                  ["교육 6~18세 · 의료 종사자 (업종별)", "부분", "점포 AUC 교육 0.687 · 의료 0.651, 상위 후보 뚜렷이 오름(교육 구별 상위 10 0.43 → 0.56). 의료 65세 이상 가설은 반대(0.403)", "manly"],
+                  ["나머지 20~49세 공통 곡선", "부분", "시장 가치 AIC +47. 운동시설 손님 연령(20~40대 중심)과 맞음. 식음료·소매·공연문화·사무업무는 배후 인구로 점포 위치가 갈리지 않음", "kosis"]]
+    e["upgrade"] = "업종별 매출·카드 자료가 무료로 생기면 손님 연령 구성으로 다시 검증"
+    e["upsrc"] = "sgis"
+    e["added"] = (e.get("added") or []) + [
+        ["바뀜" + D30, "업종 반경(300·500m) 업종별 연령 지표 백분위 → 300m, 업종별 곡선 2개 + 공통 곡선 (D15)", "부분",
+         "지금 지표가 맞는 것은 교육뿐. 운동시설은 6~18세가 더 잘 가르지만 상위 후보 확인 안 돼 공통 곡선", ["manly", "casella", "rosen", "sgis"]],
+        ["추가" + D30, "입지 공통 규칙 (가) 역할 나눔", "부분",
+         "위치 가치 = 임대료 공통 곡선, 업종 맞춤 = 점포 AUC 0.6 이상 + 상위 후보 뚜렷이 오름 + AUC 안 내림일 때만. 적용 뒤 일관성 검증: 교육 AUC · 구별 상위 10 오름, 의료 AUC 오름(상위 후보는 비중 30에서 구분 안 됨)", ["burnham"]],
+    ]
+
+    e = row[("입지", "그룹 안 비중")]
+    e["formula"] = "교통 · 활성도 · 배후 수요: " + lw
+    e["parts"] = [["비중값 (공통 40 · 30 · 30)", "부분", "헤도닉 점수 1점당 임대료 계수 비율 43 · 28 · 29(교통 +1.75% · 활성도 +1.14% · 배후 +1.17%). 건물 반반 나누기 200회 중앙값 43 · 29 · 28. 임대료로 잰 위치 가치라 매출·입점 적합성까지 보여 주지는 않음", "rosen"],
+                  ["교육 30 · 20 · 50", "부분", "검토한 조합에서 기존 배후 수요 50을 둔 안의 후보 선별 성능이 더 좋았고, 라벨 반반 나누기 500회에서도 우위가 대부분 다시 나옴(AUC 97%)", "varma"],
+                  ["의료 공통 비중", "부분", "예외 비중(25 · 25 · 50)과 후보 선별 성능이 비슷했고 반반 나누기에서 예외 쪽 우위가 다시 안 나옴(AUC 44%)", "varma"]]
+    e["upgrade"] = "피드백(good/bad)과 별도 검증 자료가 쌓이면 다시 확인. 매매 실거래(동 평균)로는 확인 못 함"
+    e["upsrc"] = "molit"
+    e["added"] = (e.get("added") or []) + [
+        ["바뀜" + D30, "가설 비중 → 임대료 계수 비례 40 · 30 · 30, 교육만 30 · 20 · 50 (D2)", "부분",
+         "이전 " + " · ".join(c + " " + "·".join(str(x) for x in before[c]) for c in ("식음료", "공연문화", "사무업무", "교육")) +
+         " 등. 다른 반에서 40 · 30 · 30이 이전 가설보다 임대료를 잘 따라간 비율 89~100%. 상위 10 중복 90~100%, 사무업무 라벨 상위 50 0.90 → 0.88", ["rosen", "cameron", "varma"]],
+        ["확인" + D30, "별도 자료(매매 실거래 2,824건 · 법정동 84곳)", "없음", "지번이 가려져 동 평균 점수만 가능, 세 인자 모두 구분 안 됨 → 확인 못 함(반대 근거는 아님)", ["molit"]],
+    ]
+
+
+
+def apply_v3(evidence):
+    """산식 기준본 v3 + 합동 결정 진행안 (2026-11-30, 권혜림 제안). 권혜림이 정한 것만 "추가 변경된 사항"에 더한다.
+    비용 · 업종 적합 인자 산식 설명(현재 계산식 칸)은 신은혜 파일(근거보완_비용업종적합.json)이라 고치지 않는다.
+    숫자는 09.스코어링/D2_비용업종적합_CRITIC_v3.json · 점수_v3_config.json · 4안비교_v3.json · 합동결정_적용점검.json"""
+    row = {(e["group"], e["factor"]): e for e in evidence}
+    d2, c3 = jload("D2_비용업종적합_CRITIC_v3.json"), jload("점수_v3_config.json")
+    four, joint = jload("4안비교_v3.json"), jload("합동결정_적용점검.json")
+    s3 = c3["group_inner_v3"]
+    rng = lambda xs: "%g~%g" % (min(xs), max(xs))
+    step = lambda lab: four["단계별_변화"][lab]
+    rho = lambda lab: rng([v["순위상관"] for v in step(lab).values()])
+    t10 = lambda lab: rng([v["상위10_유지"] for v in step(lab).values()])
+    for g, label in (("비용", "임대료 부담+보증금 · 가성비"), ("업종적합", "용도 일치도 · 건물 용도")):
+        w = " · ".join(c + " " + "·".join(str(x) for x in s3[g][c]) for c in CATS) if g == "업종적합" else "모든 업종 " + "·".join(str(x) for x in s3[g][CATS[0]])
+        rk = d2["정규화_순위"][CATS[0]][g]
+        row[(g, "그룹 안 비중")]["added"] = (row[(g, "그룹 안 비중")].get("added") or []) + [
+            ["바뀜" + D30, "가설 → CRITIC (D2, v3 기준본, 권혜림 제안 진행안)", "부분",
+             "%s: %s. v3 인자 점수 · 예산 미입력 · 최소~최대 정규화, 부트스트랩 90%% 구간 폭 1~2점. 인자가 2개라 비중 = 두 인자 퍼짐 비율이고, "
+             "순위 정규화로 바꾸면 %g · %g. 가설 대비 순위 상관 %s (4안 비교)" % (label, w, rk[0], rk[1], rho("그룹 안 비중(D2) 효과")), ["critic", "mcdmrev"]]]
+    imp = c3["building_impute"]
+    row[("업종적합", "건물 용도")]["added"] = (row[("업종적합", "건물 용도")].get("added") or []) + [
+        ["추가" + D30, "확인필요 매물 빈칸 채움 (D7, v3 기준본, 권혜림 제안 진행안)", "없음",
+         "같은 건물 대장 주용도의 확실한 매물(높음 · 보통) 업종별 중앙값 %d건, 그 주용도 매물이 %d건 미만이면 업종 전체 중앙값 %g %d건. "
+         "빈칸으로 두면 나머지 인자로 다시 나눠 순위가 튐. 짐작한 값이라 화면에 '건물 용도 확인 필요' 표시(우리 설계)"
+         % (imp["확인필요_채움"]["같은주용도"], imp["최소건수"], imp["업종전체_중앙값"][CATS[0]], imp["확인필요_채움"]["업종전체"]), None]]
+    s = joint["D3_민감도_±5점"]
+    row[("공통", "업종별 그룹 가중치")]["added"] = (row[("공통", "업종별 그룹 가중치")].get("added") or []) + [
+        ["확인" + D30, "가설 유지 + 민감도 + 사용자 슬라이더 (D3, 권혜림 제안 진행안)", "부분",
+         "그룹 하나를 ±5점 옮기면 상위 10 유지 %s개(의료가 가장 민감). 그룹 점수 CRITIC은 업종 차이가 거의 없어 참고로만 둠. "
+         "입지 그룹 점수와 총점의 순위 상관이 5개 업종에서 음수 → 이름 비중과 실제 영향이 다름" % rng([v["상위10_유지_최소"] for v in s.values()]), ["becker", "critic"]]]
+    return {"formula": c3["formula"], "inner": s3, "impute": imp, "four": four, "joint": joint,
+            "steps": {lab: {"rho": rho(lab), "top10": t10(lab)} for lab in four["단계별_변화"]}}
 
 
 def add_estimation(evidence):
@@ -421,6 +495,8 @@ def main():
     add_estimation(EVIDENCE)
     c1, c2 = jload("점수_v1_config.json"), jload("점수_v2_config.json")
     apply_space(EVIDENCE, c2)
+    apply_location(EVIDENCE, c2)
+    v3 = apply_v3(EVIDENCE)
     k1, k2 = jload("점수_v1_검사.json"), jload("점수_v2_검사.json")
     meta, sens = jload("용도분류_v2_meta.json"), jload("인자민감도_v2.json")
     s1, s2 = rows("점수_v1.csv"), rows("점수_v2.csv")
@@ -480,7 +556,7 @@ def main():
     sig = md_tables("### 신호 강도와 용도 일치도 (2026-11-17 결정)")
 
     data = {
-        "built": "2026-11-25 (공간 인자 보완 적용)",
+        "built": "2026-11-30 (공간 11-25 · 입지 11-30 인자 보완 적용, 탭 13 산식 기준본 v3)",
         "cats": cats, "subs": subs,
         "v1kw": {c: v1.USE_KW[c] for c in CATS}, "v1multi_kw": v1.MULTI_KW, "v1multi": v1multi, "v2multi": v2multi,
         "v2": {"normalize": [[p, r] for p, r in cu.NORMALIZE], "compound": [[p, lab] for p, lab in cu.COMPOUND], "location": list(cu.LOCATION),
@@ -492,17 +568,18 @@ def main():
                  "form": meta["특징_문장형태_쌍"], "all": meta["전체_분포"], "leftover": meta["미분류_토큰_있는_매물"], "n": meta["매물수"]},
         "overlap": {"v1": k1["상위10_겹침"], "v2": k2["상위10_겹침"], "v1gu": k1["구별_상위10_겹침"], "v2gu": k2["구별_상위10_겹침"], "sub": k2["세부업종_상위10_겹침"]},
         "v1weights": {c: c1["preset"][c]["g"] for c in CATS}, "v2weights": {c: c2["preset"][c]["g"] for c in CATS},
-        "same_cfg": {"breakpoints": all(c1["breakpoints"][k] == c2["breakpoints"][k] for k in ("가성비", "지하철", "버스")), "use_score": c1["use_score"] == c2["use_score"],
+        "same_cfg": {"breakpoints": c1["breakpoints"]["가성비"] == c2["breakpoints"]["가성비"], "use_score": c1["use_score"] == c2["use_score"],
                      "groups": c1["groups"] == c2["groups"], "factors": c1["factors"] == c2["factors"], "min_coverage": c1["min_coverage"] == c2["min_coverage"],
                      "factors_noncost": all(c1["factors"][g] == c2["factors"][g] for g in c2["groups"] if g != "비용"),
-                     "weights": all(c1["preset"][c]["g"] == c2["preset"][c]["g"] and c1["preset"][c]["subway"] == c2["preset"][c]["subway"]
-                                    and all(c1["preset"][c]["s"][g] == c2["preset"][c]["s"][g] for g in c2["groups"] if g not in ("비용", "공간")) for c in CATS),
-                     "space_weight": {c: [c2["space_weight_before"][c], c2["preset"][c]["s"]["공간"]] for c in CATS}},
+                     "weights": all(c1["preset"][c]["g"] == c2["preset"][c]["g"]
+                                    and all(c1["preset"][c]["s"][g] == c2["preset"][c]["s"][g] for g in c2["groups"] if g not in ("비용", "공간", "입지")) for c in CATS),
+                     "space_weight": {c: [c2["space_weight_before"][c], c2["preset"][c]["s"]["공간"]] for c in CATS},
+                     "loc_weight": {c: [c2["loc_weight_before"][c], c2["preset"][c]["s"]["입지"]] for c in CATS}},
         "cost": {"rule": c2["cost_rule"], "pool": c2["cost_pool"], "sens_cond": sens["조건"],
                  "s1": {c: c1["preset"][c]["s"]["비용"] for c in CATS}, "s2": {c: c2["preset"][c]["s"]["비용"] for c in CATS}},
         "bp": c2["breakpoints"], "use_score": c2["use_score"], "floor_rule": c2["floor_rule"],
         "excluded": k2["층인자_제외"], "nscored": {c: k2["업종별"][c]["추천대상수"] for c in CATS}, "nscored_v1": {c: k1["업종별"][c]["추천대상수"] for c in CATS},
-        "evidence": EVIDENCE, "src": S, "structure": STRUCTURE,
+        "evidence": EVIDENCE, "src": S, "structure": STRUCTURE, "v3": v3,
         "sens": sens, "factors": FACTOR_KEYS, "flabel": FACTOR_LABEL, "fgroup": FACTOR_GROUP,
     }
     # 판정 집계

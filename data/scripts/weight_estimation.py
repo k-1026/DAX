@@ -131,7 +131,7 @@ def auc(score, y):
 def load():
     with open(se.LISTING_CSV, encoding="utf-8-sig", newline="") as f:
         listings = list(csv.DictReader(f))
-    ext = {r["매물번호"]: r for r in csv.DictReader(open(se.EXT_CSV, encoding="utf-8-sig", newline=""))}
+    ext = se.load_ext_loc()   # 외부인자_v1(검토 스크립트용 옛 열) + 입지인자_v2(엔진 입지 측정값, 11-30)
     bld = {r["매물번호"]: r for r in csv.DictReader(open(se.BLD_CSV, encoding="utf-8-sig", newline=""))}
     use = {L["매물번호"]: se.classify_listing(L) for L in listings}
     gd, gg = {}, {}

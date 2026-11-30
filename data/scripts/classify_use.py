@@ -70,6 +70,29 @@ COMPOUND = [
     (r"의료\s*기기\S*|보청기", "소매"),
     (r"발레|점핑\S*", "교육"),
 ]
+COMPOUND_V2 = list(COMPOUND)
+
+
+def set_ruleset(name):
+    """분류 규칙 고르기. "v2" = 위 COMPOUND 그대로(점수_v2 재현).
+    "v3" = 신은혜 11-23 용도 일치도 변경사항 1장: (음악|악기|댄스|보컬) 연습실 → 공연문화, 점핑 → 운동시설(발레는 교육)."""
+    global COMPOUND
+    if name == "v2":
+        COMPOUND = list(COMPOUND_V2)
+        return
+    if name != "v3":
+        raise ValueError(name)
+    out = []
+    for p, lab in COMPOUND_V2:
+        if lab == "기타:놀이·여가" and p.startswith(r"(음악|악기|댄스|보컬)\s*연습실|"):
+            out.append((r"(음악|악기|댄스|보컬)\s*연습실", "공연문화"))
+            out.append((p[len(r"(음악|악기|댄스|보컬)\s*연습실|"):], lab))
+        elif p == r"발레|점핑\S*":
+            out.append((r"발레", "교육"))
+            out.append((r"점핑\S*", "운동시설"))
+        else:
+            out.append((p, lab))
+    COMPOUND = out
 
 # ---------------------------------------------------------------- 3) 특징 텍스트의 위치 설명 (지움)
 LOC_WORD = r"(앞|옆|뒤|인근|근처|부근|건너편|맞은편|근접|인접|도보|밀집|라인|상권|거리|골목|입점|있는|많은|하던|이었던|자리였)"

@@ -1,0 +1,994 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>대구 공실 추천 데모</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>/*@@LEAFLET_CSS@@*/</style>
+<style>
+/* v2 레이아웃 (design.md): 업종·조건 | 추천 목록 | 법정동별 매물 수 지도 | 상세 점수.
+   데이터는 build_demo_v2.py가 빌드할 때 넣는다 (매물·엔진 점수·법정동 경계). */
+:root{
+  --bg:#F4F4F1; --surface:#FFFFFF; --ink:#1B2A4A; --ink-2:#44506A; --ink-3:#5E6A80; --line:#DDE1E8; --soft:#EDF0F4;
+  --accent:#1F5BFF; --accent-ink:#1747C7; --accent-bg:#E7EEFF; --on-accent:#FFFFFF;
+  --ok:#1E7A55; --ok-bg:#DDF3E8; --wait:#8A5300; --wait-bg:#FDF0D5; --no:#B3261E; --no-bg:#FCE4E2;
+  /* 점수 그룹 색 (2026-11-12 사용자 팔레트): 비용 비비드 레드 · 공간 블루 · 입지 옐로 · 업종 적합 커피 브라운, 막대 바탕 라이트 샌드.
+     블루는 이미지 라벨(#322470)과 색 견본이 달라 견본에서 뽑은 #3961BA 사용 */
+  --g1:#BB240A; --g2:#3961BA; --g3:#EDCC4D; --g4:#623F1B; --bar-track:#E5DBD1;
+  --map:#F5F6F8; --map-t0:#C9D6E4; --map-t1:#D3DDCD; --map-t2:#E2D8C6; --map-t3:#D8CFE0; --map-t4:#CFE0DF; --map-edge:#FFFFFF; --map-gu:#6F829C; --map-out:#B7C3D1;
+  --badge:#2F6BFF; --badge-ink:#FFFFFF; --badge-sel:#1B2A4A; --badge-sel-ink:#FFFFFF; --badge-off:#8A94A6; --warn:#C77700; --spot:#E5322D;
+  --shadow:0 1px 2px rgba(27,42,74,.06), 0 4px 14px rgba(27,42,74,.05);
+  --f-body:'IBM Plex Sans KR',system-ui,-apple-system,'Malgun Gothic',sans-serif;
+  --f-mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161F; --surface:#182030; --ink:#E7ECF4; --ink-2:#AEB8C9; --ink-3:#8C97AB; --line:#2A3446; --soft:#212B3B;
+  --accent:#7EA6FF; --accent-ink:#A9C3FF; --accent-bg:#1E2D52; --on-accent:#0C1322;
+  --ok:#63D3A4; --ok-bg:#143429; --wait:#F2B656; --wait-bg:#3A2C12; --no:#FF8A8F; --no-bg:#3D1C1F;
+  --g1:#E5573C; --g2:#7C9CE8; --g3:#EDCC4D; --g4:#B98B5C; --bar-track:#3A3229;
+  --map:#0E141C; --map-t0:#243349; --map-t1:#25362C; --map-t2:#3A3224; --map-t3:#33283F; --map-t4:#1F3838; --map-edge:#0E141C; --map-gu:#7F93B3; --map-out:#3A475A;
+  --badge:#3F74FF; --badge-ink:#FFFFFF; --badge-sel:#E7ECF4; --badge-sel-ink:#0C1322; --badge-off:#56627A; --warn:#F2B656; --spot:#FF5A4F;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161F; --surface:#182030; --ink:#E7ECF4; --ink-2:#AEB8C9; --ink-3:#8C97AB; --line:#2A3446; --soft:#212B3B;
+  --accent:#7EA6FF; --accent-ink:#A9C3FF; --accent-bg:#1E2D52; --on-accent:#0C1322;
+  --ok:#63D3A4; --ok-bg:#143429; --wait:#F2B656; --wait-bg:#3A2C12; --no:#FF8A8F; --no-bg:#3D1C1F;
+  --g1:#E5573C; --g2:#7C9CE8; --g3:#EDCC4D; --g4:#B98B5C; --bar-track:#3A3229;
+  --map:#0E141C; --map-t0:#243349; --map-t1:#25362C; --map-t2:#3A3224; --map-t3:#33283F; --map-t4:#1F3838; --map-edge:#0E141C; --map-gu:#7F93B3; --map-out:#3A475A;
+  --badge:#3F74FF; --badge-ink:#FFFFFF; --badge-sel:#E7ECF4; --badge-sel-ink:#0C1322; --badge-off:#56627A; --warn:#F2B656; --spot:#FF5A4F;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+  color-scheme:dark}
+
+/* ── 16:9 한 화면 고정 (2026-11-12)
+   1920×1080 화면을 기준(1rem = 1rem)으로 그리고, 화면 크기에 비례해 rem으로 통째로 줄이거나 늘린다.
+   화면이 16:9보다 넓거나 높으면 가운데 지도가 남는 폭·높이를 채운다. 페이지 스크롤 없음.
+   rem 값 = 기준 화면 px ÷ 16. 지도 위 배지·점·핀 CSS는 Leaflet 아이콘 크기(px)와 맞추려고 px 그대로 둔다 */
+html{font-size:min(.8333vw, 1.4815vh)}
+*{box-sizing:border-box}
+body{margin:0; height:100vh; height:100dvh; overflow:hidden; display:flex; flex-direction:column; background:var(--bg); color:var(--ink); font-family:var(--f-body); font-size:.875rem; line-height:1.5; word-break:keep-all; -webkit-text-size-adjust:100%}
+button,input,select{font-family:inherit; font-size:.8438rem; color:var(--ink)}
+button{cursor:pointer}
+button:disabled,select:disabled{cursor:default; opacity:.5}
+:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+h1,h2,h3,h4{margin:0; letter-spacing:-.2px; line-height:1.35}
+p{margin:0}
+.mono{font-family:var(--f-mono); font-variant-numeric:tabular-nums}
+
+/* ── 상단: 브랜드 | 조건 요약 4개 | 지역·데이터 기준 */
+.top{flex:none; display:flex; align-items:center; gap:1rem; min-width:0; background:var(--surface); border-bottom:1px solid var(--line); padding:.5rem 1rem}
+.brand{display:flex; align-items:center; gap:.625rem; min-width:0; flex:none}
+.brand .logo{width:1.75rem; height:1.75rem; border-radius:.5rem; background:var(--accent); color:var(--on-accent); display:grid; place-items:center; font-weight:700; font-size:.875rem; flex:none}
+.brand b{font-size:1.0625rem; font-weight:700; white-space:nowrap}
+.brand span{font-size:.7812rem; color:var(--ink-2); white-space:nowrap}
+.summary{display:flex; gap:.5rem; margin-left:auto; min-width:0}
+.sm{display:flex; align-items:baseline; gap:.375rem; background:var(--bg); border:1px solid var(--line); border-radius:.5rem; padding:.1875rem .625rem; white-space:nowrap}
+.sm .k{font-size:.7188rem; color:var(--ink-2)}
+.sm .v{font-size:1rem; font-weight:700; font-variant-numeric:tabular-nums}
+.top-ctl{display:flex; align-items:center; gap:.5rem; flex:none}
+.top-ctl label{display:flex; align-items:center; gap:.375rem; font-size:.7812rem; color:var(--ink-2)}
+.top-ctl select{padding:.3125rem .625rem; border:1px solid var(--line); border-radius:.5rem; background:var(--surface); font-weight:600; font-size:.8125rem; width:auto}
+.demo-flag{font-size:.75rem; font-weight:600; color:var(--accent-ink); background:var(--accent-bg); padding:.25rem .625rem; border-radius:62.4375rem; white-space:nowrap}
+
+/* ── 4열: 업종·조건 | 추천 목록 | 지도 + 선택 매물(종합 점수·위치·동종·평가) | 상세 점수 */
+.app{flex:1; min-height:0; display:grid; grid-template-columns:16rem 18.25rem minmax(0,1fr) 24.5rem; grid-template-rows:minmax(0,1fr); gap:.75rem; padding:.75rem 1rem .5rem}
+.col{display:flex; flex-direction:column; gap:.75rem; min-width:0; min-height:0}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:.75rem; padding:.75rem .875rem; display:flex; flex-direction:column; gap:.5rem; min-width:0; min-height:0; overflow:hidden; box-shadow:var(--shadow)}
+.step{display:flex; align-items:center; gap:.5rem; flex:none}
+.step i{font-style:normal; font-family:var(--f-mono); font-size:.6875rem; color:var(--on-accent); background:var(--accent); border-radius:62.4375rem; width:1.25rem; height:1.25rem; display:inline-grid; place-items:center; flex:none}
+.step h3{font-size:.875rem; font-weight:700; white-space:nowrap}
+.step small{font-size:.7188rem; color:var(--ink-3); margin-left:auto; white-space:nowrap}
+.hint{font-size:.75rem; color:var(--ink-2); line-height:1.45}
+
+/* ── 1열: 조건 패널 */
+.col-cond .card:last-child{flex:1; justify-content:space-between}
+.cats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.375rem}
+.cats button{border:1px solid var(--line); background:var(--bg); border-radius:.5rem; padding:.4375rem 2px; font-weight:600; font-size:.7812rem; color:var(--ink-2)}
+.cats button:hover{border-color:var(--accent)}
+.cats button[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--on-accent)}
+.field{display:flex; flex-direction:column; gap:.25rem; font-size:.7812rem; color:var(--ink-2)}
+.field .row{display:flex; gap:.375rem; align-items:center}
+.field b{color:var(--ink); font-variant-numeric:tabular-nums}
+input[type="number"],select{width:100%; padding:.375rem .5625rem; border:1px solid var(--line); border-radius:.5rem; background:var(--surface)}
+input[type="range"]{width:100%; margin:2px 0; accent-color:var(--accent)}
+.chk{display:flex; align-items:center; gap:.375rem; font-size:.7812rem; color:var(--ink-2)}
+.chk input{margin:0}
+.divider{height:1px; background:var(--line); margin:2px 0; flex:none}
+.wbox{display:flex; flex-direction:column; gap:.5rem}
+.w{display:grid; grid-template-columns:4.125rem minmax(0,1fr) 1.875rem; gap:.5rem; align-items:center; font-size:.7812rem}
+.w input{accent-color:var(--gc)}
+.w .v{font-family:var(--f-mono); text-align:right; font-size:.75rem}
+.wsum{display:flex; gap:2px; height:.5rem}
+.wsum span{display:block; height:100%}
+.wsum span:first-child{border-radius:.25rem 0 0 .25rem} .wsum span:last-child{border-radius:0 .25rem .25rem 0}
+.linkbtn{background:none; border:0; color:var(--accent-ink); padding:0; font-size:.7812rem; font-weight:600; align-self:flex-start; white-space:nowrap}
+
+/* ── 2열: 추천 목록. 10행이 칸 높이를 나눠 채우고, 나머지는 쪽 넘김 */
+.col-list .card{flex:1}
+.listhead{display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"t t" "s o"; gap:.25rem .5rem; align-items:center; flex:none}
+.listhead h2{grid-area:t; font-size:.9375rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.listhead select{grid-area:o; width:auto; padding:.25rem .375rem; font-size:.75rem}
+.listsub{grid-area:s; min-width:0; font-size:.7188rem; color:var(--ink-3); line-height:1.35}
+ol.list{list-style:none; margin:0; padding:0; flex:1; min-height:0; display:grid; grid-template-rows:repeat(10,minmax(0,1fr)); gap:.375rem}
+ol.list > li{display:flex; min-height:0}
+.item{display:grid; grid-template-columns:1.5rem minmax(0,1fr) 3.125rem; gap:.4375rem; align-items:center; width:100%; height:100%; min-height:0; text-align:left; background:var(--surface); border:1px solid var(--line); border-radius:.625rem; padding:.25rem .5625rem}
+.item:hover{border-color:var(--ink-3)}
+.item[aria-pressed="true"]{border-color:var(--accent); background:var(--accent-bg); box-shadow:inset .1875rem 0 0 var(--accent)}
+.rank{width:1.5rem; height:1.5rem; border-radius:50%; background:var(--soft); color:var(--ink); font-family:var(--f-mono); font-size:.75rem; font-weight:500; display:grid; place-items:center}
+.item[aria-pressed="true"] .rank{background:var(--accent); color:var(--on-accent)}
+.item .body{display:flex; flex-direction:column; min-width:0; line-height:1.35}
+.item .nm{font-weight:700; font-size:.8438rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.item .loc,.item .meta{font-size:.7188rem; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+/* 임대 조건 줄은 잘리지 않게 2줄까지 접는다 (행 높이에 여유가 있음) */
+.item .meta{white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical}
+.item .meta{color:var(--ink-3); font-variant-numeric:tabular-nums}
+/* 목록 행 점수: 그룹 몫 고리(작은 원그래프) + 가운데 종합 점수 */
+.score{display:flex; flex-direction:column; align-items:center; gap:.125rem}
+.ring{position:relative; display:block; width:2.375rem; height:2.375rem}
+.ring svg,.donut svg{position:absolute; inset:0; width:100%; height:100%; display:block}
+.ring b{position:absolute; inset:0; display:grid; place-items:center; font-size:.875rem; font-weight:700; font-variant-numeric:tabular-nums; line-height:1}
+.ring.na svg,.donut.na svg{opacity:.45}
+.score .cv{font-size:.6562rem; color:var(--ink-3); white-space:nowrap}
+.empty{font-size:.8125rem; color:var(--ink-2); padding:1.125rem; text-align:center; background:var(--surface); border:1px dashed var(--line); border-radius:.625rem}
+ol.list > li.empty{grid-row:1 / -1; display:grid; place-items:center}
+.pager{display:flex; align-items:center; gap:.375rem; flex:none}
+.pager button{border:1px solid var(--line); background:var(--surface); border-radius:.5rem; padding:.25rem .625rem; font-size:.7812rem; font-weight:600; color:var(--ink-2)}
+.pager .pg{flex:1; text-align:center; font-size:.75rem; color:var(--ink-2); font-variant-numeric:tabular-nums; white-space:nowrap}
+.listfoot{display:flex; justify-content:space-between; align-items:center; gap:.5rem; flex:none}
+
+/* ── 3열: 지도 + 아래 선택 매물 칸 */
+.col-map{display:grid; grid-template-rows:minmax(0,1fr) 23.25rem; gap:.75rem}
+.mapwrap{position:relative; min-height:0; border:1px solid var(--line); border-radius:.75rem; overflow:hidden; background:var(--map); box-shadow:var(--shadow)}
+#map{position:absolute; inset:0}
+#map.leaflet-container{background:var(--map); font-family:var(--f-body)}
+.leaflet-container .leaflet-control-attribution{font-size:.625rem}
+.mapfail{display:grid; place-items:center; height:100%; padding:1.25rem; text-align:center; font-size:.8125rem; color:var(--ink-2)}
+/* 배지: 법정동 경계 중심점에 놓는 Leaflet 마커. 지도 위에서 읽히도록 글자색은 테마와 상관없이 고정 */
+.pinmk{background:none; border:0}
+.pinmk:focus-visible{outline:none}
+.pinmk:focus-visible .pin{outline:3px solid var(--accent); outline-offset:2px}
+.pin{position:relative; display:grid; place-items:center; width:100%; height:100%; box-sizing:border-box; border-radius:50%; border:2px solid #fff;
+  background:var(--badge); color:var(--badge-ink); box-shadow:0 2px 6px rgba(20,30,50,.4)}
+.pinmk:hover .pin{filter:brightness(1.1)}
+.pin.on{background:#1B2A4A; color:#fff; box-shadow:0 0 0 3px var(--accent), 0 3px 10px rgba(20,30,50,.45)}
+.pin .cnt{font-family:var(--f-mono); font-size:13px; font-weight:500; line-height:1}
+.pin.sm .cnt{font-size:10px}
+.pin .warn{position:absolute; top:-4px; right:-4px; width:15px; height:15px; border-radius:50%; background:var(--warn); color:#fff; font-size:10px; font-weight:700; line-height:1;
+  display:grid; place-items:center; border:1.5px solid #fff}
+.pin .lbl{display:none; position:absolute; top:calc(100% + 2px); left:50%; transform:translateX(-50%); white-space:nowrap; font-size:11.5px; font-weight:700; color:#1B2A4A; line-height:1.2;
+  text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff,0 0 1px #fff; pointer-events:none}
+#map.labels .pin .lbl,.pinmk:hover .pin .lbl,.pinmk:focus-visible .pin .lbl,.pin.on .lbl{display:block}
+.pin.on .lbl{color:#1747C7}
+/* 선택 매물 실제 위치: 빨간 위치 핀. 핀 끝이 좌표를 가리키고, 핀만 위아래로 살짝(--bob) 움직인다. 바닥 그림자는 제자리 */
+.spotmk{background:none; border:0; pointer-events:none}
+.spot{position:relative; display:block; width:100%; height:100%; --bob:3px}
+.spot svg{position:absolute; left:0; top:0; display:block; width:100%; height:calc(100% - 4px); overflow:visible;
+  filter:drop-shadow(0 2px 2px rgba(20,30,50,.35)); animation:spotBob 1.2s ease-in-out infinite alternate}
+.spot::after{content:""; position:absolute; left:50%; bottom:0; width:12px; height:4px; margin-left:-6px; border-radius:50%; background:rgba(20,30,50,.35);
+  animation:spotShadow 1.2s ease-in-out infinite alternate}
+@keyframes spotBob{from{transform:translateY(0)} to{transform:translateY(calc(var(--bob) * -1))}}
+@keyframes spotShadow{from{transform:scale(1); opacity:1} to{transform:scale(.8); opacity:.7}}
+@media (prefers-reduced-motion: reduce){ .spot svg,.spot::after{animation:none} }
+/* 15레벨 이상 확대: 배지 대신 매물마다 실제 좌표에 점. 같은 좌표 매물은 점 하나에 숫자 */
+.dotmk{background:none; border:0}
+.dotmk:focus-visible{outline:none}
+.dotmk:focus-visible .dot{outline:3px solid var(--accent); outline-offset:2px}
+.dot{display:grid; place-items:center; width:100%; height:100%; box-sizing:border-box; border-radius:50%; border:2px solid #fff;
+  background:var(--badge); color:var(--badge-ink); box-shadow:0 1px 3px rgba(20,30,50,.45); font-family:var(--f-mono); font-size:10px; font-weight:500; line-height:1}
+.dotmk:hover .dot{filter:brightness(1.1)}
+.dot.mm{background:var(--warn); color:#fff}
+.dot.on{background:#1B2A4A; color:#fff; box-shadow:0 0 0 2px var(--accent)}
+.gulbl{background:none; border:0}
+.gulbl span{display:block; transform:translate(-50%,-50%); font-size:13px; font-weight:700; color:var(--ink-2); letter-spacing:1px; white-space:nowrap; text-shadow:0 0 3px var(--map),0 0 3px var(--map)}
+.mapwrap .lg-dot,.mapwrap.dots .lg-badge{display:none}
+.mapwrap.dots .lg-dot{display:inline}
+.maplegend{position:absolute; left:.625rem; top:.625rem; z-index:1000; display:flex; flex-wrap:wrap; gap:.1875rem .75rem; font-size:.7188rem; color:var(--ink-2); background:var(--surface); border:1px solid var(--line); border-radius:.5rem; padding:.3125rem .625rem; max-width:calc(100% - 4rem); box-shadow:var(--shadow)}
+.maplegend i{display:inline-block; width:.625rem; height:.625rem; border-radius:50%; margin-right:.3125rem; vertical-align:-1px}
+.maplegend .lgpin{display:inline-block; width:.625rem; height:.8125rem; margin-right:.3125rem; vertical-align:-2px}
+.mapnote{position:absolute; left:.625rem; bottom:1.375rem; z-index:1000; font-size:.6875rem; color:var(--ink-2); background:var(--surface); border:1px solid var(--line); border-radius:.375rem; padding:.1875rem .5rem; max-width:calc(100% - 9.375rem); box-shadow:var(--shadow)}
+.mapnote b{color:var(--ink); font-variant-numeric:tabular-nums}
+.mapnote .basemsg{display:block; color:var(--wait)}
+.mapzoom{position:absolute; right:.625rem; top:.625rem; z-index:1000; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:.5rem; overflow:hidden; background:var(--surface); box-shadow:var(--shadow)}
+.mapzoom button{width:2rem; height:2rem; border:0; background:var(--surface); font-size:1rem; color:var(--ink); padding:0}
+.mapzoom button:hover{background:var(--soft)}
+.mapzoom button + button{border-top:1px solid var(--line)}
+.mapzoom .fit{font-size:.6875rem; font-weight:600}
+.under{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr); gap:.75rem; min-height:0}
+.ustack{display:flex; flex-direction:column; gap:.75rem; min-height:0}
+.ustack #fbCard{flex:1}
+
+/* ── 선택 매물: 종합 점수 카드 */
+.dhead{display:flex; justify-content:space-between; gap:.625rem; align-items:flex-start; flex:none}
+.dhead > div:first-child{min-width:0}
+.dhead .eyebrow{font-size:.7188rem; font-weight:600; color:var(--accent-ink)}
+.dhead h2{font-size:1.0625rem; font-weight:700}
+.dhead .sub{font-size:.75rem; color:var(--ink-2)}
+/* 종합 점수 원그래프: 고리 한 바퀴 = 100점, 그룹 색 조각 = 그룹 몫 */
+.donut{position:relative; flex:none; width:5rem; height:5rem}
+.donut .dc{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1}
+.donut .lab{font-size:.5625rem; color:var(--ink-2); margin-bottom:.125rem}
+.donut b{font-size:1.75rem; font-weight:700; font-variant-numeric:tabular-nums}
+.mix{display:flex; align-items:center; flex-wrap:wrap; gap:.125rem .4375rem; flex:none; font-size:.6875rem; color:var(--ink-2); margin-top:-.25rem}
+.mixk{font-weight:600; color:var(--ink-3)}
+.mixi{display:inline-flex; align-items:center; gap:.25rem; white-space:nowrap}
+.mixi i{display:inline-block; width:.5rem; height:.5rem; border-radius:2px}
+.mixi b{color:var(--ink); font-variant-numeric:tabular-nums}
+.donut .cv{font-size:.5625rem; color:var(--ink-3); margin-top:.1875rem; white-space:nowrap}
+.dtags{display:flex; flex-wrap:wrap; gap:.25rem; flex:none}
+.tag{display:inline-block; font-size:.6875rem; font-weight:600; padding:1px .5rem; border-radius:62.4375rem; white-space:nowrap}
+.t-neu{color:var(--ink-2); background:var(--soft)}
+.t-ok{color:var(--ok); background:var(--ok-bg)} .t-wait{color:var(--wait); background:var(--wait-bg)} .t-no{color:var(--no); background:var(--no-bg)} .t-acc{color:var(--accent-ink); background:var(--accent-bg)}
+.sec{display:flex; align-items:center; gap:.5rem; font-size:.8125rem; font-weight:700; flex:none}
+.sec::after{content:""; flex:1; height:1px; background:var(--line)}
+.infocards{flex:1; min-height:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); gap:.375rem}
+.ic{background:var(--bg); border:1px solid var(--line); border-radius:.5rem; padding:.25rem .5625rem; min-width:0; display:flex; flex-direction:column; justify-content:center}
+.ic .k{font-size:.6875rem; color:var(--ink-2)}
+.ic .v{font-size:.8438rem; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.35; overflow-wrap:anywhere}
+.ic .v .vv{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.ic .v small{display:block; font-size:.6875rem; font-weight:400; color:var(--ink-3)}
+
+/* ── 위치 요약 · 주변 동종 · 평가 */
+.kv{display:grid; grid-template-columns:3.875rem minmax(0,1fr); gap:.3125rem .625rem; margin:0; font-size:.7812rem; line-height:1.45}
+.kv dt{color:var(--ink-2)} .kv dd{margin:0}
+.kv dd.warnc{color:var(--wait)}
+.links{display:flex; flex-direction:column; gap:.1875rem; font-size:.7812rem; margin-top:auto}
+.links a{color:var(--accent-ink)}
+.clamp2{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.nearline{display:flex; align-items:baseline; gap:.25rem; flex-wrap:wrap}
+.bignum{font-size:1.625rem; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.1}
+.btn{border:1px solid var(--line); background:var(--surface); border-radius:.5rem; padding:.4375rem .75rem; font-weight:600}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:var(--on-accent)}
+.btn[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+.btns{display:flex; gap:.375rem; flex:none}
+.btns .btn{flex:1; min-width:0; padding:.4375rem .25rem; font-size:.8125rem; white-space:nowrap}
+.chips{display:flex; flex-wrap:wrap; gap:.3125rem}
+.chips button{border:1px solid var(--line); background:var(--surface); border-radius:62.4375rem; padding:2px .625rem; font-size:.75rem; color:var(--ink-2)}
+.chips button[aria-pressed="true"]{border-color:var(--accent); background:var(--accent-bg); color:var(--accent-ink); font-weight:600}
+.chips.rs{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.25rem}
+.chips.rs button{border-radius:.5rem; padding:2px .375rem; font-size:.6875rem; line-height:1.3; text-align:left}
+.saverow{display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; margin-top:auto}
+.saverow .btn{padding:.3125rem .75rem}
+.fb-ok{color:var(--ok)}
+
+/* ── 4열: 상세 점수 */
+.col-detail #detail{flex:1}
+.groups{flex:1; min-height:0; display:flex; flex-direction:column; justify-content:space-between; gap:.5rem}
+.grp{display:flex; flex-direction:column; gap:.3125rem; border:1px solid var(--line); border-left:.25rem solid var(--gc); border-radius:.625rem; padding:.5rem .6875rem}
+.gh{display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; font-size:.8125rem; font-weight:700}
+.gh small{font-weight:400; color:var(--ink-3); font-size:.7188rem; margin-left:.375rem}
+.gh .gs{font-family:var(--f-mono); font-size:1rem; font-weight:500; font-variant-numeric:tabular-nums}
+.bar{display:block; height:.4375rem; background:var(--bar-track); border-radius:.25rem; overflow:hidden}
+.bar > span{display:block; height:100%; background:var(--gc); border-radius:.25rem; transition:width .3s ease;
+  box-shadow:inset 0 0 0 1px rgba(98,63,27,.35)}   /* 옐로 막대가 샌드 바탕과 대비가 낮아(약 1.1:1) 브라운 얇은 테두리로 경계를 보이게 */
+.fac{display:grid; grid-template-columns:4.875rem minmax(0,1fr) 2.25rem; gap:0 .5rem; align-items:center; font-size:.7812rem; color:var(--ink-2); line-height:1.4}
+.fac .bar{height:.3125rem}
+.fac .fv{font-family:var(--f-mono); text-align:right; color:var(--ink); font-variant-numeric:tabular-nums}
+.fac .fv.na{color:var(--ink-3)}
+.fac .why{grid-column:1 / -1; font-size:.7188rem; color:var(--ink-3); line-height:1.4}
+.grade{display:flex; gap:.625rem; align-items:flex-start; background:var(--bg); border:1px solid var(--line); border-radius:.625rem; padding:.5rem .625rem; flex:none}
+.grade b{font-family:var(--f-mono); font-size:1.5rem; line-height:1}
+.grade .gt{font-weight:600; font-size:.7812rem}
+.grade .gw{font-size:.7188rem; color:var(--wait)}
+
+/* ── 하단 한 줄 + 안내 창 */
+.foot{flex:none; display:flex; align-items:center; gap:.75rem; padding:0 1rem .5rem; font-size:.7188rem; color:var(--ink-3); min-width:0}
+.foot p{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+dialog{border:1px solid var(--line); border-radius:.75rem; padding:1rem 1.125rem; width:min(47.5rem, 92vw); max-height:88vh; background:var(--surface); color:var(--ink); box-shadow:0 .625rem 2.5rem rgba(10,16,28,.3)}
+dialog::backdrop{background:rgba(10,16,28,.45)}
+.dlghead{display:flex; justify-content:space-between; align-items:center; gap:.75rem; margin-bottom:.625rem}
+.dlghead h3{font-size:.9375rem}
+.dlgbody{font-size:.7812rem; color:var(--ink-2); display:flex; flex-direction:column; gap:.5rem}
+.snap{font-family:var(--f-mono); font-size:.7188rem; line-height:1.45; background:var(--bg); border-radius:.5rem; padding:.625rem; margin:0; white-space:pre-wrap; color:var(--ink-2)}
+
+/* ── 좁은 화면·세로 화면: 16:9 고정을 풀고 세로로 쌓아 스크롤 (조건 → 지도 → 목록 → 상세) */
+@media (max-width:899px), (max-aspect-ratio:4/5){
+  html{font-size:1rem}
+  body{height:auto; overflow:auto; display:block}
+  .top{flex-wrap:wrap}
+  .summary{margin-left:0; flex-wrap:wrap}
+  .top-ctl{flex:1 1 auto; flex-wrap:wrap; min-width:0}
+  .demo-flag{white-space:normal}
+  .brand span{white-space:normal}
+  .app{display:flex; flex-direction:column; padding:.75rem}
+  .col-cond{order:0} .col-map{order:1} .col-list{order:2} .col-detail{order:3}
+  .col-map{display:flex; flex-direction:column}
+  .mapwrap{height:26.25rem; flex:none}
+  .under{grid-template-columns:minmax(0,1fr)}
+  ol.list{display:flex; flex-direction:column}
+  .card{overflow:visible}
+  .foot{flex-wrap:wrap; padding-bottom:1.25rem}
+  .foot p{white-space:normal}
+  .pin .lbl{font-size:.6875rem}
+}
+@media (max-width:420px){ .infocards{grid-template-columns:repeat(2,minmax(0,1fr))} .brand span{display:none} }
+@media (prefers-reduced-motion: reduce){ .bar > span{transition:none} }
+</style>
+
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">공</span><b>대구 공실 추천</b><span>업종을 고르면 그 용도에 맞는 공실을 근거와 함께 보여줍니다</span></div>
+  <div class="summary" id="summary" aria-label="현재 조건 요약"></div>
+  <div class="top-ctl">
+    <label>지역 <select aria-label="지역 (표시용)"><option>대구광역시 (8개 구·군)</option></select></label>
+    <span class="demo-flag" id="dataFlag"></span>
+  </div>
+</header>
+
+<div class="app">
+  <!-- 1열: 업종 + 조건 -->
+  <aside class="col col-cond" aria-label="업종과 조건">
+    <div class="card">
+      <div class="step"><i>1</i><h3>업종 선택</h3><small>필수</small></div>
+      <div class="cats" id="cats" role="group" aria-label="업종"></div>
+      <p class="hint" id="catHint"></p>
+      <div class="divider"></div>
+      <div class="step"><i>2</i><h3>조건</h3><small>목록·지도를 거르는 값</small></div>
+      <label class="field"><span>월세 상한 <b id="budgetVal"></b></span>
+        <input id="budget" type="range" min="50" max="1000" step="10" value="300"></label>
+      <label class="chk"><input id="noBudget" type="checkbox"> 월세 상한 없음</label>
+      <label class="field"><span>보증금 상한</span>
+        <select id="depCap"><option value="">제한 없음</option><option value="1000">1,000만 이하</option><option value="3000">3,000만 이하</option><option value="5000">5,000만 이하</option><option value="10000">1억 이하</option></select></label>
+      <div class="field"><span>면적 (㎡) 최소 ~ 최대 · 넣으면 조건으로 거름</span>
+        <div class="row"><input id="aMin" type="number" min="0" placeholder="최소" aria-label="최소 면적"><span>~</span><input id="aMax" type="number" min="0" placeholder="최대" aria-label="최대 면적"></div></div>
+      <p class="hint" id="budgetHint"></p>
+      <div class="field"><span>법정동</span>
+        <div class="row"><select id="guSel" aria-label="구·군"></select></div>
+        <div class="row"><select id="dongSel" aria-label="법정동"></select></div></div>
+    </div>
+
+    <div class="card">
+      <div class="step"><i>3</i><h3>무엇을 중요하게 볼까요</h3><small>그룹 가중치</small></div>
+      <div class="wbox"><div class="wbox" id="weights"></div><div class="wsum" id="wsum" aria-hidden="true"></div></div>
+      <button class="linkbtn" id="resetW" type="button">업종 기본값으로 되돌리기</button>
+      <p class="hint">그룹 안 세부 비중은 업종 프리셋으로 고정됩니다. 움직인 값은 합계 100으로 다시 나눠 계산합니다.</p>
+    </div>
+  </aside>
+
+  <!-- 2열: 추천 목록 (10곳씩 쪽 넘김) -->
+  <div class="col col-list">
+    <div class="card">
+      <div class="listhead">
+        <h2 id="listTitle"></h2>
+        <p class="listsub" id="listSub"></p>
+        <select id="sort" aria-label="정렬">
+          <option value="score">추천 점수 순</option>
+          <option value="rent">월세 낮은 순</option>
+          <option value="area">업종 기본 면적에 가까운 순</option>
+          <option value="recent">최근 확인 순</option>
+          <option value="sameLow">주변 동종 상가 적은 순</option>
+          <option value="sameHigh">주변 동종 상가 많은 순</option>
+        </select>
+      </div>
+      <ol class="list" id="list"></ol>
+      <div class="pager"><button type="button" id="pgPrev" aria-label="이전 10곳">‹ 이전</button><span class="pg" id="pgInfo"></span><button type="button" id="pgNext" aria-label="다음 10곳">다음 ›</button></div>
+      <button type="button" class="linkbtn" id="viewTgl"></button>
+    </div>
+  </div>
+
+  <!-- 3열: 법정동별 매물 수 지도 + 선택 매물 (종합 점수 · 위치 요약 · 주변 동종 · 평가) -->
+  <main class="col col-map">
+    <div class="mapwrap" id="mapwrap">
+      <div id="map" role="region" aria-label="법정동별 매물 수 지도"></div>
+      <div class="maplegend"><span class="lg-badge"><i style="background:var(--badge)"></i>숫자 = 법정동별 조건에 맞는 매물 수 (원 크기 = 수량, 동 중심에 표시) · 크게 확대하면 실제 위치</span><span class="lg-dot"><i style="background:var(--badge)"></i>점 = 매물 실제 위치 (숫자 = 같은 좌표 매물 수, 누를 때마다 다음 매물)</span><span><svg class="lgpin" viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31C12 31 2 18.6 2 11.5a10 10 0 0 1 20 0C22 18.6 12 31 12 31z" fill="var(--spot)" stroke="#fff" stroke-width="2"/><circle cx="12" cy="11.5" r="3.6" fill="#fff"/></svg>선택 매물 실제 위치</span><span><i style="background:var(--warn)"></i><span class="lg-badge">좌표가 다른 법정동에 찍힌 매물 포함</span><span class="lg-dot">좌표가 저장된 법정동 밖인 매물</span></span><span>휠·드래그·+/−로 확대·이동</span></div>
+      <div class="mapnote" id="mapnote"></div>
+      <div class="mapzoom"><button type="button" id="zoomIn" aria-label="확대">+</button><button type="button" id="zoomOut" aria-label="축소">−</button><button type="button" class="fit" id="zoomFit" aria-label="조건에 맞게 보기">맞춤</button></div>
+    </div>
+    <div class="under" aria-live="polite" aria-label="선택 매물">
+      <section class="card" id="scoreCard" aria-label="종합 점수와 매물 정보"></section>
+      <section class="card" id="locCard" aria-label="위치 요약"></section>
+      <div class="ustack">
+        <section class="card" id="nearCard" aria-label="주변 동종 상가"></section>
+        <section class="card" id="fbCard" aria-label="현장 확인·상담 후 평가"></section>
+      </div>
+    </div>
+  </main>
+
+  <!-- 4열: 상세 점수 -->
+  <section class="col col-detail" aria-live="polite" aria-label="상세 점수">
+    <div class="card" id="detail"></div>
+  </section>
+</div>
+
+<footer class="foot"><p id="footShort"></p><button type="button" class="linkbtn" id="footMore">출처·검증 안내</button></footer>
+<dialog id="dlg" aria-labelledby="dlgTitle"><div class="dlghead"><h3 id="dlgTitle"></h3><button type="button" class="btn" id="dlgClose">닫기</button></div><div class="dlgbody" id="dlgBody"></div></dialog>
+
+<script>/*@@LEAFLET_JS@@*/</script>
+<script>
+var CFG = /*@@CFG@@*/null;
+var D = /*@@DATA@@*/null;
+var MAP = /*@@MAP@@*/null;   // 법정동 경계(간략화, [위도, 경도])·중심점·범위, 구 경계선, 구 바탕색 번호
+(function(){
+  var CATS = D.cats;
+  var GROUPS = CFG.groups;
+  var GLABEL = {'비용':'비용','공간':'공간','입지':'입지','업종적합':'업종 적합'};
+  var FLABEL = {'임대료보증금':'임대료 부담+보증금','가성비':'가성비','층':'층','면적적합도':'면적 적합도','건물연식':'건물 연식','교통':'교통','상권활성도':'상권 활성도','배후수요':'배후 수요','용도일치도':'용도 일치도','건물용도':'건물 용도'};
+  var GC = ['var(--g1)','var(--g2)','var(--g3)','var(--g4)'];
+  var BP = CFG.breakpoints, MIN_COV = CFG.min_coverage;
+
+  // 종합 점수 원그래프: 그룹 몫 = 가중치 × 그룹 점수 ÷ (값이 있는 그룹의 가중치 합). 네 몫을 더하면 종합 점수(100점 만점)와 같다.
+  // 고리 한 바퀴 = 100점. 몫만큼 그룹 색으로 칠하고, 나머지는 막대 바탕색(샌드)
+  function shares(s){
+    var tw = 0;
+    GROUPS.forEach(function(g, i){ if (s.groups[i] != null && st.w[i] > 0) tw += st.w[i]; });
+    return GROUPS.map(function(g, i){ return s.groups[i] == null || !tw ? 0 : st.w[i]*s.groups[i]/tw; });
+  }
+  function donutSvg(s, sw){
+    var parts = shares(s), acc = 0, gap = .7, segs = '';
+    parts.forEach(function(v, i){
+      if (v <= 0) return;
+      var len = Math.max(.01, v - gap);   // 조각 사이 틈
+      segs += '<circle cx="18" cy="18" r="15.9155" fill="none" style="stroke:' + GC[i] + '" stroke-width="' + sw + '" stroke-dasharray="' + len.toFixed(2) + ' ' + (100 - len).toFixed(2) + '" stroke-dashoffset="' + (25 - acc).toFixed(2) + '"/>';
+      acc += v;
+    });
+    return '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9155" fill="none" style="stroke:var(--bar-track)" stroke-width="' + sw + '"/>' + segs + '</svg>';
+  }
+  function shareTip(s){
+    var p = shares(s);
+    return '종합 ' + (s.total == null ? '–' : (Math.round(s.total*10)/10)) + '점 = ' + GROUPS.map(function(g, i){ return GLABEL[g] + ' ' + (Math.round(p[i]*10)/10); }).join(' + ');
+  }
+  var USE_LABEL = {100:'추천용도·특징에 해당 업종 명시', 50:'다용도로 표시', 25:'그 밖 (신호 없음 · 다른 업종만)'};
+  var GUS = ['중구','동구','서구','남구','북구','수성구','달서구','달성군'];
+  var CHECK_TXT = {0:'좌표가 저장된 법정동 경계 안', 1:'좌표 불일치', 2:'좌표 없음 · 지도 제외', 3:'법정동 경계 없음 · 지도 제외'};
+
+  // 행 → 객체 (build_demo_v2.py 순서)
+  var R = D.rows.map(function(a){
+    return {id:a[0], gu:a[1], dong:a[2], key:a[1] + '|' + a[2], bldg:a[3], fl:a[4], tf:a[5], a:a[6], dep:a[7], rent:a[8], mg:a[9], rec:a[10], ft:a[11],
+      sub:a[12], bus:a[13], apr:a[14], vr:a[15], vbasis:a[16], mug:a[17], days:a[18], lon:a[19], lat:a[20], link:a[21], photo:a[22],
+      sVal:a[23], est:a[24], sAge:a[25], conf:a[26], method:a[27], useNm:a[28], useGrp:a[29], c200:a[30], dm:a[31], hjd:a[32],
+      per:a[33].map(function(p){ return {floor:p[0], transit:p[1], act:p[2], dem:p[3], use:p[4], bld:p[5], area:p[6], grade:p[7], reason:p[8] >= 0 ? D.reasons[p[8]] : '', same:p[9]}; }),
+      flag:a[34], akey:a[35], adist:a[36], px:a[37], py:a[38]};
+  });
+  var DONGS = {};  // 구 → {법정동: 매물 수}
+  R.forEach(function(x){ var g = DONGS[x.gu] || (DONGS[x.gu] = {}); g[x.dong] = (g[x.dong] || 0) + 1; });
+
+  // ------------------------------------------------------------ 계산 (scoring_engine.py와 같은 규칙 · demo_template.html과 같음)
+  function interp(bp, x){
+    if (x == null || isNaN(x)) return null;
+    if (x <= bp[0][0]) return bp[0][1];
+    for (var i = 1; i < bp.length; i++) if (x <= bp[i][0]) return bp[i-1][1] + (bp[i][1]-bp[i-1][1])*(x-bp[i-1][0])/(bp[i][0]-bp[i-1][0]);
+    return bp[bp.length-1][1];
+  }
+  function wavg(pairs){ var t=0, w=0; pairs.forEach(function(p){ if (p[1] != null && p[0] > 0){ t += p[0]*p[1]; w += p[0]; } }); return w ? t/w : null; }
+  // 임대료 부담+보증금 (v3, scoring_engine.make_cost_scorer와 같은 식): 환산 = 월세 + 보증금 × 1%.
+  // 후보 = 월세 ≤ 월세 상한 · 보증금 ≤ 보증금 상한(넣은 칸만). 후보의 10%~90% 분위값에 100·90·…·20점, 가장 비싼 값 10점, 사이 선형 보간.
+  // 후보가 30건(CFG.cost_min_pool) 미만이면 분위값 · 가장 비싼 값을 대구 전체로 구함(후보는 그대로).
+  function conv(x){ return x.rent == null || x.dep == null ? null : x.rent + x.dep*0.01; }
+  function capOf(st){ return {rent: st.noBudget ? null : st.budget, dep: st.depCap ? +st.depCap : null}; }
+  function inPool(x, cap){ return conv(x) != null && (cap.rent == null || x.rent <= cap.rent) && (cap.dep == null || x.dep <= cap.dep); }
+  function quantile(a, p){ var i = (a.length - 1)*p/100, lo = Math.floor(i), hi = Math.min(lo + 1, a.length - 1); return a[lo] + (a[hi] - a[lo])*(i - lo); }
+  var COST = null, COST_KEY = '';
+  function costModel(st){
+    var cap = capOf(st), key = cap.rent + '|' + cap.dep;
+    if (COST && COST_KEY === key) return COST;
+    var pool = [], all = [];
+    R.forEach(function(x){ var v = conv(x); if (v == null) return; all.push(v); if (inPool(x, cap)) pool.push(v); });
+    var small = pool.length < CFG.cost_min_pool, costs = (small ? all : pool).slice().sort(function(a, b){ return a - b; });
+    var marks = [10,20,30,40,50,60,70,80,90].map(function(q, i){ return [quantile(costs, q), 100 - 10*i]; });
+    marks.push([costs[costs.length - 1], 10]);
+    COST = {cap:cap, n:pool.length, small:small, marks:marks}; COST_KEY = key;
+    return COST;
+  }
+  function costScore(v, m){
+    var mk = m.marks;
+    if (v <= mk[0][0]) return 100;
+    for (var i = 1; i < mk.length; i++) if (v <= mk[i][0]) return mk[i][0] === mk[i-1][0] ? mk[i-1][1] : mk[i-1][1] + (mk[i][1] - mk[i-1][1])*(v - mk[i-1][0])/(mk[i][0] - mk[i-1][0]);
+    return 10;
+  }
+  function areaCond(st){ return st.aMin !== '' || st.aMax !== ''; }
+  function hasCoord(x){ return x.lon != null && x.lat != null; }
+  function score(x, c, st){
+    var p = CFG.preset[c], q = x.per[CATS.indexOf(c)], f = {}, m = costModel(st);
+    f['임대료보증금'] = inPool(x, m.cap) ? costScore(conv(x), m) : null;
+    f['가성비'] = x.sVal;
+    f['층'] = q.floor;
+    f['면적적합도'] = areaCond(st) ? null : q.area;   // 면적 조건이 있으면 조건으로 거르고 점수는 비움(그룹 안 재분배, D8)
+    f['건물연식'] = x.sAge; f['교통'] = q.transit; f['상권활성도'] = q.act; f['배후수요'] = q.dem;
+    f['용도일치도'] = q.use; f['건물용도'] = q.bld;
+    var gs = [], cov = 0;
+    GROUPS.forEach(function(g, gi){
+      gs.push(wavg(CFG.factors[g].map(function(n, k){ return [p.s[g][k], f[n]]; })));
+      CFG.factors[g].forEach(function(n, k){ if (f[n] != null) cov += p.g[gi]*p.s[g][k]/100; });
+    });
+    var total = wavg(GROUPS.map(function(g, gi){ return [st.w[gi], gs[gi]]; }));
+    return {total:total, groups:gs, f:f, q:q, cov:cov, ok: total != null && cov >= MIN_COV && hasCoord(x)};
+  }
+  function why(x, c, s, st){
+    var q = s.q, w = {}, m = costModel(st), v = conv(x);
+    w['임대료보증금'] = v == null ? '월세·보증금 정보 없음' : '환산 월 ' + (Math.round(v*10)/10) + '만 (월세 + 보증금 × 1%) · 후보 ' + m.n.toLocaleString() + '곳' +
+      (m.small ? ' (30곳 미만이라 기준은 대구 전체)' : '') + ' 중 싼 정도';
+    w['가성비'] = x.vr != null ? '㎡당 환산 임대료가 비슷한 매물(비교 단계 ' + (x.vbasis || '') + ') 중앙값의 ' + x.vr.toFixed(2) + '배' : (x.vbasis || '월세·면적 정보 부족');
+    w['층'] = q.floor == null ? x.fl + ' → 층을 특정할 수 없음' : x.fl + ' · ' + c + ' 층별 선택비';
+    w['면적적합도'] = areaCond(st) ? '면적 조건으로 거름 → 점수 없음' : x.a + '㎡ · ' + c + ' 면적 구간 선택비 (기본 ' + CFG.preset[c].area + '㎡)';
+    w['건물연식'] = x.apr ? '사용승인 ' + x.apr + ' · 연식별 임대료 곡선' : '사용승인일 없음';
+    w['교통'] = x.sub == null ? '좌표 없음' : '역 ' + x.sub + 'm (대경선 포함) · 정류소 ' + x.bus + 'm (지하철 ' + Math.round(CFG.preset[c].subway*100) + '%)';
+    w['상권활성도'] = q.act == null ? '좌표 없음' : '반경 200m 상가 ' + (x.c200 == null ? '–' : x.c200) + '곳 · 임대료 시장 가치 곡선';
+    var dm = x.dm || [], di = c === '의료' ? 1 : c === '교육' ? 2 : 0;
+    w['배후수요'] = q.dem == null ? '데이터 없음' : '반경 300m ' + ['20~49세 인구', '종사자', '6~18세 인구'][di] + ' ' + (dm[di] == null ? '–' : dm[di].toLocaleString()) + '명';
+    w['용도일치도'] = USE_LABEL[q.use] || '';
+    w['건물용도'] = !q.grade && !x.est ? '건물 매칭 없음' : (x.est ? '건물 용도 확인 필요 → 같은 주용도 매물 중앙값으로 추정' : q.grade + '등급 · 해당 층 ' + x.useNm);
+    return w;
+  }
+
+  // ------------------------------------------------------------ 상태
+  var st = {cat:CATS[0], budget:300, noBudget:false, depCap:'', aMin:'', aMax:'', gu:'', dong:'', sort:'score', w:CFG.preset[CATS[0]].g.slice(), sel:null, fb:{}, page:0, view:'ok'};
+  var PAGE = 10;   // 목록 한 쪽 = 10곳 (한 화면 고정이라 '더 보기' 대신 쪽 넘김)
+  var last = {rows:[], ok:[], low:[], all:[]};
+  var $ = function(id){ return document.getElementById(id); };
+  function fmt(v){ return v == null ? '–' : (Math.round(v*10)/10).toString(); }
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]; }); }
+  function title(x){ return x.gu + ' ' + x.dong + ' ' + x.fl; }
+  function sumW(){ return st.w.reduce(function(a, b){ return a + b; }, 0) || 1; }
+  function sameOf(x){ return x.per[CATS.indexOf(st.cat)].same; }
+
+  function eligible(){
+    return R.filter(function(x){
+      var cap = capOf(st);
+      if ((cap.rent != null || cap.dep != null) && !inPool(x, cap)) return false;   // 예산 밖 매물은 순위에서 뺌 (v3)
+      if (areaCond(st) && !x.a) return false;
+      if (st.aMin !== '' && x.a < +st.aMin) return false;
+      if (st.aMax !== '' && x.a > +st.aMax) return false;
+      if (st.gu && x.gu !== st.gu) return false;
+      if (st.dong && x.dong !== st.dong) return false;
+      return true;
+    }).map(function(x){ return {x:x, s:score(x, st.cat, st)}; });
+  }
+  function sortList(rows){
+    var w = CFG.preset[st.cat].area;
+    var key = {
+      score: function(r){ return -r.s.total; }, rent: function(r){ return r.x.rent == null ? 1e9 : r.x.rent; }, area: function(r){ return Math.abs(r.x.a - w); },
+      recent: function(r){ return r.x.days == null ? 1e9 : r.x.days; },
+      sameLow: function(r){ var v = sameOf(r.x); return v == null ? 1e9 : v; }, sameHigh: function(r){ var v = sameOf(r.x); return v == null ? 1e9 : -v; }
+    }[st.sort];
+    return rows.sort(function(a, b){ return key(a) - key(b) || b.s.total - a.s.total; });
+  }
+
+  // ------------------------------------------------------------ 지도: v1과 같은 브이월드 배경지도(지하철·하천·도로명·건물명) + 법정동 중심점 배지
+  // 내 컴퓨터(file://, localhost)에서 열 때만 배경지도를 쓴다. 게시 화면·오프라인·?basemap=off 이면 법정동 경계를 색칠해 배경으로 그린다.
+  var LOCAL = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  var NOTILE = /[?&]basemap=off(&|$)/.test(location.search);
+  var map = null, tileLayer = null, baseFill = null, edgeLayer = null, guLines = null, guLayer = null, selLayer = null, pinLayer = null, dotLayer = null, spotLayer = null, FULL_B = null;
+  var DOT_Z = 15;   // 이 확대 레벨부터 배지 대신 매물 실제 위치(점)를 보여 준다
+  var basemap = 'none', baseMsg = '', badgeList = [], noteCounts = '';
+  function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function dongBounds(k){ var b = MAP.dongs[k].b; return L.latLngBounds(b[0], b[1]); }
+  if (typeof L === 'undefined'){
+    $('map').innerHTML = '<p class="mapfail">지도 라이브러리(Leaflet)를 실행하지 못했습니다.<br>목록과 상세 점수는 그대로 쓸 수 있습니다.</p>';
+  } else {
+    map = L.map('map', {zoomControl:false, minZoom:9, maxZoom:18, zoomSnap:0.5, wheelPxPerZoomLevel:90});
+    map.attributionControl.setPrefix(false);
+    Object.keys(MAP.dongs).forEach(function(k){ FULL_B = FULL_B ? FULL_B.extend(dongBounds(k)) : dongBounds(k); });
+    map.fitBounds(FULL_B, {padding:[16,16]});
+    baseFill = L.layerGroup(); edgeLayer = L.layerGroup(); guLayer = L.layerGroup();
+    Object.keys(MAP.dongs).forEach(function(k){
+      var tone = (MAP.tone || {})[k.split('|')[0]] || 0;
+      L.polygon(MAP.dongs[k].p, {color:cssVar('--map-edge'), weight:1, fillColor:cssVar('--map-t' + tone), fillOpacity:1, interactive:false}).addTo(baseFill);
+      L.polygon(MAP.dongs[k].p, {color:'#2F4468', weight:1.2, opacity:.55, dashArray:'4 4', fill:false, interactive:false}).addTo(edgeLayer);
+    });
+    guLines = L.polyline(MAP.guLine, {color:'#2F4468', weight:2.2, opacity:.7, interactive:false});
+    GUS.forEach(function(g){ if (MAP.gus[g]) L.marker(MAP.gus[g], {icon:L.divIcon({className:'gulbl', html:'<span>' + g + '</span>', iconSize:[0,0]}), interactive:false, keyboard:false}).addTo(guLayer); });
+    selLayer = L.layerGroup().addTo(map); spotLayer = L.layerGroup().addTo(map); pinLayer = L.layerGroup().addTo(map); dotLayer = L.layerGroup().addTo(map);
+    map.attributionControl.addAttribution('법정동 경계 © 국토교통부 브이월드');
+    if (LOCAL && !NOTILE){
+      basemap = 'vworld';
+      tileLayer = L.tileLayer('https://xdworld.vworld.kr/2d/Base/service/{z}/{x}/{y}.png', {minZoom:6, maxZoom:18, attribution:'배경지도 © 국토교통부 브이월드'}).addTo(map);
+      var tileOk = 0, tileErr = 0;
+      tileLayer.on('tileload', function(){ tileOk++; });
+      tileLayer.on('tileerror', function(){ tileErr++; if (tileErr >= 6 && tileOk === 0) useBounds('브이월드 배경지도를 불러오지 못해 법정동 경계로 표시합니다 (인터넷 연결 확인)'); });
+      edgeLayer.addTo(map); guLines.addTo(map);
+    } else {
+      useBounds(NOTILE ? '배경지도 끔 (basemap=off)' : '게시 화면에서는 외부 배경지도를 쓸 수 없어 법정동 경계로 표시합니다');
+    }
+    map.on('moveend', drawPins);   // 확대·축소 뒤에도 moveend가 오므로 이것 하나로 충분. 점은 보이는 범위만 그리므로 이동할 때도 다시 그린다
+  }
+  function useBounds(msg){
+    if (!map || basemap === 'bounds') return;
+    if (tileLayer){ map.removeLayer(tileLayer); tileLayer = null; }
+    basemap = 'bounds'; baseMsg = msg;
+    map.removeLayer(edgeLayer);
+    baseFill.addTo(map); guLines.addTo(map); guLayer.addTo(map);
+    guLines.setStyle({color:cssVar('--map-gu'), weight:1.8, opacity:1});
+    baseFill.eachLayer(function(l){ l.bringToBack(); });
+    updateNote();
+  }
+  function updateNote(){ $('mapnote').innerHTML = noteCounts + (baseMsg ? '<span class="basemsg">' + esc(baseMsg) + '</span>' : ''); }
+  function fitToFilter(){
+    if (!map) return;
+    if (!st.gu){ map.fitBounds(FULL_B, {padding:[16,16]}); return; }
+    var bb = null;
+    Object.keys(MAP.dongs).forEach(function(k){ var p = k.split('|'); if (p[0] === st.gu && (!st.dong || p[1] === st.dong)) bb = bb ? bb.extend(dongBounds(k)) : dongBounds(k); });
+    if (bb) map.fitBounds(bb, {padding:[28,28], maxZoom:16});
+  }
+  function pickDong(key){ var hit = last.all.filter(function(r){ return r.x.key === key; })[0]; if (hit) select(hit.x.id); }
+  // 넓게 볼 때는 배지를 줄여 겹침을 덜고(크기 비율은 유지), 14레벨부터 법정동 이름을 붙인다
+  function drawPins(){
+    if (!map) return;
+    var z = map.getZoom(), k = z >= 14 ? 1 : z >= 13 ? .85 : z >= 12 ? .68 : .55, showDots = z >= DOT_Z;
+    $('map').classList.toggle('labels', z >= 14);
+    $('mapwrap').classList.toggle('dots', showDots);
+    var ae = document.activeElement;
+    if (ae && ae._focusKey && !refocusKey) refocusKey = ae._focusKey;   // 다시 그려도 키보드 포커스 유지
+    pinLayer.clearLayers(); dotLayer.clearLayers();
+    if (showDots){ drawDots(); return; }
+    badgeList.forEach(function(o){
+      var d = Math.max(16, Math.round(o.d * k)), dong = o.key.split('|')[1];
+      var html = '<span class="pin' + (o.sel ? ' on' : '') + (d < 24 ? ' sm' : '') + '"><span class="cnt">' + o.n + '</span>' +
+        (o.mm ? '<span class="warn" aria-hidden="true">!</span>' : '') + '<span class="lbl">' + esc(dong) + '</span></span>';
+      var m = L.marker(MAP.dongs[o.key].c, {icon:L.divIcon({className:'pinmk', html:html, iconSize:[d, d], iconAnchor:[d/2, d/2]}),
+        title:o.tip, alt:o.tip, keyboard:true, riseOnHover:true, zIndexOffset:o.sel ? 10000 : 1000 - o.n})
+        .on('click', function(){ pickDong(o.key); }).addTo(pinLayer);
+      var el = m.getElement();
+      if (el){
+        el.setAttribute('aria-label', o.tip); el.setAttribute('aria-pressed', o.sel ? 'true' : 'false');
+        el._focusKey = 'b:' + o.key;
+        el.addEventListener('keydown', function(e){
+          if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); refocusKey = 'b:' + o.key; pickDong(o.key); }   // 키보드로 고른 뒤에도 그 배지에 포커스 유지
+        });
+        if (refocusKey === 'b:' + o.key){ refocusKey = null; el.focus({preventScroll:true}); }
+      }
+    });
+    refocusKey = null;
+  }
+  // 확대했을 때: 조건에 맞고 좌표가 있는 매물(배지에 세는 것과 같은 매물)을 실제 좌표에 점으로. 화면 안(+20%)만 그린다.
+  // 같은 좌표 매물은 점 하나로 묶고, 누를 때마다 순위 순서대로 다음 매물을 고른다
+  function drawDots(){
+    var bb = map.getBounds().pad(.2), groups = {}, list = [];
+    last.all.forEach(function(r){
+      var x = r.x;
+      if (x.lat == null || x.flag > 1 || !MAP.dongs[x.key] || !bb.contains([x.lat, x.lon])) return;
+      var k = x.lat + ',' + x.lon, g = groups[k];
+      if (!g){ g = groups[k] = {k:k, ll:[x.lat, x.lon], items:[], mm:0, on:false}; list.push(g); }
+      g.items.push(r);
+      if (x.flag === 1) g.mm++;
+      if (x.id === st.sel) g.on = true;
+    });
+    list.forEach(function(g){
+      var n = g.items.length, top = g.items[0], d = n > 1 ? 20 : 13;
+      var sc = function(r){ return r.s.ok ? Math.round(r.s.total) + '점' : '데이터 부족'; };
+      var tip = (n === 1 ? title(top.x) + ' · ' + sc(top) : '같은 위치 매물 ' + n + '건 · 누를 때마다 다음 매물 (가장 높은 점수: ' + title(top.x) + ' ' + sc(top) + ')') +
+        (g.mm ? ' · 좌표가 저장된 법정동 밖' : '');
+      var html = '<span class="dot' + (g.mm ? ' mm' : '') + (g.on ? ' on' : '') + '">' + (n > 1 ? n : '') + '</span>';
+      var pick = function(){ var ids = g.items.map(function(r){ return r.x.id; }); select(ids[(ids.indexOf(st.sel) + 1) % ids.length]); };
+      var m = L.marker(g.ll, {icon:L.divIcon({className:'dotmk', html:html, iconSize:[d, d], iconAnchor:[d/2, d/2]}),
+        title:tip, alt:tip, keyboard:true, riseOnHover:true, zIndexOffset:g.on ? 10000 : n}).on('click', pick).addTo(dotLayer);
+      var el = m.getElement();
+      if (el){
+        el.setAttribute('aria-label', tip); el.setAttribute('aria-pressed', g.on ? 'true' : 'false');
+        el._focusKey = 'd:' + g.k;
+        el.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); refocusKey = 'd:' + g.k; pick(); } });
+        if (refocusKey === 'd:' + g.k){ refocusKey = null; el.focus({preventScroll:true}); }
+      }
+    });
+    refocusKey = null;
+  }
+  var refocusKey = null;
+  function renderBadges(rows){
+    var g = {}, mapped = 0, unmapped = 0;
+    rows.forEach(function(r){
+      var x = r.x;
+      if (x.lat == null || x.flag > 1 || !MAP.dongs[x.key]){ unmapped++; return; }
+      var o = g[x.key] || (g[x.key] = {key:x.key, n:0, mm:0, sel:false});
+      o.n++; mapped++;
+      if (x.flag === 1) o.mm++;
+      if (x.id === st.sel) o.sel = true;
+    });
+    badgeList = Object.keys(g).map(function(k){
+      var o = g[k], p = k.split('|');
+      o.d = Math.min(62, Math.round(22 + 3.2*Math.sqrt(o.n)));
+      o.tip = p[0] + ' ' + p[1] + ' · 조건에 맞는 매물 ' + o.n + '건' + (o.mm ? ' (좌표가 다른 법정동에 찍힌 매물 ' + o.mm + '건 포함, 저장된 법정동 기준으로 셈)' : '');
+      return o;
+    });
+    noteCounts = '배지 합계 <b>' + mapped.toLocaleString() + '</b>건 + 위치 미확인 <b>' + unmapped.toLocaleString() + '</b>건 = 조건에 맞는 공실 <b>' + rows.length.toLocaleString() + '</b>건';
+    updateNote();
+    if (!map) return;
+    selLayer.clearLayers(); spotLayer.clearLayers();
+    var acc = cssVar('--accent'), cur = current();
+    if (st.dong && MAP.dongs[st.gu + '|' + st.dong])
+      L.polygon(MAP.dongs[st.gu + '|' + st.dong].p, {color:acc, weight:2, dashArray:'6 4', fillColor:acc, fillOpacity:.06, interactive:false}).addTo(selLayer);
+    if (cur && MAP.dongs[cur.x.key])
+      L.polygon(MAP.dongs[cur.x.key].p, {color:acc, weight:3, fillColor:acc, fillOpacity:.1, interactive:false}).addTo(selLayer);
+    if (cur && cur.x.lat != null){   // 빨간 위치 핀: 아이콘 아래 끝(핀 끝)이 매물 좌표. 배지보다 위에 그린다
+      var spot = '<span class="spot"><svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 31C12 31 2 18.6 2 11.5a10 10 0 0 1 20 0C22 18.6 12 31 12 31z" fill="' + cssVar('--spot') + '" stroke="#fff" stroke-width="2"/>' +
+        '<circle cx="12" cy="11.5" r="3.6" fill="#fff"/></svg></span>';
+      L.marker([cur.x.lat, cur.x.lon], {icon:L.divIcon({className:'spotmk', html:spot, iconSize:[26, 38], iconAnchor:[13, 34]}), interactive:false, keyboard:false, zIndexOffset:20000}).addTo(spotLayer);
+    }
+    drawPins();
+  }
+
+
+  // ------------------------------------------------------------ 그리기
+  function renderControls(){
+    $('cats').innerHTML = CATS.map(function(c){ return '<button type="button" data-cat="' + c + '" aria-pressed="' + (c === st.cat) + '">' + c + '</button>'; }).join('');
+    var p = CFG.preset[st.cat];
+    $('catHint').textContent = '기본 면적 ' + p.area + '㎡ · 주변 동종 반경 ' + D.radius[st.cat] + 'm · 배후 수요: 300m ' + (st.cat === '의료' ? '종사자' : st.cat === '교육' ? '6~18세 인구' : '20~49세 인구');
+    $('budgetVal').textContent = st.noBudget ? '없음' : '월 ' + st.budget.toLocaleString() + '만 이하';
+    $('budget').disabled = st.noBudget;
+    var cm = costModel(st);
+    $('budgetHint').textContent = (cm.cap.rent == null && cm.cap.dep == null ? '상한 없음: 대구 전체 ' : '예산 안 후보 ') + cm.n.toLocaleString() + '곳으로 임대료 부담 점수를 매김' + (cm.small ? ' (30곳 미만이라 기준은 대구 전체)' : '') + '. 상한을 넘는 매물은 목록에서 빠집니다.';
+    $('guSel').innerHTML = '<option value="">대구 전체 (8개 구·군)</option>' + GUS.map(function(g){
+      var n = 0, ds = DONGS[g] || {}; Object.keys(ds).forEach(function(d){ n += ds[d]; });
+      return '<option value="' + g + '"' + (g === st.gu ? ' selected' : '') + '>' + g + ' · 법정동 ' + Object.keys(ds).length + '곳 · 매물 ' + n.toLocaleString() + '</option>';
+    }).join('');
+    var ds = DONGS[st.gu] || {};
+    $('dongSel').disabled = !st.gu;
+    $('dongSel').innerHTML = !st.gu ? '<option value="">구·군을 먼저 고르세요</option>' :
+      '<option value="">' + st.gu + ' 전체 법정동</option>' + Object.keys(ds).sort(function(a, b){ return a.localeCompare(b, 'ko'); }).map(function(d){
+        return '<option value="' + esc(d) + '"' + (d === st.dong ? ' selected' : '') + '>' + esc(d) + ' · 매물 ' + ds[d] + '</option>';
+      }).join('');
+    var tw = sumW();
+    $('weights').innerHTML = GROUPS.map(function(g, i){
+      return '<label class="w" style="--gc:' + GC[i] + '"><span>' + GLABEL[g] + '</span><input type="range" min="0" max="60" step="1" value="' + st.w[i] + '" data-w="' + i + '" aria-label="' + GLABEL[g] + ' 가중치"><span class="v">' + Math.round(st.w[i]/tw*100) + '</span></label>';
+    }).join('');
+    drawWsum();
+  }
+  function drawWsum(){ $('wsum').innerHTML = st.w.map(function(v, i){ return '<span style="flex:' + v + ' 0 0;background:' + GC[i] + '"></span>'; }).join(''); }
+
+  function tags(r){
+    var x = r.x, out = [], n = sameOf(x), g = r.s.q.grade;
+    if (g) out.push('<span class="tag ' + ({A:'t-ok',B:'t-acc',C:'t-wait',D:'t-no'}[g] || 't-neu') + '">건물 용도 ' + g + '</span>');
+    if (n != null) out.push('<span class="tag t-neu">주변 ' + st.cat + ' ' + n + '곳</span>');
+    if (x.days != null && x.days <= 14) out.push('<span class="tag t-ok">최근 확인</span>');
+    if (x.photo) out.push('<span class="tag t-neu">사진</span>');
+    if (x.mg == null) out.push('<span class="tag t-wait">관리비 미기재</span>');
+    if (x.est) out.push('<span class="tag t-wait">건물 용도 확인 필요</span>');
+    if (x.flag === 1) out.push('<span class="tag t-wait">좌표·법정동 불일치</span>');
+    if (x.flag === 2) out.push('<span class="tag t-wait">위치 미확인</span>');
+    if (!r.s.ok) out.push('<span class="tag t-no">데이터 부족</span>');
+    return out.join('');
+  }
+  function itemHtml(r, i){
+    var x = r.x, nm = x.bldg || (x.fl + ' 상가');
+    return '<li><button type="button" class="item" data-id="' + esc(x.id) + '" aria-pressed="' + (st.sel === x.id) + '">' +
+      '<span class="rank">' + (r.s.ok ? i + 1 : '–') + '</span>' +
+      '<span class="body"><span class="nm" title="' + esc(nm) + '">' + esc(nm) + '</span>' +
+      '<span class="loc" title="' + esc(x.gu + ' ' + x.dong + ' · ' + (x.useNm || '용도 미확인')) + '">' + esc(x.gu + ' ' + x.dong) + ' · ' + esc(x.useNm || '용도 미확인') + '</span>' +
+      '<span class="meta">월 ' + x.rent + (x.mg ? '+' + x.mg : '') + '만 · 보증금 ' + (x.dep || 0).toLocaleString() + '만 · ' + x.a + '㎡</span></span>' +
+      '<span class="score" title="' + esc(shareTip(r.s)) + '"><span class="ring' + (r.s.ok ? '' : ' na') + '">' + donutSvg(r.s, 5) + '<b>' + (r.s.ok ? Math.round(r.s.total) : '–') + '</b></span>' +
+      '<span class="cv">반영 ' + Math.round(r.s.cov) + '%</span></span></button></li>';
+  }
+
+  function renderResults(){
+    var rows = eligible();
+    var ok = sortList(rows.filter(function(r){ return r.s.ok; }));
+    var low = rows.filter(function(r){ return !r.s.ok; });
+    last = {rows:rows, ok:ok, low:low, all:ok.concat(low)};
+    if (!last.all.some(function(r){ return r.x.id === st.sel; })) st.sel = last.all.length ? last.all[0].x.id : null;
+    var avg = ok.length ? ok.reduce(function(a, r){ return a + r.s.total; }, 0)/ok.length : null;
+    var cov = ok.length ? ok.reduce(function(a, r){ return a + r.s.cov; }, 0)/ok.length : null;
+    var sm = function(k, v, s){ return '<div class="sm" title="' + esc(s) + '"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>'; };
+    $('summary').innerHTML =
+      sm('조건에 맞는 공실', rows.length.toLocaleString() + '곳', '전체 ' + R.length.toLocaleString() + '곳 중') +
+      sm('추천 대상', ok.length.toLocaleString() + '곳', '데이터 부족 ' + low.length.toLocaleString() + '곳 제외') +
+      sm('평균 추천 점수', avg == null ? '–' : Math.round(avg), st.cat + ' 기준') +
+      sm('평균 반영률', cov == null ? '–' : Math.round(cov) + '%', '값이 있는 배점 비율');
+    // 목록: 추천 대상(ok) 또는 데이터 부족(low)을 10곳씩 쪽 넘김
+    if (st.view === 'low' && !low.length) st.view = 'ok';
+    var src = st.view === 'low' ? low : ok, pages = Math.max(1, Math.ceil(src.length/PAGE));
+    if (st.page >= pages) st.page = pages - 1;
+    var start = st.page*PAGE;
+    $('listTitle').textContent = st.view === 'low' ? '데이터 부족 공실 ' + low.length.toLocaleString() + '곳' : st.cat + ' 추천 공실 ' + ok.length.toLocaleString() + '곳';
+    $('listSub').textContent = st.view === 'low' ? '반영률 ' + MIN_COV + '% 미만이라 순위를 매기지 않은 공실' :
+      st.sort === 'score' ? '점수 높은 순 · 10곳씩 쪽 넘김' : '정렬: ' + $('sort').selectedOptions[0].text + ' · 번호는 정렬 순서';
+    $('list').innerHTML = src.length ? src.slice(start, start + PAGE).map(function(r, i){ return itemHtml(r, start + i); }).join('') :
+      '<li class="empty">이 조건에 맞는 공실이 없습니다. 더 많은 매물을 보려면 월세 · 보증금 상한을 올리거나 면적, 법정동 선택을 넓혀 보세요.</li>';
+    $('pgInfo').textContent = src.length ? (start + 1) + '–' + Math.min(start + PAGE, src.length) + ' / ' + src.length.toLocaleString() + '곳' : '0곳';
+    $('pgPrev').disabled = st.page === 0;
+    $('pgNext').disabled = st.page >= pages - 1;
+    $('viewTgl').hidden = !low.length;
+    $('viewTgl').textContent = st.view === 'low' ? '← ' + st.cat + ' 추천 목록으로' : '데이터 부족으로 추천에서 뺀 공실 ' + low.length.toLocaleString() + '곳 보기';
+    renderBadges(rows);
+    renderSide();
+  }
+  function current(){ for (var i = 0; i < last.all.length; i++) if (last.all[i].x.id === st.sel) return last.all[i]; return null; }
+  function renderSide(){ var cur = current(); renderScore(cur); renderLoc(cur); renderDetail(cur); renderNear(cur); renderFb(cur); }
+  function rankOf(r){ for (var i = 0; i < last.ok.length; i++) if (last.ok[i] === r) return i + 1; return null; }
+
+  function checkLine(x){
+    if (x.flag === 1){   // 한 화면 고정이라 짧게: 같은 구면 법정동 이름만
+      var ak = x.akey ? x.akey.split('|') : null, at = !ak ? '다른 법정동' : ak[0] === x.gu ? ak[1] : ak[0] + ' ' + ak[1];
+      return '좌표는 ' + esc(at) + ' 안 (' + esc(x.dong) + ' 경계까지 ' + x.adist + 'm) · 저장된 법정동으로 셈';
+    }
+    return CHECK_TXT[x.flag] || '';
+  }
+  // 지도 아래 1칸: 종합 점수 + 매물 정보
+  function renderScore(r){
+    var box = $('scoreCard');
+    if (!r){ box.innerHTML = '<p class="empty">선택할 공실이 없습니다.</p>'; return; }
+    var x = r.x, s = r.s, rank = rankOf(r);
+    var info = [
+      ['보증금', (x.dep || 0).toLocaleString() + '만'],
+      ['월 임대료', x.rent + '만<small>' + (x.mg == null ? '관리비 미기재' : '관리비 ' + x.mg + '만') + '</small>'],
+      ['면적', x.a + '㎡<small>약 ' + (x.a/3.3058).toFixed(1) + '평</small>'],
+      ['층수', esc(x.fl) + '<small>' + (x.tf ? '건물 전체 ' + x.tf + '층' : '전체 층수 미기재') + '</small>'],
+      ['교통 접근', x.sub == null ? '정보 없음' : '역 ' + x.sub + 'm<small>정류소 ' + x.bus + 'm</small>'],
+      ['유형', (x.useNm ? esc(x.useNm) : '매칭 없음') + '<small>건축물대장 해당 층</small>']
+    ];
+    // 값은 2줄까지 (긴 건물 용도·층 이름). 전체 글은 마우스를 올리면, 건물 용도는 오른쪽 상세 점수 열에도 전체 표시
+    var icHtml = function(p){
+      var cut = p[1].indexOf('<small>'), main = cut < 0 ? p[1] : p[1].slice(0, cut), rest = cut < 0 ? '' : p[1].slice(cut);
+      return '<div class="ic"><div class="k">' + p[0] + '</div><div class="v"><span class="vv" title="' + main.replace(/<[^>]+>/g, '') + '">' + main + '</span>' + rest + '</div></div>';
+    };
+    box.innerHTML =
+      '<div class="dhead"><div><p class="eyebrow">' + (rank ? '추천 ' + rank + '위 · 선택한 매물' : '선택한 매물 · 추천 제외') + '</p><h2>' + esc(title(x)) + '</h2>' +
+      '<p class="sub">' + st.cat + ' 기준' + (x.bldg ? ' · ' + esc(x.bldg) : '') + ' · 확인 ' + (x.days == null ? '–' : x.days + '일 전') + '</p></div>' +
+      '<div class="donut' + (s.ok ? '' : ' na') + '" role="img" aria-label="' + esc(shareTip(s)) + '" title="' + esc(shareTip(s)) + '">' + donutSvg(s, 4.2) +
+        '<span class="dc"><span class="lab">종합 점수</span><b>' + (s.ok ? Math.round(s.total) : '–') + '</b><span class="cv">반영 ' + Math.round(s.cov) + '%</span></span></div></div>' +
+      // 점수 구성: 네 그룹 몫을 더하면 종합 점수
+      '<div class="mix"><span class="mixk">구성</span>' + shares(s).map(function(v, i){
+        return '<span class="mixi"><i style="background:' + GC[i] + '"></i>' + GLABEL[GROUPS[i]] + ' <b>' + (s.groups[i] == null ? '–' : (Math.round(v*10)/10)) + '</b></span>';
+      }).join('') + '</div>' +
+      '<div class="dtags">' + tags(r) + '</div>' +
+      '<div class="infocards" role="group" aria-label="매물 정보">' + info.map(icHtml).join('') + '</div>';
+  }
+
+  // 지도 아래 2칸: 위치 요약 (주변 동종은 바로 옆 4번 카드에 있어 여기서는 뺐다)
+  function renderLoc(r){
+    var box = $('locCard');
+    if (!r){ box.innerHTML = ''; box.hidden = true; return; }
+    box.hidden = false;
+    var x = r.x, w = why(x, st.cat, r.s, st);
+    box.innerHTML = '<div class="step"><h3>위치 요약</h3><small>좌표 검증 포함</small></div>' +
+      '<dl class="kv"><dt>위치</dt><dd>' + esc(x.gu + ' ' + x.dong) + (x.hjd ? ' · 행정동 ' + esc(x.hjd.split(' ').slice(-1)[0]) : '') + '</dd>' +
+      '<dt>좌표 검증</dt><dd' + (x.flag ? ' class="warnc"' : '') + '>' + checkLine(x) + '</dd>' +
+      '<dt>교통</dt><dd>' + esc(w['교통']) + '</dd>' +
+      '<dt>상권</dt><dd>' + esc(w['상권활성도']) + '</dd>' +
+      '<dt>배후 수요</dt><dd>' + esc(w['배후수요']) + '</dd></dl>' +
+      '<div class="links"><span class="clamp2" title="' + esc(x.rec || '') + '"><b>추천용도</b> ' + (x.rec ? esc(x.rec) : '–') + '</span>' +
+      '<span class="clamp2" title="' + esc(x.ft || '') + '"><b>특징</b> ' + (x.ft ? esc(x.ft) : '–') + '</span>' +
+      (x.link ? '<a href="' + esc(x.link) + '" target="_blank" rel="noopener" title="매물번호 ' + esc(x.id) + '">원본 매물·중개사 정보 (네이버부동산)</a>' : '<span class="hint">중개사무소 정보는 원본 매물에서 확인</span>') + '</div>';
+  }
+
+  // 오른쪽 열: 상세 점수 (그룹 → 세부 인자 → 근거) + 건물 용도 판정
+  function renderDetail(r){
+    var box = $('detail');
+    if (!r){ box.innerHTML = '<div class="step"><h3>상세 점수</h3></div><p class="empty">선택할 공실이 없습니다.</p>'; return; }
+    var x = r.x, s = r.s, w = why(x, st.cat, s, st), tw = sumW(), q = s.q;
+    var groups = GROUPS.map(function(g, gi){
+      var facs = CFG.factors[g].map(function(n){
+        var v = s.f[n], na = v == null;
+        return '<div class="fac"><span>' + FLABEL[n] + '</span><span class="bar"><span style="width:' + (na ? 0 : Math.round(v)) + '%"></span></span>' +
+          '<span class="fv' + (na ? ' na' : '') + '">' + (na ? '없음' : fmt(v)) + '</span><span class="why">' + esc(w[n]) + '</span></div>';
+      }).join('');
+      return '<div class="grp" style="--gc:' + GC[gi] + '"><div class="gh"><span>' + GLABEL[g] + '<small>가중치 ' + Math.round(st.w[gi]/tw*100) + '%</small></span><span class="gs">' + fmt(s.groups[gi]) + '</span></div>' +
+        '<span class="bar"><span style="width:' + (s.groups[gi] || 0) + '%"></span></span>' + facs + '</div>';
+    }).join('');
+    box.innerHTML =
+      '<div class="step"><h3>상세 점수</h3><small>그룹 가중치 · 세부 인자 · 근거</small></div>' +
+      '<p class="hint">' + esc(title(x)) + ' · 종합 ' + (s.ok ? Math.round(s.total) + '점' : '– (데이터 부족)') + ' · 반영 ' + Math.round(s.cov) + '%</p>' +
+      '<div class="groups">' + groups + '</div>' +
+      '<div class="grade"><b>' + (q.grade || '–') + '</b><div><div class="gt">건물 용도 · 해당 층 등록: ' + (x.useNm ? esc(x.useNm) : '매칭 없음') + (x.conf ? ' (매칭 신뢰도 ' + esc(x.conf) + ')' : '') + '</div>' +
+      '<div class="hint">' + (q.reason ? esc(q.reason) : '건물을 찾지 못했습니다') + '</div>' +
+      '<div class="gw">참고용 판정 · 실제 입점 가능 여부는 관할 구청 건축과에서 확인하세요.</div></div></div>';
+  }
+
+  function renderNear(r){
+    var box = $('nearCard');
+    if (!r){ box.innerHTML = ''; box.hidden = true; return; }
+    box.hidden = false;
+    var n = sameOf(r.x), rr = D.radius[st.cat];
+    box.innerHTML = '<div class="step"><i>4</i><h3>주변 동종 상가</h3><small>점수 미반영 · 정보</small></div>' +
+      (n == null ? '<p class="hint">좌표가 없어 계산할 수 없습니다.</p>' :
+        '<p class="nearline"><span class="bignum">' + n + '</span>곳 <span class="hint">· 반경 ' + rr + 'm 안 ' + st.cat + ' 상가</span></p>') +
+      '<p class="hint">손님이 모이는 신호일 수도, 경쟁이 센 신호일 수도 있어요. 출처: 소상공인시장진흥공단 상가(상권)정보</p>';
+  }
+
+  function renderFb(r){
+    var box = $('fbCard');
+    if (!r){ box.innerHTML = ''; box.hidden = true; return; }
+    box.hidden = false;
+    var fb = st.fb[r.x.id + '|' + st.cat] || {};
+    // 카드는 크기 고정: good/bad 버튼과 상태만. 이유·동종 영향·저장은 버튼을 누르면 뜨는 창에서 (한 화면 고정)
+    var html = '<div class="step"><i>5</i><h3>현장 확인·상담 후 평가</h3><small>모델 개선 데이터</small></div>' +
+      '<p class="hint">중개사 상담이나 현장 확인 뒤에 이 추천이 맞았는지 알려주세요.</p>' + fbButtons(fb);
+    if (fb.saved) html += '<p class="hint fb-ok">저장됨 · ' + (fb.v === 'good' ? 'good' : 'bad · 이유 ' + (fb.reasons || []).length + '개') + (fb.inf ? ' · 동종 ' + fb.inf : '') + ' (이 화면에만 보관, 새로고침하면 사라짐)</p>' +
+      '<div class="saverow"><button type="button" class="linkbtn" data-fbopen="1">평가 고치기</button><button type="button" class="linkbtn" id="snapBtn">스냅샷 보기</button></div>';
+    else if (fb.v) html += '<p class="hint">' + fb.v + ' 선택 · 아직 저장 안 함</p><div class="saverow"><button type="button" class="linkbtn" data-fbopen="1">이어서 입력</button></div>';
+    box.innerHTML = html;
+    if (dlgMode === 'fb' && $('dlg').open) $('dlgBody').innerHTML = fbFormHtml(r, fb);
+  }
+  function fbButtons(fb){
+    return '<div class="btns"><button type="button" class="btn" data-fb="good" aria-pressed="' + (fb.v === 'good') + '">👍 good · 맞는 추천</button><button type="button" class="btn" data-fb="bad" aria-pressed="' + (fb.v === 'bad') + '">👎 bad · 안 맞음</button></div>';
+  }
+  function fbFormHtml(r, fb){
+    var reasons = ['임대료·조건이 실제와 다름','공간 상태가 다름','입지·상권이 기대와 다름','이 업종 입점이 어려움','매물 정보 오류(이미 계약 등)','기타'];
+    var html = '<p>' + esc(title(r.x)) + ' · ' + st.cat + ' 기준 · 종합 ' + (r.s.ok ? Math.round(r.s.total) + '점' : '–') + '</p>' + fbButtons(fb);
+    if (fb.v === 'bad') html += '<div class="field"><span>안 맞은 이유 (여러 개)</span><div class="chips">' + reasons.map(function(t){ return '<button type="button" data-reason="' + t + '" aria-pressed="' + ((fb.reasons || []).indexOf(t) >= 0) + '">' + t + '</button>'; }).join('') + '</div></div>';
+    if (fb.v) html += '<div class="field"><span>주변 동종 상가 수(' + (sameOf(r.x) == null ? '좌표 없음' : sameOf(r.x) + '곳') + ')가 판단에 영향을 줬나요?</span><div class="chips">' + ['도움됨','부담됨','무관'].map(function(t){ return '<button type="button" data-inf="' + t + '" aria-pressed="' + (fb.inf === t) + '">' + t + '</button>'; }).join('') + '</div></div>' +
+      '<div class="saverow"><button type="button" class="btn primary" id="fbSave">평가 저장</button><span class="hint">저장하면 점수 스냅샷이 함께 남습니다 (지금은 이 화면에만 보관)</span></div>';
+    return html;
+  }
+  // 안내 창: 출처·검증 안내, 평가 입력, 평가 스냅샷 (한 화면 고정이라 긴 글·입력은 창으로 띄운다)
+  var dlgMode = null;
+  function openDlg(t, html, mode){
+    var d = $('dlg');
+    dlgMode = mode || null;
+    $('dlgTitle').textContent = t; $('dlgBody').innerHTML = html;
+    if (d.showModal){ if (!d.open) d.showModal(); } else d.setAttribute('open', '');
+  }
+  function closeDlg(){ var d = $('dlg'); if (d.close) d.close(); else d.removeAttribute('open'); dlgMode = null; }
+  function openFb(fb){ var r = current(); if (r) openDlg('현장 확인·상담 후 평가', fbFormHtml(r, fb), 'fb'); }
+  function snapshot(r, fb){
+    var s = r.s, x = r.x, f = {};
+    Object.keys(s.f).forEach(function(k){ f[k] = s.f[k] == null ? null : Math.round(s.f[k]*10)/10; });
+    var rank = null; for (var i = 0; i < last.ok.length; i++) if (last.ok[i] === r){ rank = i + 1; break; }
+    // 한 항목 한 줄(안쪽 객체는 줄바꿈 없이)로 써서 스냅샷 창이 한 화면에 들어가게 한다. 유효한 JSON
+    var o = {
+      매물번호: x.id, 업종: st.cat, 평가: fb.v, bad사유: fb.reasons || [], 동종영향: fb.inf || null,
+      총점: s.total == null ? null : Math.round(s.total*10)/10, 반영률: Math.round(s.cov), 추천대상: s.ok, 목록순위: rank,
+      그룹가중치: st.w, 그룹점수: s.groups.map(function(v){ return v == null ? null : Math.round(v); }), 인자점수: f,
+      건물용도등급: s.q.grade || null, 매칭신뢰도: x.conf || null, 좌표검증: CHECK_TXT[x.flag] || null,
+      입력조건: {월세상한: st.noBudget ? null : st.budget, 보증금상한: st.depCap || null, 면적: [st.aMin || null, st.aMax || null], 구: st.gu || null, 법정동: st.dong || null},
+      정렬: st.sort, 주변동종: sameOf(x), 기준값버전: CFG.version, 데이터기준일: D.date
+    };
+    return '{\n' + Object.keys(o).map(function(k){ return ' ' + JSON.stringify(k) + ': ' + JSON.stringify(o[k]); }).join(',\n') + '\n}';
+  }
+
+  function render(){ renderControls(); renderResults(); }
+  // 지도에서 고른 매물도 목록에서 보이도록 그 매물이 있는 쪽으로 넘긴다
+  function select(id){
+    st.sel = id;
+    var src = st.view === 'low' ? last.low : last.ok;
+    for (var i = 0; i < src.length; i++) if (src[i].x.id === id){ st.page = Math.floor(i/PAGE); break; }
+    renderResults();
+  }
+
+  // ------------------------------------------------------------ 이벤트
+  document.addEventListener('click', function(e){
+    var t = e.target.closest('button'); if (!t || t.disabled) return;
+    if (t.dataset.cat){ st.cat = t.dataset.cat; st.w = CFG.preset[st.cat].g.slice(); st.sel = null; st.page = 0; render(); return; }
+    if (t.dataset.key){ var hit = last.all.filter(function(r){ return r.x.key === t.dataset.key; })[0]; if (hit) select(hit.x.id); return; }
+    if (t.id === 'zoomIn'){ if (map) map.zoomIn(); return; }
+    if (t.id === 'zoomOut'){ if (map) map.zoomOut(); return; }
+    if (t.id === 'zoomFit'){ fitToFilter(); return; }
+    if (t.id === 'resetW'){ st.w = CFG.preset[st.cat].g.slice(); render(); return; }
+    if (t.id === 'pgPrev'){ st.page = Math.max(0, st.page - 1); renderResults(); return; }
+    if (t.id === 'pgNext'){ st.page++; renderResults(); return; }
+    if (t.id === 'viewTgl'){ st.view = st.view === 'low' ? 'ok' : 'low'; st.page = 0; renderResults(); return; }
+    if (t.id === 'footMore'){ openDlg('출처·검증 안내', FOOT_FULL); return; }
+    if (t.id === 'dlgClose'){ closeDlg(); return; }
+    if (t.dataset.id){ select(t.dataset.id); return; }
+    if (!st.sel) return;
+    var k = st.sel + '|' + st.cat, fb = st.fb[k] || (st.fb[k] = {});
+    if (t.dataset.fb){ fb.v = t.dataset.fb; fb.saved = false; if (fb.v === 'good') fb.reasons = []; if (dlgMode !== 'fb') openFb(fb); renderSide(); return; }
+    if (t.dataset.fbopen){ openFb(fb); return; }
+    if (t.dataset.reason){ fb.reasons = fb.reasons || []; var j = fb.reasons.indexOf(t.dataset.reason); j >= 0 ? fb.reasons.splice(j, 1) : fb.reasons.push(t.dataset.reason); fb.saved = false; renderSide(); return; }
+    if (t.dataset.inf){ fb.inf = t.dataset.inf; fb.saved = false; renderSide(); return; }
+    if (t.id === 'fbSave'){ var r = current(); if (r){ fb.saved = true; fb.snap = snapshot(r, fb); } closeDlg(); renderSide(); return; }
+    if (t.id === 'snapBtn' && fb.snap){ openDlg('저장한 평가 스냅샷 (이 화면에만 보관)', '<pre class="snap">' + esc(fb.snap) + '</pre>', 'snap'); return; }
+  });
+  $('dlg').addEventListener('click', function(e){ if (e.target === this) closeDlg(); });   // 창 바깥(배경)을 누르면 닫기
+  $('dlg').addEventListener('close', function(){ dlgMode = null; });                         // Esc로 닫아도 상태 정리
+  var timer;
+  function later(fn){ clearTimeout(timer); timer = setTimeout(fn, 120); }
+  document.addEventListener('input', function(e){
+    var t = e.target;
+    if (t.id === 'budget'){ st.budget = +t.value; $('budgetVal').textContent = '월 ' + st.budget.toLocaleString() + '만 이하'; st.page = 0; later(renderResults); }
+    else if (t.dataset && t.dataset.w != null){
+      st.w[+t.dataset.w] = +t.value;
+      var tw = sumW();
+      Array.prototype.forEach.call(document.querySelectorAll('.w .v'), function(el, i){ el.textContent = Math.round(st.w[i]/tw*100); });
+      drawWsum(); later(renderResults);
+    }
+    else if (t.id === 'aMin' || t.id === 'aMax'){ st[t.id] = t.value; st.page = 0; later(renderResults); }
+  });
+  document.addEventListener('change', function(e){
+    var t = e.target;
+    if (t.id === 'noBudget'){ st.noBudget = t.checked; st.page = 0; render(); }
+    else if (t.id === 'depCap'){ st.depCap = t.value; st.page = 0; renderResults(); }
+    else if (t.id === 'sort'){ st.sort = t.value; st.page = 0; renderResults(); }
+    else if (t.id === 'guSel'){ st.gu = t.value; st.dong = ''; st.page = 0; render(); fitToFilter(); }
+    else if (t.id === 'dongSel'){ st.dong = t.value; st.page = 0; render(); fitToFilter(); }
+  });
+
+  var C = D.check;
+  $('dataFlag').textContent = '실데이터 · 매물 ' + R.length.toLocaleString() + '건 (' + D.date + ' 기준)';
+  $('footShort').textContent = '점수는 추천 참고 지표이며 성과를 보장하지 않습니다 · 건물 용도 판정은 참고용(입점 가능 여부는 관할 구청 건축과 확인) · 좌표 불일치 ' +
+    C.mismatch + '건은 저장된 법정동으로 세고 !로 표시 · 좌표 없음 ' + C.nocoord + '건은 위치 미확인';
+  var FOOT_FULL =
+    '<p>점수는 추천 참고 지표이며 임대·창업 성과를 보장하지 않습니다. 건물 용도 판정은 참고용이고, 실제 입점 가능 여부는 관할 구청 건축과 확인이 필요합니다. 산정식과 기준값은 ' + esc(CFG.version) + ' 설명용입니다.</p>' +
+    '<p>지도: 배지는 법정동(구 + 법정동) 경계의 중심점에 놓이고, 숫자는 현재 조건에 맞는 매물 수입니다. 크게 확대하면(15레벨 이상) 배지 대신 매물마다 실제 좌표에 점을 찍습니다. 좌표 교차검증 결과 일치 ' + C.ok.toLocaleString() + '건 · 불일치 ' + C.mismatch + '건(좌표 있는 매물의 ' + C.mismatchRate + '%) · 좌표 없음 ' + C.nocoord + '건. ' +
+    '불일치 매물은 고치지 않고 저장된 법정동으로 세며 배지에 ! 표시를 합니다. 좌표 없는 매물은 지도에서 빼고 위치 미확인으로 따로 셉니다.</p>' +
+    '<p>출처: ' + esc(D.source) + ' · ' + esc(MAP.source) + ' · 배경지도 국토교통부 브이월드 · 소상공인시장진흥공단 상가(상권)정보 · 행정안전부 주민등록 인구 · 통계청 SGIS · 국토교통부 건축물대장 · 매물 원본 네이버부동산</p>';
+
+  render();
+})();
+</script>
