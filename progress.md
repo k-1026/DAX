@@ -155,3 +155,4 @@
 | 11:44 | cron_jobs.sql 실행 (시험 DB, ce1aaa4 고정 링크) | 결과 'schedule 3' = 마지막(세 번째) 알람 번호 → 성공. 다음: cron.job 목록 확인 | (이 커밋) |
 | 11:45 | 알람 목록 확인 (시험 DB) | 3개 모두 켜짐: mail-maintenance-hourly(0 * * * *), monitor-every-5-minutes(*/5 * * * *), weekly-monday-3am-kst(0 18 * * 0). 다음: 5분 뒤 실제 실행 결과 확인 | (이 커밋) |
 | 11:46 | 5분 알람 실제 실행 확인 (11:45) | 알람 succeeded + 시험 사이트 응답 200 {"status":"checked","failing":[]} → **시험 DB 예약 실행 등록 완료** ✅ | (이 커밋) |
+| 11:47 | 실서비스 Supabase(dax, 조직 dcmeoh-web's) 들어가 봄 | **프로젝트가 일시정지(paused)** 상태(무료 요금제는 오래 안 쓰면 멈춤). 데이터·백업은 안전, 2027-12-15까지 재개 가능. 다음: (선택) 백업 내려받기 → Resume project | (이 커밋) |
