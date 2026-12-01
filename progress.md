@@ -114,7 +114,7 @@
 |---|---|---|
 | 09:00~09:20 | 아침 점검 (PR #4·#6·#8, D 답장, jay 비밀 값 교체) | ✅ (D 답장 대기) |
 | 09:20~09:40 | 적용확인.sql에 27(결제)·28(알림) 추가 → 시험 DB 28개 ✅ | ✅ |
-| 09:40~10:40 | 예약 실행 자동 등록 (Vault에 site_url·cron_secret → cron_jobs.sql 실행) | ☐ |
+| 09:40~10:40 | 예약 실행 자동 등록 (Vault에 site_url·cron_secret → cron_jobs.sql 실행) | ✅ 시험 DB |
 | 10:40~11:00 | 안내서에 매물 수동 갱신 순서 추가 | ☐ |
 | 11:00~12:00 | PR #8 머지 확인, PR #6·#4 승인 요청 | ☐ |
 | 12:00 | 스코어링 결정 (답 없으면 건너뛰기 유지) | ↪ 새 세션에서 따로 진행 (이 세션은 안 함) |
@@ -154,3 +154,4 @@
 | 11:35 | 금고(Vault)에 site_url·cron_secret 넣음 (시험 DB) | vault.secrets에 이름 2개 확인(값은 안 봄). 다음: cron_jobs.sql 실행 | (이 커밋) |
 | 11:44 | cron_jobs.sql 실행 (시험 DB, ce1aaa4 고정 링크) | 결과 'schedule 3' = 마지막(세 번째) 알람 번호 → 성공. 다음: cron.job 목록 확인 | (이 커밋) |
 | 11:45 | 알람 목록 확인 (시험 DB) | 3개 모두 켜짐: mail-maintenance-hourly(0 * * * *), monitor-every-5-minutes(*/5 * * * *), weekly-monday-3am-kst(0 18 * * 0). 다음: 5분 뒤 실제 실행 결과 확인 | (이 커밋) |
+| 11:46 | 5분 알람 실제 실행 확인 (11:45) | 알람 succeeded + 시험 사이트 응답 200 {"status":"checked","failing":[]} → **시험 DB 예약 실행 등록 완료** ✅ | (이 커밋) |
