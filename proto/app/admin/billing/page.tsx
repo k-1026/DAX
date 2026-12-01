@@ -9,7 +9,7 @@ import {
   RECORDS_PER_PAGE,
   fetchBillingInputs,
   fetchRecords,
-  maskName,
+  payerLabel,
   monthlyParts,
   monthsParts,
   orderTail,
@@ -203,8 +203,8 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
           <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2.5">
             <Tile label="구독 중" value={`${n(s.subscribers)}명`} hint={s.members > 0 ? `회원의 ${pct(s.subscribers, s.members)}%` : ""} />
             <Tile label="장기 고객 (3개월 이상)" value={`${n(s.longTerm)}명`} hint={s.subscribers > 0 ? `구독자의 ${pct(s.longTerm, s.subscribers)}%` : ""} tone="ok" />
-            <Tile label="7일 안 만료" value={`${n(s.endingSoon)}명`} hint="재결제 안내 대상" dot={ORANGE} />
-            <Tile label="해지 예약" value={`${n(s.cancelReserved)}명`} hint="해지 의사" dot={PURPLE} />
+            <Tile label="재결제 안내 대상" value={`${n(s.endingSoon)}명`} hint="7일 안 만료" dot={ORANGE} />
+            <Tile label="해지 의사" value={`${n(s.cancelReserved)}명`} dot={PURPLE} />
           </div>
           {s.subscribers === 0 ? (
             <p className="mt-3 text-sm text-muted">아직 구독 중인 사람이 없어요.</p>
@@ -227,14 +227,14 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
             </>
           )}
           <p className="mt-2.5 text-xs text-faint">
-            한 사람은 한 색에만 세요(해지 버튼을 누른 사람은 해지 의사). 세 색 합계 = 구독 중, 회원은 관리자 제외 {n(s.members)}명 기준이에요.
+            해지 버튼을 누른 사람은 해지 의사로만 세요. 회원은 관리자 제외 기준이에요.
           </p>
         </>
       )}
     </section>
 
     <section className="card p-4">
-      <Heading title="구독 유지 기간" know="장기 고객(3개월 이상 이어서 구독)이 몇 명인지, 구독자가 몇 개월째 이어서 구독 중인지 (사람 수 기준, 한 사람은 한 번만 셈)" />
+      <Heading title="구독 유지 기간" know="장기 고객(3개월 이상 이어서 구독)이 몇 명인지, 구독자가 몇 개월째 이어서 구독 중인지" />
       <Divider />
       {inputs.failed ? (
         <p className="text-sm text-bad">구독 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
@@ -252,7 +252,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
     </section>
 
     <section className="card p-4">
-      <Heading title="월별 결제·수익" know="달마다 새로 온 사람(신규), 돌아온 사람(복귀), 이어서 결제한 사람(연장)이 몇 명인지, 지난달 구독자 중 몇 %가 이어서 결제했는지, 환불을 뺀 실제 수익이 얼마인지" />
+      <Heading title="월별 결제·수익" know="달마다 몇 명이 새로 오고, 이어서 결제하고, 떠났는지와 실제 수익" />
       <Divider />
       <nav className="mb-2.5 flex w-fit gap-0.5 rounded-[10px] bg-soft p-0.5" aria-label="월별 표 기간">
           {MONTH_RANGES.map((value) => (
@@ -379,7 +379,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
                     <tr key={row.order_id}>
                       <td className={td}>{shortTime(row.created_at)}</td>
                       <td className={`${td} text-muted`}>{orderTail(row.order_id)}</td>
-                      <td className={td}>{maskName(row.profiles?.display_name)}</td>
+                      <td className={td}>{payerLabel(row)}</td>
                       <td className={`${td} ${r} ${amountClass}`}>{view.amountStyle === "negative" ? `−${won(row.amount)}` : won(row.amount)}</td>
                       <td className={td}>
                         <span className={`rounded-full px-2 py-px text-xs ${badgeTone[view.tone]}`}>{view.label}</span>
@@ -410,7 +410,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
           </div>
         </>
       )}
-      <p className="mt-2.5 text-xs text-faint">실패 = 카드사 거절·결제 설정 오류 등으로 결제가 안 됨, 미완료 = 사용자가 취소했거나 결제창을 떠남(돈이 오가지 않음). 결제자 이름은 가려서 보여 주고, 이름이 없으면 &quot;이름 미등록&quot;이에요.</p>
+      <p className="mt-2.5 text-xs text-faint">실패 = 카드사 거절·결제 설정 오류 등으로 결제가 안 됨, 미완료 = 사용자가 취소했거나 결제창을 떠남(돈이 오가지 않음).</p>
     </section>
     </>
   );

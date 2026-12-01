@@ -314,16 +314,29 @@ export type RecordRow = {
   fail_message: string | null;
   method: string | null;
   created_at: string;
-  profiles: { display_name: string | null } | null;
+  user_id: string;
+  profiles: { display_name: string | null; contact_email: string | null } | null;
 };
 
-/** 이름을 가린다: 김서연 → 김*연, 홍길 → 홍*, 없으면 "이름 미등록". */
+/** 이름을 가린다: 김서연 → 김*연, 홍길 → 홍*, 없으면 빈 문자열. */
 export function maskName(name: string | null | undefined) {
   const chars = [...(name ?? "").trim()];
-  if (chars.length === 0) return "이름 미등록";
+  if (chars.length === 0) return "";
   if (chars.length === 1) return "*";
   if (chars.length === 2) return `${chars[0]}*`;
   return `${chars[0]}${"*".repeat(chars.length - 2)}${chars[chars.length - 1]}`;
+}
+
+/** 이메일은 앞 2자리만: jce0305@… → jc***@. 앞자리가 1~2자면 첫 글자만. 없으면 빈 문자열. */
+export function maskEmail(email: string | null | undefined) {
+  const local = (email ?? "").trim().split("@")[0] ?? "";
+  if (!local) return "";
+  return `${local.slice(0, local.length > 2 ? 2 : 1)}***@`;
+}
+
+/** 결제자 표시: 가린 이름 → 없으면 가린 이메일 앞자리 → 없으면 회원 ID 끝 4자리. */
+export function payerLabel(row: Pick<RecordRow, "user_id" | "profiles">) {
+  return maskName(row.profiles?.display_name) || maskEmail(row.profiles?.contact_email) || `회원 ···${row.user_id.slice(-4)}`;
 }
 
 /** 주문 번호는 끝 4자리만 보여 준다. */
@@ -384,12 +397,12 @@ export function recordRange(fromRaw: string | undefined, toRaw: string | undefin
   return { from, to, fromMs: kstDayStart(from)!, toMsExclusive: kstDayStart(to)! + DAY };
 }
 
-/** ④ 결제 기록 한 페이지를 읽는다(서버 전용). 주문 번호는 끝 4자리 표시용, 이름은 가려서 표시용으로만 쓴다. 결제 키는 읽지 않는다. */
+/** ④ 결제 기록 한 페이지를 읽는다(서버 전용). 주문 번호는 끝 4자리 표시용, 이름·이메일·회원 ID는 가려서 표시용으로만 쓴다. 결제 키는 읽지 않는다. */
 export async function fetchRecords(supabase: Supabase, range: { fromMs: number; toMsExclusive: number }, page: number) {
   const start = (page - 1) * RECORDS_PER_PAGE;
   const { data, count, error } = await supabase
     .from("payment_orders")
-    .select("order_id, amount, status, fail_code, fail_message, method, created_at, profiles(display_name)", { count: "exact" })
+    .select("order_id, amount, status, fail_code, fail_message, method, created_at, user_id, profiles(display_name, contact_email)", { count: "exact" })
     .gte("created_at", new Date(range.fromMs).toISOString())
     .lt("created_at", new Date(range.toMsExclusive).toISOString())
     .order("created_at", { ascending: false })

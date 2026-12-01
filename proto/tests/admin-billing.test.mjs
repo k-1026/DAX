@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isLive, kstToday, maskName, monthKey, monthlyParts, monthsBetween, monthsParts, orderTail, recordRange, recordView, shiftMonth, statusParts } from '../lib/admin/billing.ts';
+import { isLive, kstToday, maskEmail, maskName, payerLabel, monthKey, monthlyParts, monthsBetween, monthsParts, orderTail, recordRange, recordView, shiftMonth, statusParts } from '../lib/admin/billing.ts';
 
 const NOW = Date.parse('2026-12-01T02:00:00Z'); // 한국 시간 12/1 11:00
 const DAY = 86_400_000;
@@ -136,8 +136,16 @@ test('이름 가리기: 가운데를 가리고, 없으면 이름 미등록', () 
   assert.equal(maskName('남궁민수'), '남**수');
   assert.equal(maskName('홍길'), '홍*');
   assert.equal(maskName('A'), '*');
-  assert.equal(maskName('  '), '이름 미등록');
-  assert.equal(maskName(null), '이름 미등록');
+  assert.equal(maskName('  '), '');
+  assert.equal(maskName(null), '');
+  assert.equal(maskEmail('abcdef@example.com'), 'ab***@');
+  assert.equal(maskEmail('ab@example.com'), 'a***@');
+  assert.equal(maskEmail(null), '');
+  const uid = '11111111-2222-3333-4444-55555555a1b2';
+  assert.equal(payerLabel({ user_id: uid, profiles: { display_name: '김서연', contact_email: 'abcdef@example.com' } }), '김*연');
+  assert.equal(payerLabel({ user_id: uid, profiles: { display_name: null, contact_email: 'abcdef@example.com' } }), 'ab***@');
+  assert.equal(payerLabel({ user_id: uid, profiles: { display_name: ' ', contact_email: null } }), '회원 ···a1b2');
+  assert.equal(payerLabel({ user_id: uid, profiles: null }), '회원 ···a1b2');
 });
 
 test('주문 번호는 끝 4자리만', () => {
