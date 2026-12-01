@@ -1,6 +1,6 @@
--- DB 변경 파일 28개가 이 DB에 들어가 있는지 한 번에 확인하는 SQL (읽기 전용)
+-- DB 변경 파일 29개가 이 DB에 들어가 있는지 한 번에 확인하는 SQL (읽기 전용)
 -- 사용법: Supabase 대시보드 → SQL Editor → 이 파일 내용을 전부 붙여 넣고 Run
--- 결과: 28줄. "적용됨" 칸이 ✅면 들어가 있음, ☐면 아직 없음.
+-- 결과: 29줄. "적용됨" 칸이 ✅면 들어가 있음, ☐면 아직 없음.
 -- 이 SQL은 아무것도 만들거나 바꾸지 않아요(조회만 해요). 적용기록.md 2절 "테스트 DB"·"실서비스" 칸을 채울 때 써요.
 -- 새 변경 파일이 머지되면 아래 목록 끝에 한 줄 추가해요.
 
@@ -33,7 +33,8 @@ with targets (no, file, kind, obj, extra, note) as (
   (25, '20261126000100_ai_limits_update',      'setting',  'member.ai_daily_limit',  '5',                  '설정값 member.ai_daily_limit = 5'),
   (26, '20261126000200_saved_memo',            'function', 'saved_memo_set',         null,                 '함수 saved_memo_set'),
   (27, '20261130031109_payment_orders',      'table',    'payment_orders',         null,                 '표 payment_orders'),
-  (28, '20261130160000_alerts',              'table',    'notifications',          null,                 '표 notifications')
+  (28, '20261130160000_alerts',              'table',    'notifications',          null,                 '표 notifications'),
+  (29, '20261130071744_admin_review_actions', 'function', 'weight_proposal_review', null,                 '함수 weight_proposal_review (improvement_review와 같은 파일)')
 )
 select
   t.no   as "#",
