@@ -9,6 +9,7 @@ const dir = new URL('../supabase/migrations/', import.meta.url);
 const sql = (name) => readFile(new URL(name, dir), 'utf8');
 const rollback = (name) => readFile(new URL(`../supabase/rollback/${name}`, import.meta.url), 'utf8');
 const SCORING = '20261201040000_scoring_v1.sql';
+const SPEED = '20261201050000_scoring_v1_speed.sql';
 
 async function setup(db) {
   await db.exec(`
@@ -105,6 +106,23 @@ test('스코어링 v1: 업종·규칙·점수 계산·검색 정렬·되돌리�
     assert.equal(result.categories['식음료'].scored + result.categories['식음료'].excluded, 5);
   });
 
+  await t.test('한꺼번에 계산(속도 개선)과 매물 1건씩 계산의 결과가 같다', async () => {
+    const diff = (await db.query(`
+      select s.listing_id, c.name
+      from public.listing_scores s
+      join public.business_categories c on c.id = s.category_id
+      join public.listings l on l.id = s.listing_id
+      cross join (select config from public.scoring_versions where status = 'active') v
+      where s.score_detail is distinct from (public.scoring_score(l.listing_data, c.name, v.config, public.scoring_use_signal(l.listing_data, v.config)) -> 'detail')
+         or s.total_score is distinct from (public.scoring_score(l.listing_data, c.name, v.config, public.scoring_use_signal(l.listing_data, v.config)) ->> 'total')::numeric`)).rows;
+    assert.deepEqual(diff, []);
+  });
+
+  await t.test('업종 말 찾는 순서는 classify_use.py와 같다', async () => {
+    const order = (await db.query(`select public.scoring_keyword_order(config) as c from public.scoring_versions where status = 'active'`)).rows.map((r) => r.c);
+    assert.deepEqual(order, ['식음료', '소매', '뷰티', '의료', '운동시설', '교육', '사무업무', '공연문화']);
+  });
+
   await t.test('손으로 계산한 값과 같음: 1층 50㎡ 카페 매물의 식음료 점수', async () => {
     // 층 100(13) · 면적 43.3~56.1㎡ 100(3) · 역 163m 100(35) · 환산 110만 → 72(12.2)
     // 가성비 110/50/1.93 = 1.14배 → 43.0(12.8) · 연식 2년 100(4) · 용도 '카페' 100(11.6) · 건물 용도 없음 → 뺌(8.4)
@@ -184,7 +202,11 @@ test('스코어링 v1: 업종·규칙·점수 계산·검색 정렬·되돌리�
   });
 
   await t.test('되돌리기: 점수·규칙 내림, 업종 숨김, 점수 단계는 다시 건너뜀', async () => {
+    // 나중에 넣은 파일부터 되돌린다: 속도 개선 → v1
+    await db.exec(await rollback('20261201050000_scoring_v1_speed_rollback.sql'));
+    assert.equal((await one('select public.scoring_recompute() as r')).r.rows, 40);   // 이전 방식으로도 계산됨
     await db.exec(await rollback('20261201040000_scoring_v1_rollback.sql'));
+    assert.equal(Number((await one("select count(*) from pg_proc where proname like 'scoring\\_%'")).count), 0);
     assert.equal(Number((await one('select count(*) from public.listing_scores')).count), 0);
     assert.equal(Number((await one("select count(*) from public.scoring_versions where status = 'active'")).count), 0);
     assert.equal(Number((await one('select count(*) from public.business_categories where is_active')).count), 0);
@@ -193,6 +215,7 @@ test('스코어링 v1: 업종·규칙·점수 계산·검색 정렬·되돌리�
 
   await t.test('되돌린 뒤 다시 적용해도 된다', async () => {
     await db.exec(await sql(SCORING));
+    await db.exec(await sql(SPEED));
     assert.equal(Number((await one('select count(*) from public.business_categories where is_active')).count), 8);
     assert.equal((await one('select public.scoring_recompute() as r')).r.rows, 40);
   });
