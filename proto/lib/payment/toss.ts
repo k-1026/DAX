@@ -31,7 +31,15 @@ export async function monthlyPrice() {
 }
 
 export type ConfirmResult =
-  | { ok: true; method: string | null; approvedAt: string | null }
+  | {
+      ok: true;
+      method: string | null;
+      approvedAt: string | null;
+      /** 카드사 코드(예: "41"), 결제대행사가 가린 카드번호, 간편결제 이름. 없으면 null */
+      cardIssuerCode: string | null;
+      cardNumberMasked: string | null;
+      easyPayProvider: string | null;
+    }
   | { ok: false; code: string; message: string };
 
 /** 결제 승인 요청. 승인해야 실제로 돈이 빠져나간다(시험 모드는 가짜). */
@@ -54,7 +62,14 @@ export async function confirmPayment(paymentKey: string, orderId: string, amount
     if (!res.ok || body.status !== "DONE") {
       return { ok: false, code: String(body.code ?? res.status), message: String(body.message ?? "결제 승인에 실패했어요.") };
     }
-    return { ok: true, method: body.method ?? null, approvedAt: body.approvedAt ?? null };
+    return {
+      ok: true,
+      method: body.method ?? null,
+      approvedAt: body.approvedAt ?? null,
+      cardIssuerCode: body.card?.issuerCode ?? null,
+      cardNumberMasked: body.card?.number ?? null,
+      easyPayProvider: body.easyPay?.provider ?? null,
+    };
   } catch {
     return { ok: false, code: "NETWORK", message: "결제사와 연결하지 못했어요. 잠시 후 다시 시도해 주세요." };
   }
