@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isLive, monthsBetween, monthsParts, statusParts } from '../lib/admin/billing.ts';
+import { isLive, monthKey, monthlyParts, monthsBetween, monthsParts, shiftMonth, statusParts } from '../lib/admin/billing.ts';
 
 const NOW = Date.parse('2026-12-01T02:00:00Z'); // 한국 시간 12/1 11:00
 const DAY = 86_400_000;
@@ -60,4 +60,57 @@ test('몇 개월째: 네 구간을 더하면 ① 구독 중과 같다', () => {
   ];
   const m = monthsParts(rows, NOW);
   assert.equal(m.first + m.second + m.threeToFive + m.sixPlus, statusParts(rows, 3, NOW).subscribers);
+});
+
+// ③ 월별 결제·수익 -------------------------------------------------------
+const order = (user_id, status, at, extra = {}) => ({
+  user_id, amount: 9900, status, fail_code: null,
+  approved_at: status === 'paid' || status === 'canceled' ? at : null, created_at: at, updated_at: at, ...extra,
+});
+
+test('달 이름은 한국 시간 기준이고, 앞뒤 달로 옮길 수 있다', () => {
+  assert.equal(monthKey('2026-11-30T16:00:00Z'), '2026-12'); // 한국 12/1 01:00
+  assert.equal(shiftMonth('2026-01', -1), '2025-12');
+  assert.equal(shiftMonth('2026-11', 2), '2027-01');
+});
+
+test('월별: 신규·복귀·연장, 연장률 분모, 실패·미완료 구분, 환불·순수익', () => {
+  const orders = [
+    // 10월: a, b 처음 결제(신규) / c 실패(카드 거절) / d 결제창에서 직접 취소(미완료: 세지 않음)
+    order('a', 'paid', '2026-10-05T03:00:00Z'),
+    order('b', 'paid', '2026-10-10T03:00:00Z'),
+    order('c', 'failed', '2026-10-11T03:00:00Z', { fail_code: 'REJECT_CARD_COMPANY' }),
+    order('d', 'failed', '2026-10-12T03:00:00Z', { fail_code: 'PAY_PROCESS_CANCELED' }),
+    order('e', 'ready', '2026-10-13T03:00:00Z'),
+    // 11월: a 연장(2번 결제해도 1명) / e 신규 / b는 안 함
+    order('a', 'paid', '2026-11-04T03:00:00Z'),
+    order('a', 'paid', '2026-11-20T03:00:00Z'),
+    order('e', 'paid', '2026-11-21T03:00:00Z'),
+    // 12월: b 복귀(10월엔 했지만 11월엔 안 함) / e 결제 후 환불
+    order('b', 'paid', '2026-12-01T00:30:00Z'),
+    order('e', 'canceled', '2026-12-01T00:40:00Z', { approved_at: '2026-12-01T00:40:00Z', updated_at: '2026-12-01T01:00:00Z' }),
+  ];
+  const p = monthlyParts(orders, NOW, 3);
+  assert.equal(p.firstKey, '2026-10');
+  assert.deepEqual(p.rows.map((row) => row.key), ['2026-12', '2026-11', '2026-10']);
+  const [dec, nov, oct] = p.rows;
+  assert.deepEqual(
+    { ...oct },
+    { key: '2026-10', current: false, payments: 2, payers: 2, newcomers: 2, returners: 0, renewals: 0, prevPayers: null, failures: 1, amount: 19800, refund: 0, net: 19800 },
+  );
+  assert.deepEqual(
+    { payments: nov.payments, payers: nov.payers, newcomers: nov.newcomers, returners: nov.returners, renewals: nov.renewals, prevPayers: nov.prevPayers },
+    { payments: 3, payers: 2, newcomers: 1, returners: 0, renewals: 1, prevPayers: 2 },
+  );
+  assert.deepEqual(
+    { current: dec.current, payers: dec.payers, newcomers: dec.newcomers, returners: dec.returners, renewals: dec.renewals, amount: dec.amount, refund: dec.refund, net: dec.net },
+    { current: true, payers: 2, newcomers: 0, returners: 1, renewals: 1, amount: 19800, refund: 9900, net: 9900 },
+  );
+  assert.deepEqual(p.total, { payments: 7, newcomers: 3, returners: 1, renewals: 2, failures: 1, amount: 69300, refund: 9900, net: 59400 });
+});
+
+test('월별: 결제 기록이 시작된 달보다 앞은 표에 넣지 않고, 기록이 없으면 빈 표', () => {
+  const orders = [order('a', 'paid', '2026-11-04T03:00:00Z')];
+  assert.deepEqual(monthlyParts(orders, NOW, 12).rows.map((row) => row.key), ['2026-12', '2026-11']);
+  assert.deepEqual(monthlyParts([], NOW, 3), { rows: [], firstKey: null, total: { payments: 0, newcomers: 0, returners: 0, renewals: 0, failures: 0, amount: 0, refund: 0, net: 0 } });
 });

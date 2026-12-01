@@ -102,10 +102,149 @@ export function monthsParts(rows: SubscriptionRow[], now: number): MonthsParts {
   return parts;
 }
 
+// ======================= ③ 월별 결제·수익 =======================
+
+export type OrderRow = {
+  user_id: string;
+  amount: number;
+  status: string; // ready | paid | failed | canceled
+  fail_code: string | null;
+  approved_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** 결제창에서 사용자가 직접 취소한 경우의 토스 코드. 카드사 거절이 아니라 "미완료"로 본다. */
+export const USER_CANCEL_CODES = new Set(["PAY_PROCESS_CANCELED", "USER_CANCEL"]);
+
+/** 한국 시간 기준 "2026-11" 같은 달 이름 */
+export function monthKey(iso: string) {
+  return new Date(new Date(iso).getTime() + 9 * HOUR).toISOString().slice(0, 7);
+}
+
+/** "2026-11" 기준으로 offset달 앞/뒤 달 이름 */
+export function shiftMonth(key: string, offset: number) {
+  const [year, month] = key.split("-").map(Number);
+  const total = year * 12 + (month - 1) + offset;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
+}
+
+export type MonthRow = {
+  key: string;
+  current: boolean;
+  payments: number;
+  payers: number;
+  newcomers: number;
+  returners: number;
+  renewals: number;
+  /** 지난달 결제한 사람 수(연장률의 분모). 첫 달이면 null */
+  prevPayers: number | null;
+  failures: number;
+  amount: number;
+  refund: number;
+  net: number;
+};
+
+export type MonthlyParts = {
+  rows: MonthRow[]; // 최신 달이 위
+  firstKey: string | null; // 결제 기록이 처음 있는 달
+  total: { payments: number; newcomers: number; returners: number; renewals: number; failures: number; amount: number; refund: number; net: number };
+};
+
+/** 결제가 성공(승인)한 적이 있는 주문인지. 환불(canceled)된 주문도 처음엔 결제된 것이다. */
+const wasPaid = (order: OrderRow) => order.status === "paid" || (order.status === "canceled" && order.approved_at !== null);
+
+/**
+ * ③ 월별 결제·수익. 한 달 안에서 한 사람은 한 번만 신규·복귀·연장 중 하나로 센다.
+ * 신규 = 그 전에 결제한 적 없음, 연장 = 지난달에도 결제함, 복귀 = 예전엔 결제했지만 지난달엔 안 함.
+ */
+export function monthlyParts(orders: OrderRow[], now: number, months: number): MonthlyParts {
+  const nowKey = monthKey(new Date(now).toISOString());
+  type Bucket = { payments: number; payers: Set<string>; failures: number; amount: number; refund: number };
+  const buckets = new Map<string, Bucket>();
+  const bucket = (key: string) => {
+    let found = buckets.get(key);
+    if (!found) {
+      found = { payments: 0, payers: new Set(), failures: 0, amount: 0, refund: 0 };
+      buckets.set(key, found);
+    }
+    return found;
+  };
+  const paidMonthsByUser = new Map<string, Set<string>>();
+
+  for (const order of orders) {
+    if (wasPaid(order)) {
+      const key = monthKey(order.approved_at ?? order.created_at);
+      const b = bucket(key);
+      b.payments += 1;
+      b.payers.add(order.user_id);
+      b.amount += order.amount;
+      if (!paidMonthsByUser.has(order.user_id)) paidMonthsByUser.set(order.user_id, new Set());
+      paidMonthsByUser.get(order.user_id)!.add(key);
+      if (order.status === "canceled") bucket(monthKey(order.updated_at)).refund += order.amount;
+    } else if (order.status === "failed" && !USER_CANCEL_CODES.has(order.fail_code ?? "")) {
+      bucket(monthKey(order.created_at)).failures += 1;
+    }
+  }
+
+  const keys = [...buckets.keys()].sort();
+  const firstKey = keys[0] ?? null;
+  const classify = (key: string) => {
+    const b = buckets.get(key);
+    let newcomers = 0;
+    let returners = 0;
+    let renewals = 0;
+    for (const user of b?.payers ?? []) {
+      const paid = paidMonthsByUser.get(user) ?? new Set<string>();
+      if (paid.has(shiftMonth(key, -1))) renewals += 1;
+      else if ([...paid].some((other) => other < key)) returners += 1;
+      else newcomers += 1;
+    }
+    return { newcomers, returners, renewals };
+  };
+
+  const rows: MonthRow[] = [];
+  if (firstKey) {
+    for (let i = 0; i < months; i += 1) {
+      const key = shiftMonth(nowKey, -i);
+      if (key < firstKey) break;
+      const b = buckets.get(key);
+      const prevKey = shiftMonth(key, -1);
+      rows.push({
+        key,
+        current: key === nowKey,
+        payments: b?.payments ?? 0,
+        payers: b?.payers.size ?? 0,
+        ...classify(key),
+        prevPayers: prevKey < firstKey ? null : (buckets.get(prevKey)?.payers.size ?? 0),
+        failures: b?.failures ?? 0,
+        amount: b?.amount ?? 0,
+        refund: b?.refund ?? 0,
+        net: (b?.amount ?? 0) - (b?.refund ?? 0),
+      });
+    }
+  }
+
+  const total = { payments: 0, newcomers: 0, returners: 0, renewals: 0, failures: 0, amount: 0, refund: 0, net: 0 };
+  for (const key of keys) {
+    const b = buckets.get(key)!;
+    const c = classify(key);
+    total.payments += b.payments;
+    total.newcomers += c.newcomers;
+    total.returners += c.returners;
+    total.renewals += c.renewals;
+    total.failures += b.failures;
+    total.amount += b.amount;
+    total.refund += b.refund;
+  }
+  total.net = total.amount - total.refund;
+  return { rows, firstKey, total };
+}
+
 /** 화면에 필요한 구독 기록과 회원 수를 읽는다(서버 전용). */
 export async function fetchBillingInputs(supabase: Supabase) {
   const now = Date.now();
-  const [subs, members] = await Promise.all([
+  const [subs, members, orders] = await Promise.all([
     // 끝난 구독도 읽는다: 1개월째인 사람이 처음 구독인지(신규), 끊겼다가 돌아온 것인지(복귀) 가르는 데 쓴다.
     supabase
       .from("subscriptions")
@@ -114,7 +253,20 @@ export async function fetchBillingInputs(supabase: Supabase) {
       .limit(5000),
     // 관리자 계정을 뺀 회원 수(사용자 현황 화면의 "전체 회원"과 같은 기준)
     supabase.from("profiles").select("id", { count: "exact", head: true }).is("deleted_at", null).neq("role", "admin"),
+    // ③ 월별 결제: 금액·상태·시각만 읽는다(주문 번호·결제 키는 읽지 않는다).
+    supabase
+      .from("payment_orders")
+      .select("user_id, amount, status, fail_code, approved_at, created_at, updated_at")
+      .order("created_at", { ascending: false })
+      .limit(20000),
   ]);
   const failed = Boolean(subs.error || members.error);
-  return { now, subs: (subs.data ?? []) as SubscriptionRow[], members: members.count ?? 0, failed };
+  return {
+    now,
+    subs: (subs.data ?? []) as SubscriptionRow[],
+    members: members.count ?? 0,
+    failed,
+    orders: (orders.data ?? []) as OrderRow[],
+    ordersFailed: Boolean(orders.error),
+  };
 }

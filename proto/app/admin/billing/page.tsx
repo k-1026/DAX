@@ -1,10 +1,11 @@
 // 관리자 "구독·결제 현황": 구독 상태와 결제 기록을 보여 준다(읽기만, 결제·환불 버튼 없음).
 // 결제 기록에는 가린 이름과 주문 번호 끝 4자리만 보여 주고, 이메일은 보여 주지 않는다.
-// 지금 있는 영역: 상단 안내, ① 지금 상태, ② 몇 개월째. ③~④는 다음 조각에서 채운다.
+// 지금 있는 영역: 상단 안내, ① 지금 상태, ② 몇 개월째, ③ 월별 결제·수익. ④는 다음 조각에서 채운다.
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { fetchBillingInputs, monthsParts, statusParts } from "@/lib/admin/billing";
+import { fetchBillingInputs, monthlyParts, monthsParts, statusParts, type MonthRow } from "@/lib/admin/billing";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "구독·결제 현황 | DːON 관리자", robots: { index: false, follow: false } };
@@ -41,6 +42,26 @@ function Heading({ tag, title, know }: { tag: string; title: string; know: strin
 const GREEN = "#2e9e5b";
 const PURPLE = "#7F77DD";
 
+const MONTH_RANGES = [3, 6, 12] as const;
+const won = (value: number) => `${n(value)}원`;
+const monthLabel = (key: string) => `${Number(key.slice(5, 7))}월`;
+const monthYearLabel = (key: string, nowKey: string) => (key.slice(0, 4) === nowKey.slice(0, 4) ? monthLabel(key) : `${key.slice(2, 4)}년 ${monthLabel(key)}`);
+
+/** 연장률 칸: 진행 중인 달은 "집계 중", 첫 달은 "- (첫 달)", 그 외에는 "67% (9명 중 6명)" */
+function RenewalCell({ row }: { row: MonthRow }) {
+  if (row.current) return <span className="text-faint">집계 중</span>;
+  if (row.prevPayers === null) return <span className="text-faint">- (첫 달)</span>;
+  if (row.prevPayers === 0) return <span className="text-faint">-</span>;
+  return (
+    <>
+      {pct(row.renewals, row.prevPayers)}% <span className="text-xs text-faint">({n(row.prevPayers)}명 중 {n(row.renewals)}명)</span>
+    </>
+  );
+}
+
+const th = "whitespace-nowrap border-b border-line px-2.5 py-2 text-left text-xs font-normal text-muted";
+const td = "whitespace-nowrap border-b border-line px-2.5 py-2 tabular-nums";
+
 /** ② 막대 한 줄. muted이면 회색(1개월째: ③ 표와 겹치는 정보라 맥락용). */
 function MonthBar({ label, sub, value, whole, muted = false }: { label: string; sub?: string; value: number; whole: number; muted?: boolean }) {
   return (
@@ -73,13 +94,22 @@ function asOfLabel(date: Date) {
   return `${get("month")}월 ${get("day")}일 ${get("hour")}:${get("minute")}`;
 }
 
-async function AdminBillingContent() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+async function AdminBillingContent({ searchParams }: { searchParams: SearchParams }) {
   await connection();
+  const params = await searchParams;
+  const rawMonths = Number(Array.isArray(params.months) ? params.months[0] : params.months);
+  const range = (MONTH_RANGES as readonly number[]).includes(rawMonths) ? rawMonths : 3;
+
   const asOf = asOfLabel(new Date());
   const supabase = await createClient();
   const inputs = await fetchBillingInputs(supabase);
   const s = statusParts(inputs.subs, inputs.members, inputs.now);
   const m = monthsParts(inputs.subs, inputs.now);
+  const monthly = monthlyParts(inputs.orders, inputs.now, range);
+  const nowKey = monthly.rows[0]?.key ?? "";
+  const r = "text-right";
 
   return (
     <>
@@ -144,14 +174,101 @@ async function AdminBillingContent() {
       )}
       <p className="mt-2.5 text-xs text-faint">끊기지 않고 이어서 구독한 기간이에요. 중간에 끊겼다가 다시 구독하면 1개월째부터 다시 세요.</p>
     </section>
+
+    <section className="card p-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <Heading tag="③" title="월별 결제·수익" know="달마다 새로 온 사람(신규), 돌아온 사람(복귀), 이어서 결제한 사람(연장)이 몇 명인지, 지난달 구독자 중 몇 %가 이어서 결제했는지, 환불을 뺀 실제 수익이 얼마인지" />
+        <nav className="flex gap-0.5 rounded-[10px] bg-soft p-0.5" aria-label="월별 표 기간">
+          {MONTH_RANGES.map((value) => (
+            <Link
+              key={value}
+              href={`/admin/billing?months=${value}`}
+              scroll={false}
+              aria-current={range === value ? "true" : undefined}
+              className={`rounded-lg px-2.5 py-1 text-xs ${range === value ? "bg-panel font-medium text-ink shadow-[0_0_0_1px_var(--line)]" : "text-muted hover:text-ink"}`}
+            >
+              {value === 3 ? "최근 3개월" : `${value}개월`}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      {inputs.ordersFailed ? (
+        <p className="text-sm text-bad">결제 기록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
+      ) : monthly.rows.length === 0 ? (
+        <p className="text-sm text-muted">아직 결제 기록이 없어요.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-[0.8125rem]">
+            <thead>
+              <tr>
+                <th className={th}>달</th>
+                <th className={`${th} ${r}`}>결제 건수</th>
+                <th className={`${th} ${r}`}>결제한 사람</th>
+                <th className={`${th} ${r}`}>신규</th>
+                <th className={`${th} ${r}`}>복귀</th>
+                <th className={`${th} ${r}`}>연장</th>
+                <th className={`${th} ${r}`}>연장률</th>
+                <th className={`${th} ${r}`}>결제 실패</th>
+                <th className={`${th} ${r}`}>결제 금액</th>
+                <th className={`${th} ${r}`}>환불</th>
+                <th className={`${th} ${r}`}>순수익</th>
+              </tr>
+            </thead>
+            <tbody>
+              {monthly.rows.map((row) => (
+                <tr key={row.key} className={row.current ? "bg-soft/50" : ""}>
+                  <td className={td}>
+                    {monthYearLabel(row.key, nowKey)}
+                    {row.current && <span className="ml-1 text-xs text-faint">(진행 중)</span>}
+                  </td>
+                  <td className={`${td} ${r}`}>{n(row.payments)}건</td>
+                  <td className={`${td} ${r}`}>{n(row.payers)}명</td>
+                  <td className={`${td} ${r}`}>{n(row.newcomers)}명</td>
+                  <td className={`${td} ${r}`}>{n(row.returners)}명</td>
+                  <td className={`${td} ${r}`}>{n(row.renewals)}명</td>
+                  <td className={`${td} ${r}`}><RenewalCell row={row} /></td>
+                  <td className={`${td} ${r}`}>{n(row.failures)}건</td>
+                  <td className={`${td} ${r}`}>{won(row.amount)}</td>
+                  <td className={`${td} ${r} ${row.refund > 0 ? "text-bad" : ""}`}>{row.refund > 0 ? `−${won(row.refund)}` : "0원"}</td>
+                  <td className={`${td} ${r}`}>{won(row.net)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot className="font-medium">
+              <tr>
+                <td className={`${td} border-b-0`}>
+                  누적 <span className="text-xs font-normal text-faint">({monthly.firstKey ? monthYearLabel(monthly.firstKey, nowKey) : ""}부터)</span>
+                </td>
+                <td className={`${td} ${r} border-b-0`}>{n(monthly.total.payments)}건</td>
+                <td className={`${td} ${r} border-b-0 text-faint`}>-</td>
+                <td className={`${td} ${r} border-b-0`}>{n(monthly.total.newcomers)}명</td>
+                <td className={`${td} ${r} border-b-0`}>{n(monthly.total.returners)}명</td>
+                <td className={`${td} ${r} border-b-0`}>{n(monthly.total.renewals)}명</td>
+                <td className={`${td} ${r} border-b-0 text-faint`}>-</td>
+                <td className={`${td} ${r} border-b-0`}>{n(monthly.total.failures)}건</td>
+                <td className={`${td} ${r} border-b-0`}>{won(monthly.total.amount)}</td>
+                <td className={`${td} ${r} border-b-0 ${monthly.total.refund > 0 ? "text-bad" : ""}`}>{monthly.total.refund > 0 ? `−${won(monthly.total.refund)}` : "0원"}</td>
+                <td className={`${td} ${r} border-b-0`}>{won(monthly.total.net)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+      {range > 3 && monthly.firstKey && monthly.rows.length < range && (
+        <p className="mt-2.5 text-xs text-faint">{monthYearLabel(monthly.firstKey, nowKey)}부터 결제 기록이 있어서 그 전 달은 표에 없어요.</p>
+      )}
+      <p className="mt-2.5 text-xs text-faint">
+        복귀 = 끊겼다가 다시 결제한 사람, 연장 = 지난달에 이어서 결제한 사람이에요. 순수익은 PG 수수료를 빼기 전 금액이에요. 누적 줄의 사람 수는 달마다 더한 값이라 같은 사람이 여러 번 세질 수 있어요.
+      </p>
+    </section>
     </>
   );
 }
 
-export default function AdminBilling() {
+export default function AdminBilling({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Suspense fallback={<p className="text-sm text-muted">불러오는 중…</p>}>
-      <AdminBillingContent />
+      <AdminBillingContent searchParams={searchParams} />
     </Suspense>
   );
 }
