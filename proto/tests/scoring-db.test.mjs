@@ -85,6 +85,16 @@ test('스코어링 v1: 업종·규칙·점수 계산·검색 정렬·되돌리�
     assert.deepEqual(ver.map((r) => r.version), ['v1-1201']);
   });
 
+  await t.test('업종 목록 함수: 앱 서버·회원은 읽을 수 있고, 비로그인 직접 호출은 막힘', async () => {
+    await db.exec('set role service_role');
+    const list = (await one('select public.scoring_categories() as r')).r;
+    assert.deepEqual(list.map((c) => c.name), ['식음료', '소매', '뷰티', '공연문화', '사무업무', '교육', '의료', '운동시설']);
+    assert.ok(list.every((c) => Number.isInteger(c.id)));
+    await db.exec('reset role; set role anon');
+    await assert.rejects(() => db.query('select public.scoring_categories()'), /permission denied/);
+    await db.exec('reset role');
+  });
+
   await t.test('업종마다 가중치 합계 100', async () => {
     const rows = (await db.query(`select key as cat, (select sum(value::numeric) from jsonb_each_text(value)) as total
       from public.scoring_versions, jsonb_each(config -> 'weights') where version = 'v1-1201'`)).rows;
@@ -203,6 +213,7 @@ test('스코어링 v1: 업종·규칙·점수 계산·검색 정렬·되돌리�
 
   await t.test('되돌리기: 점수·규칙 내림, 업종 숨김, 점수 단계는 다시 건너뜀', async () => {
     // 나중에 넣은 파일부터 되돌린다: 속도 개선 → v1
+    await db.exec(await rollback('20261201060000_scoring_categories_rollback.sql'));
     await db.exec(await rollback('20261201050000_scoring_v1_speed_rollback.sql'));
     assert.equal((await one('select public.scoring_recompute() as r')).r.rows, 40);   // 이전 방식으로도 계산됨
     await db.exec(await rollback('20261201040000_scoring_v1_rollback.sql'));
@@ -216,6 +227,7 @@ test('스코어링 v1: 업종·규칙·점수 계산·검색 정렬·되돌리�
   await t.test('되돌린 뒤 다시 적용해도 된다', async () => {
     await db.exec(await sql(SCORING));
     await db.exec(await sql(SPEED));
+    await db.exec(await sql('20261201060000_scoring_categories.sql'));
     assert.equal(Number((await one('select count(*) from public.business_categories where is_active')).count), 8);
     assert.equal((await one('select public.scoring_recompute() as r')).r.rows, 40);
   });

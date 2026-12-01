@@ -164,17 +164,12 @@ export async function getMapPoints(ids: string[], guest: boolean): Promise<MapPo
   return (data ?? []) as MapPoint[];
 }
 
-// 업종 목록(화면 순서). 업종 표는 관리자만 읽을 수 있어 서버가 대신 가져온다.
+// 업종 목록(화면 순서). 업종 표는 관리자만 읽을 수 있어 서버가 읽기 전용 함수로 대신 가져온다.
 export async function getCategories(): Promise<Category[]> {
   const service = createServiceClient();
   if (!service) return [];
-  const { data } = await service
-    .from("business_categories")
-    .select("id, name")
-    .eq("is_active", true)
-    .order("display_order")
-    .order("id");
-  return (data ?? []) as Category[];
+  const { data } = await service.rpc("scoring_categories");
+  return Array.isArray(data) ? (data as Category[]) : [];
 }
 
 export async function getAreas(): Promise<Record<string, string[]>> {
