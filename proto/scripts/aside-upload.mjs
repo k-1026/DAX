@@ -28,12 +28,12 @@ const MAX_MISSING_PCT = 10; // DB 설정 pipeline.max_missing_pct 기본값
 
 // 한국어 칸 이름 → DB 칸 이름. 영어 칸 이름은 그대로 쓴다.
 const HEADER_ALIASES = {
-  id: ["매물번호", "매물id", "매물 id", "고유번호", "번호"],
+  id: ["매물번호", "매물id", "매물 id", "고유번호"],
   gu: ["구", "자치구", "시군구"],
   dong: ["동", "법정동", "행정동", "읍면동"],
   floor: ["층", "해당층", "해당 층"],
   total_floors: ["전체층", "총층", "총 층", "건물층수"],
-  area_m2: ["전용면적", "전용면적(㎡)", "전용면적(m2)", "전용", "면적"],
+  area_m2: ["전용면적", "전용면적(㎡)", "전용면적(m2)", "전용"],
   supply_area_m2: ["공급면적", "계약면적", "공급면적(㎡)", "공급면적(m2)"],
   deposit: ["보증금", "보증금(만원)"],
   rent: ["월세", "월세(만원)", "임대료"],
@@ -51,7 +51,7 @@ const HEADER_ALIASES = {
   deal_type: ["거래유형", "거래 유형", "거래종류"],
   current_use: ["현재업종", "현업종", "현재 업종", "현재용도"],
   recommended_use: ["추천업종", "추천 업종", "추천용도"],
-  building_use_class: ["건축물용도", "건축물 용도", "용도"],
+  building_use_class: ["건축물용도", "건축물 용도"],
   approval_date: ["사용승인일", "준공일"],
   station_distance_m: ["역거리", "지하철거리", "역까지거리(m)", "역거리_m"],
   bus_stop_distance_m: ["버스정류장거리", "정류장거리", "정류장까지거리(m)", "정류소거리_m"],
@@ -64,6 +64,7 @@ const NUMBER_FIELDS = new Set([
   "station_distance_m", "bus_stop_distance_m",
 ]);
 // 전체층(total_floors)은 화면이 "2층/5층"처럼 글자로 쓰므로 숫자로 바꾸지 않는다.
+const AREA_FIELDS = new Set(["area_m2", "supply_area_m2"]);
 const DATE_FIELDS = new Set(["confirmed_at", "posted_at", "approval_date"]);
 
 const squash = (text) => String(text).replace(/\s+/g, "").toLowerCase();
@@ -152,7 +153,10 @@ export function normalizeItem(raw) {
     if (value === null || value === undefined) continue;
     if (typeof value === "string" && value.trim() === "") continue;
     if (NUMBER_FIELDS.has(key)) {
-      const n = toNumber(value);
+      // 면적에 "평"이 붙어 있으면 ㎡로 바꾼다(1평 = 3.3058㎡). 다른 칸의 "평"은 단위만 뗀다.
+      const pyeong = AREA_FIELDS.has(key) && /평\s*$/.test(String(value));
+      const raw = toNumber(value);
+      const n = raw !== null && pyeong ? Math.round(raw * 3.3058 * 100) / 100 : raw;
       if (n === null) problems.push(`${key} 숫자 아님: ${String(value).slice(0, 30)}`);
       else item[key] = n;
     } else if (DATE_FIELDS.has(key)) {
@@ -182,11 +186,14 @@ export function checkItems(rawItems) {
   const items = [];
   const missing = Object.fromEntries(REQUIRED_FIELDS.map((f) => [f, 0]));
   const seen = new Map();
+  let rowsMissing = 0;
   rawItems.forEach((raw, index) => {
     const line = index + 2; // 엑셀·CSV 기준 줄 번호(첫 줄은 칸 이름)
     const { item, problems } = normalizeItem(raw);
     for (const p of problems) warnings.push(`${line}번째 줄: ${p}`);
-    for (const f of REQUIRED_FIELDS) if (item[f] === undefined || item[f] === "") missing[f]++;
+    let rowMissing = false;
+    for (const f of REQUIRED_FIELDS) if (item[f] === undefined || item[f] === "") { missing[f]++; rowMissing = true; }
+    if (rowMissing) rowsMissing++;
     if (item.id) {
       if (seen.has(item.id)) errors.push(`${line}번째 줄: 매물번호 ${item.id}가 ${seen.get(item.id)}번째 줄과 겹침`);
       else seen.set(item.id, line);
@@ -196,9 +203,9 @@ export function checkItems(rawItems) {
   if (items.length === 0) errors.push("매물이 0건이에요.");
   if (items.length > MAX_ITEMS) errors.push(`매물이 ${items.length}건이에요. 한 번에 ${MAX_ITEMS}건까지만 받아요.`);
   const total = Math.max(items.length, 1);
-  const missingCells = Object.values(missing).reduce((a, b) => a + b, 0);
-  const missingPct = (missingCells / (total * REQUIRED_FIELDS.length)) * 100;
-  if (missingPct > MAX_MISSING_PCT) {
+  // 서버(pipeline_quality_check)와 같은 방식: 필수 칸이 하나라도 빈 매물의 비율, 기준 이상이면 보류
+  const missingPct = Math.round((rowsMissing / total) * 1000) / 10;
+  if (missingPct >= MAX_MISSING_PCT) {
     warnings.push(`필수 항목이 ${missingPct.toFixed(1)}% 비어 있어요(기준 ${MAX_MISSING_PCT}%). 올리면 "보류"되고 관리자 승인이 필요해요.`);
   }
   const noCoord = items.filter((i) => i.lat === undefined || i.lng === undefined).length;

@@ -74,3 +74,31 @@ test('전체층은 화면이 쓰는 글자 그대로 둔다 ("5층")', () => {
   assert.deepEqual(problems, []);
   assert.equal(item.total_floors, '5층');
 });
+
+test('면적에 "평"이 붙어 있으면 ㎡로 바꾼다 (1평 = 3.3058㎡)', () => {
+  const { item, problems } = normalizeItem({ area_m2: '10평', supply_area_m2: '20 평', deposit: '1000' });
+  assert.deepEqual(problems, []);
+  assert.equal(item.area_m2, 33.06);
+  assert.equal(item.supply_area_m2, 66.12);
+  assert.equal(item.deposit, 1000);
+});
+
+test('너무 넓은 칸 이름(번호·면적·용도)은 자동으로 연결하지 않는다', () => {
+  assert.equal(headerKey('번호'), null);
+  assert.equal(headerKey('면적'), null);
+  assert.equal(headerKey('용도'), null);
+  assert.equal(headerKey('매물번호'), 'id');
+  assert.equal(headerKey('전용면적'), 'area_m2');
+});
+
+test('보류 경고는 서버와 같은 방식: 필수 칸이 하나라도 빈 매물이 10% 이상이면', () => {
+  const ok = { gu: '중구', dong: '동인동', floor: '1층', area_m2: 30, deposit: 500, rent: 50, url: 'https://e.com', confirmed_at: '2026-11-30', lat: 35.8, lng: 128.6 };
+  // 10건 중 1건만 url이 빔 → 매물 기준 정확히 10% → 서버는 보류
+  const ten = Array.from({ length: 10 }, (_, i) => ({ ...ok, id: `t${i}`, ...(i === 0 ? { url: '' } : {}) }));
+  const r10 = checkItems(ten);
+  assert.equal(r10.missingPct, 10);
+  assert.ok(r10.warnings.some((w) => /보류/.test(w)));
+  // 매물마다 1칸씩 비면 서버는 100%로 본다
+  const each = Array.from({ length: 4 }, (_, i) => ({ ...ok, id: `e${i}`, rent: '' }));
+  assert.equal(checkItems(each).missingPct, 100);
+});
