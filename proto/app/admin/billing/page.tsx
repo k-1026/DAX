@@ -417,7 +417,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
           </div>
         </>
       )}
-      <p className="mt-2.5 text-xs text-faint">실패 = 카드사 등에서 거절됨, 결제 중단 = 결제창에서 나가거나 취소함(돈이 오가지 않음). 결제자 이름은 가려서 보여 주고, 이름이 없으면 &quot;이름 미등록&quot;이에요.</p>
+      <p className="mt-2.5 text-xs text-faint">실패 = 카드사 거절·결제 설정 오류 등으로 결제가 안 됨, 미완료 = 사용자가 취소했거나 결제창을 떠남(돈이 오가지 않음). 결제자 이름은 가려서 보여 주고, 이름이 없으면 &quot;이름 미등록&quot;이에요.</p>
     </section>
     </>
   );

@@ -144,17 +144,24 @@ test('주문 번호는 끝 4자리만', () => {
   assert.equal(orderTail('DON-20261201-AB4821'), '···4821');
 });
 
-test('상태: 성공·실패·결제 중단·환불을 가르고, 직접 취소와 오래된 대기는 결제 중단', () => {
+test('상태: 실패와 미완료를 가르고, 사유는 상태와 같은 말을 되풀이하지 않는다', () => {
   const at = (minAgo) => new Date(NOW - minAgo * 60_000).toISOString();
-  assert.equal(recordView({ status: 'paid', fail_code: null, fail_message: null, created_at: at(5) }, NOW).label, '성공');
-  const fail = recordView({ status: 'failed', fail_code: 'REJECT_CARD_COMPANY', fail_message: '카드 한도 초과', created_at: at(5) }, NOW);
-  assert.deepEqual([fail.label, fail.reason], ['실패', '카드 한도 초과']);
-  const userCancel = recordView({ status: 'failed', fail_code: 'PAY_PROCESS_CANCELED', fail_message: '사용자 취소', created_at: at(5) }, NOW);
-  assert.deepEqual([userCancel.label, userCancel.reason], ['결제 중단', '결제 중단']);
-  assert.equal(recordView({ status: 'ready', fail_code: null, fail_message: null, created_at: at(45) }, NOW).label, '결제 중단');
-  assert.equal(recordView({ status: 'ready', fail_code: null, fail_message: null, created_at: at(5) }, NOW).label, '결제 중');
-  const refund = recordView({ status: 'canceled', fail_code: null, fail_message: null, created_at: at(5) }, NOW);
+  const v = (status, fail_code, fail_message, minAgo) => recordView({ status, fail_code, fail_message, created_at: at(minAgo) }, NOW);
+  assert.deepEqual([v('paid', null, null, 5).label, v('paid', null, null, 5).reason], ['성공', '']);
+  // 카드사 거절·승인 단계 실패 → 실패, 사유 = 토스 메시지 그대로
+  assert.deepEqual([v('failed', 'REJECT_CARD_COMPANY', '잔액이 부족합니다.', 5).label, v('failed', 'REJECT_CARD_COMPANY', '잔액이 부족합니다.', 5).reason], ['실패', '잔액이 부족합니다.']);
+  assert.deepEqual([v('failed', 'AMOUNT_MISMATCH', '금액 불일치', 5).label, v('failed', 'AMOUNT_MISMATCH', '금액 불일치', 5).reason], ['실패', '금액 불일치']);
+  // 결제 설정 오류
+  assert.deepEqual([v('failed', 'PAY_PROCESS_ABORTED', '...', 5).label, v('failed', 'PAY_PROCESS_ABORTED', '...', 5).reason], ['실패', '결제 설정 오류']);
+  // 사용자 취소 → 미완료
+  assert.deepEqual([v('failed', 'PAY_PROCESS_CANCELED', '사용자가 결제를 취소하였습니다', 5).label, v('failed', 'PAY_PROCESS_CANCELED', 'x', 5).reason], ['미완료', '사용자 취소']);
+  // 기록 없이 30분 경과 → 미완료 / 30분 전이면 결제 중
+  assert.deepEqual([v('ready', null, null, 45).label, v('ready', null, null, 45).reason], ['미완료', '결제창 이탈 (사유 기록 없음)']);
+  assert.deepEqual([v('ready', null, null, 5).label, v('ready', null, null, 5).reason], ['결제 중', '']);
+  const refund = v('canceled', null, null, 5);
   assert.deepEqual([refund.label, refund.amountStyle], ['환불', 'negative']);
+  // 상태 칸과 사유 칸이 같은 말이 되는 경우가 없다
+  for (const row of [v('failed', 'PAY_PROCESS_CANCELED', '', 5), v('ready', null, null, 45), v('failed', 'PAY_PROCESS_ABORTED', '', 5)]) assert.notEqual(row.label, row.reason);
 });
 
 test('기간: 기본은 최근 30일(오늘 포함), 틀린 값은 무시, 순서가 뒤집히면 바꾼다', () => {
@@ -166,4 +173,17 @@ test('기간: 기본은 최근 30일(오늘 포함), 틀린 값은 무시, 순�
   const swapped = recordRange('2026-11-20', '2026-11-10', NOW);
   assert.deepEqual([swapped.from, swapped.to], ['2026-11-10', '2026-11-20']);
   assert.equal(new Date(swapped.fromMs).toISOString(), '2026-11-09T15:00:00.000Z'); // 한국 11/10 0시
+});
+
+test('월별 결제 실패: 실패만 세고 미완료(사용자 취소)는 빼며, 결제 설정 오류는 실패로 센다', () => {
+  const at = '2026-11-10T03:00:00Z';
+  const orders = [
+    order('a', 'failed', at, { fail_code: 'REJECT_CARD_COMPANY' }),
+    order('b', 'failed', at, { fail_code: 'PAY_PROCESS_ABORTED' }),
+    order('c', 'failed', at, { fail_code: 'PAY_PROCESS_CANCELED' }),
+    order('d', 'ready', at),
+    order('e', 'paid', at),
+  ];
+  const nov = monthlyParts(orders, NOW, 3).rows.find((row) => row.key === '2026-11');
+  assert.equal(nov.failures, 2);
 });

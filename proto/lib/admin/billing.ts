@@ -310,26 +310,33 @@ export function orderTail(orderId: string) {
 }
 
 export type RecordView = {
-  label: "성공" | "실패" | "결제 중단" | "결제 중" | "환불";
+  label: "성공" | "실패" | "미완료" | "결제 중" | "환불";
   tone: "ok" | "bad" | "wait" | "refund";
   /** 금액을 마이너스로(환불) / 흐리게(돈이 오가지 않음) 보여 줄지 */
   amountStyle: "normal" | "negative" | "muted";
+  /** 상태 칸과 같은 말을 되풀이하지 않는 "왜"만 적는다. 없으면 빈 문자열 */
   reason: string;
 };
 
+/** 결제창이 설정 문제로 열리지 못했을 때의 토스 코드 */
+export const SETUP_ERROR_CODES = new Set(["PAY_PROCESS_ABORTED"]);
+
 /**
  * 결제 한 건을 화면 표시용으로 바꾼다.
- * 실패 = 카드사 등에서 거절 / 결제 중단 = 결제창에서 나가거나 직접 취소(돈이 오가지 않음) / 환불 = 결제 후 돌려줌.
+ * 실패 = 카드사 거절·승인 단계 실패·결제 설정 오류 / 미완료 = 사용자 취소·결제창 이탈(돈이 오가지 않음) / 환불 = 결제 후 돌려줌.
  */
 export function recordView(row: Pick<RecordRow, "status" | "fail_code" | "fail_message" | "created_at">, now: number): RecordView {
   if (row.status === "paid") return { label: "성공", tone: "ok", amountStyle: "normal", reason: "" };
   if (row.status === "canceled") return { label: "환불", tone: "refund", amountStyle: "negative", reason: "" };
   if (row.status === "failed") {
-    if (USER_CANCEL_CODES.has(row.fail_code ?? "")) return { label: "결제 중단", tone: "wait", amountStyle: "muted", reason: "결제 중단" };
-    return { label: "실패", tone: "bad", amountStyle: "muted", reason: (row.fail_message ?? row.fail_code ?? "").slice(0, 60) };
+    const code = row.fail_code ?? "";
+    if (USER_CANCEL_CODES.has(code)) return { label: "미완료", tone: "wait", amountStyle: "muted", reason: "사용자 취소" };
+    if (SETUP_ERROR_CODES.has(code)) return { label: "실패", tone: "bad", amountStyle: "muted", reason: "결제 설정 오류" };
+    // 카드사 거절(REJECT_CARD_COMPANY 등)·승인 단계 실패: 토스 메시지 그대로
+    return { label: "실패", tone: "bad", amountStyle: "muted", reason: (row.fail_message || code).slice(0, 80) };
   }
-  // ready: 방금 연 결제창이면 아직 진행 중, 오래됐으면 결제 중단
-  if (now - new Date(row.created_at).getTime() >= READY_STALE_MS) return { label: "결제 중단", tone: "wait", amountStyle: "muted", reason: "결제 중단" };
+  // ready: 사유가 기록되지 않은 채 30분이 지나면 결제창을 그냥 떠난 것으로 본다
+  if (now - new Date(row.created_at).getTime() >= READY_STALE_MS) return { label: "미완료", tone: "wait", amountStyle: "muted", reason: "결제창 이탈 (사유 기록 없음)" };
   return { label: "결제 중", tone: "wait", amountStyle: "muted", reason: "" };
 }
 
