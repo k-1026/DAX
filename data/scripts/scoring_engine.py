@@ -42,7 +42,7 @@ v1과 달라진 것 (설계 문서 3-1장 결정, 2026-11-16~17)
      배후 수요 (D15): 반경 300m. 교육 6~18세 · 의료 종사자 업종별 점포 선택비 곡선, 나머지 6개 업종 20~49세 시장 가치 곡선.
      입지 그룹 안 비중 (D2): 교통 · 활성도 · 배후 수요 = 40 · 30 · 30 (점수 1점당 임대료 계수 43·28·29), 교육만 30 · 20 · 50.
      측정값은 location_factors_v2.py → 입지인자_v2.csv. 외부인자_v1.csv는 v1 엔진용으로 그대로 둠.
-  9. 산식 기준본 v3 (2026-11-30, --formula v3 → 점수_v3.*). 기본 실행(v2)은 점수_v2.*를 그대로 재현한다.
+  9. 산식 기준본 v3 (2026-11-30 → 점수_v3.*). 12/1부터 기본 실행 = v3. --formula v2 로 돌리면 점수_v2.*를 그대로 재현한다.
      신은혜 새 기준(origin/신은혜 스코어링 인자 검증/, 11-23~26)을 넣고 공간·입지는 그대로:
      용도 일치도 명시 100 · 다용도 50 · 그 밖 25 (classify_use v3: 연습실 → 공연문화, 점핑 → 운동시설),
      가성비 (월세 + 보증금 × 1%) ÷ 전용면적, 같은 동 + 층 · 연식 · 면적 구간에서 10건까지 단계별로 풀기 (build_value_v3),
@@ -60,7 +60,7 @@ v1과 달라진 것 (설계 문서 3-1장 결정, 2026-11-16~17)
   data/09.스코어링/점수_v2_config.json  이 엔진의 가중치·기준값 (화면과 피드백 스냅샷이 같은 값을 쓰도록)
   data/09.스코어링/점수_v2_검사.json    분포, 데이터 반영률, 업종 간 상위 10개 겹침
 
-실행: py -I data/scripts/scoring_engine.py [--formula v3] [--rent 300] [--deposit 3000] [--min-area 80] [--max-area 200]
+실행: py -I data/scripts/scoring_engine.py [--formula v2] [--rent 300] [--deposit 3000] [--min-area 80] [--max-area 200]
     (만원·㎡, --budget은 --rent와 같음, --want는 --min-area와 같음)
 """
 import csv
@@ -197,6 +197,9 @@ FORMULA_V3 = {"용도일치도": "명시 100 · 다용도 50 · 그 밖 25, 연�
                               "그 주용도 매물이 5건 미만이거나 주용도가 비면 업종 전체 중앙값(80). 점수_v3.csv 건물용도_추정 열로 화면에 표시",
               "그대로": "공간(11-25) · 입지(11-30) 식, 공간 · 입지 그룹 안 비중, 업종별 그룹 가중치(D3: 가설 유지 + 민감도), 반영률 60, 좌표 없는 매물 제외",
               "출처": "origin/신은혜 스코어링 인자 검증/ (b09f74e 문서, e58d49a 코드)"}
+# 12/1 점검 수정 (v3만): 상권 활성도 곡선 = 근거 상권활성도_보완.json ③ 200m 법정동 "점수_단조" 10점 그대로.
+# 결정문(D14)에 옮길 때 평평한 구간의 끝점 98 · 142 · 285곳이 빠져 평평해야 할 구간이 오르막이 됐었음. v2는 7점 그대로(점수_v2 재현).
+BP_V3 = {"상권활성도": [(44, 70.5), (76, 71.1), (98, 71.1), (121, 72.3), (142, 72.3), (165, 81.4), (194, 90.0), (229, 92.7), (285, 92.7), (446, 100.0)]}
 # D2 그룹 안 비중 (v3만). [임대료 부담+보증금, 가성비] · [용도 일치도, 건물 용도]
 S_V3 = {"비용": {c: [49, 51] for c in ("식음료", "소매", "뷰티", "공연문화", "사무업무", "교육", "의료", "운동시설")},
         "업종적합": {"식음료": [58, 42], "소매": [54, 46], "뷰티": [53, 47], "공연문화": [47, 53],
@@ -533,11 +536,15 @@ def common_factors(L, value_ref, u):
     # 무권리: 점수에서 뺌(2026-11-17). 정보로만 남김
     f["무권리"] = bool(re.search(r"무권리|無권리|권리금\s*없", (L["특징"] or "") + " " + (L["추천용도"] or "")))
     # 건물 연식
-    try:
-        y = (TODAY - date.fromisoformat(L["사용승인일"])).days / 365.25
-        f["건물연식"] = interp(BP["건물연식"], y)
-    except ValueError:
-        f["건물연식"] = None
+    if FORMULA == "v3":   # 12/1 점검 수정: 가성비 v3와 같은 날짜 읽기(연월 → 1일, 연도만 → 7월 1일), 기준일보다 뒤면 0년(가성비와 같음)
+        ad = approval_date(L["사용승인일"])
+        f["건물연식"] = interp(BP["건물연식"], max(0.0, (TODAY - ad).days / 365.25)) if ad else None
+    else:
+        try:
+            y = (TODAY - date.fromisoformat(L["사용승인일"])).days / 365.25
+            f["건물연식"] = interp(BP["건물연식"], y)
+        except ValueError:
+            f["건물연식"] = None
     # 교통: 버스만 여기서. 지하철은 대경선 포함 역 거리(입지인자_v2.csv)라 score_listing에서 계산 (의료는 업종별 곡선)
     f["버스"] = interp(BP["버스"], num(L["정류소거리_m"]))
     # 업종 신호 (용도 일치도용) — classify_use.py v2
@@ -637,16 +644,25 @@ def score_listing(cf, loc, bld, key, basis, cost=None, want=None):
 
 
 # ------------------------------------------------------------------ main
+S_DEFAULT_PRESET = {c: {g: list(PRESET[c]["s"][g]) for g in ("비용", "업종적합")} for c in CATS}   # v2 그룹 안 비중 (되돌리기용)
+BP_V2_SAVED = {k: list(BP[k]) for k in BP_V3}
+
+
 def set_formula(name):
-    """산식 고르기. "v2" = 점수_v2 재현(기본), "v3" = 11-30 산식 기준본. 출력 파일 이름도 점수_<name>.*"""
+    """산식 고르기. "v3" = 11-30 산식 기준본(12/1부터 명령 실행 기본), "v2" = 점수_v2 재현. 출력 파일 이름도 점수_<name>.*
+    모듈 상수(FORMULA = "v2", PRESET)는 v2 값 그대로라, 다른 스크립트가 import해서 쓸 때는 set_formula("v3")를 불러야 v3가 된다."""
     global FORMULA, VERSION
     if name not in ("v2", "v3"):
         raise SystemExit("--formula 는 v2 또는 v3")
     FORMULA = VERSION = name
     cu.set_ruleset(name)
-    if name == "v3":   # D2: 비용 · 업종 적합 그룹 안 비중
+    for c in CATS:   # v2 값으로 먼저 되돌림 (한 실행에서 v3 → v2로 바꿔도 v2가 되도록)
+        PRESET[c]["s"] = dict(PRESET[c]["s"], **{g: list(S_DEFAULT_PRESET[c][g]) for g in S_DEFAULT_PRESET[c]})
+    BP.update({k: list(v) for k, v in BP_V2_SAVED.items()})
+    if name == "v3":   # D2: 비용 · 업종 적합 그룹 안 비중, 12/1 상권 곡선
         for c in CATS:
             PRESET[c]["s"] = dict(PRESET[c]["s"], **{g: S_V3[g][c] for g in S_V3})
+        BP.update({k: list(v) for k, v in BP_V3.items()})
 
 
 def impute_building(bld):
@@ -676,7 +692,7 @@ def main():
     rent_cap, dep_cap = arg("--rent", "--budget"), arg("--deposit")
     amin, amax = arg("--min-area", "--want"), arg("--max-area")
     want = amin is not None or amax is not None
-    set_formula(args[args.index("--formula") + 1] if "--formula" in args else "v2")
+    set_formula(args[args.index("--formula") + 1] if "--formula" in args else "v3")   # 12/1: 기본 v3
     v3 = FORMULA == "v3"
     bld_csv = BLD_CSV_V3 if v3 else BLD_CSV
 

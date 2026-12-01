@@ -198,6 +198,7 @@ tbody tr:last-child td{border-bottom:0}
 
 <script>
 var D = /*@@DATA@@*/null;
+if (!D) document.addEventListener('DOMContentLoaded', function(){ document.getElementById('board').innerHTML = '<div style="padding:60px;font-size:22px;line-height:1.7">이 파일은 빈 틀(템플릿)이라 숫자가 없습니다.<br>완성본: <b>발표용 데모파일/v2.대구_공실_스코어링_v1v2비교_16x9.html</b><br>다시 만들기: <code>py -I data/scripts/build_compare_board.py</code></div>'; });
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -591,11 +592,11 @@ var D = /*@@DATA@@*/null;
         '매물 월세가 부가세 포함가인지 (부동산원 환산임대료는 부가세 제외)'
       ].map(function(t, i){ return '<li style="grid-template-columns:24px minmax(0,1fr); padding:3px 0"><span class="no">' + (i + 1) + '</span><span style="color:var(--ink)">' + t + '</span></li>'; }).join('') + '</ol></div>' +
       '<div class="panel"><div class="ph"><h2>남은 일</h2></div><ol class="list">' + [
-        '데모 화면에 세부 업종 선택 추가, v3를 기본 산식으로 바꿀지 결정',
+        '신은혜 근거 파일 v3 기준으로 갱신 → 탭 8 · 9 비용 · 업종 적합 근거 막대 다시 빌드 (데모 세부 업종 선택 · v3 기본 전환은 12/1 완료)',
         '경계 업종 배정 · "공연문화" 명칭 · 8업종 밖 안내 팀 확인',
         '근거 "없음" 요소의 보완안 적용 여부 결정 (탭 8~10)',
-        'good/bad 평가가 쌓이면 하한 40·구간값·가중치 보정',
-        '예산을 넣었을 때 반영률 60 기준이 그대로 맞는지 (좌표 없는 매물은 2026-11-18부터 무조건 제외)'
+        'good/bad 평가가 쌓이면 구간값·가중치 보정 (업종별 그룹 가중치가 가장 민감해 1순위, 12/1 민감도)',
+        '빈칸이 많은 새 매물(Aside 수집)이 들어오면 반영률 60 다시 확인 (12/1: 예산 · 면적을 넣어도 지금은 거르는 매물 0곳)'
       ].map(function(t, i){ return '<li style="grid-template-columns:24px minmax(0,1fr); padding:3px 0"><span class="no">' + (i + 1) + '</span><span style="color:var(--ink)">' + t + '</span></li>'; }).join('') + '</ol></div></div></section>';
   }
 
@@ -621,7 +622,7 @@ var D = /*@@DATA@@*/null;
     var sens = V.joint['D3_민감도_±5점'];
     return '<section class="view" data-v="v3" style="grid-template-columns:minmax(0,5fr) minmax(0,7fr)">' +
       '<div class="stack" style="grid-template-rows:minmax(0,1fr) auto">' +
-      '<div class="panel"><div class="ph"><h2>v3에 들어간 것</h2><p>scoring_engine.py --formula v3 · 기본 실행(v2)은 그대로</p></div><table><tbody>' +
+      '<div class="panel"><div class="ph"><h2>v3에 들어간 것</h2><p>scoring_engine.py · 12/1부터 기본 실행 = v3 (v2는 --formula v2)</p></div><table><tbody>' +
         items.map(function(r){ return '<tr><td style="width:128px"><b>' + esc(r[0]) + '</b></td><td class="small">' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table>' +
         '<p class="tiny">출처: ' + esc(F['출처']) + ' · 합동 결정 D2 · D3 · D4 · D6 · D7은 11-30 권혜림 제안으로 적용, 12/1 신은혜 이견 없어 확정</p></div>' +
       '<div class="panel" style="overflow:visible"><div class="ph"><h2>D3 그룹 가중치</h2><p>가설 유지 + 민감도</p></div>' +
