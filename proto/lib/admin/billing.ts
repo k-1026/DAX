@@ -146,6 +146,8 @@ export type MonthRow = {
   renewals: number;
   /** 지난달 결제한 사람 수(연장률의 분모). 첫 달이면 null */
   prevPayers: number | null;
+  /** 이탈 = 지난달 결제한 사람 중 이번 달 결제하지 않은 사람(지난달 결제한 사람 − 이번 달 연장). 진행 중인 달·첫 달이면 null */
+  churned: number | null;
   failures: number;
   amount: number;
   refund: number;
@@ -155,7 +157,7 @@ export type MonthRow = {
 export type MonthlyParts = {
   rows: MonthRow[]; // 최신 달이 위
   firstKey: string | null; // 결제 기록이 처음 있는 달
-  total: { payments: number; payers: number; newcomers: number; returners: number; renewals: number; failures: number; amount: number; refund: number; net: number };
+  total: { payments: number; payers: number; newcomers: number; returners: number; renewals: number; churned: number; failures: number; amount: number; refund: number; net: number };
 };
 
 /** 결제가 성공(승인)한 적이 있는 주문인지. 환불(canceled)된 주문도 처음엔 결제된 것이다. */
@@ -209,6 +211,13 @@ export function monthlyParts(orders: OrderRow[], now: number, months: number): M
     }
     return { newcomers, returners, renewals };
   };
+  const churnedIn = (key: string) => {
+    const prev = buckets.get(shiftMonth(key, -1))?.payers ?? new Set<string>();
+    const cur = buckets.get(key)?.payers ?? new Set<string>();
+    let count = 0;
+    for (const user of prev) if (!cur.has(user)) count += 1;
+    return count;
+  };
 
   const rows: MonthRow[] = [];
   if (firstKey) {
@@ -224,6 +233,7 @@ export function monthlyParts(orders: OrderRow[], now: number, months: number): M
         payers: b?.payers.size ?? 0,
         ...classify(key),
         prevPayers: prevKey < firstKey ? null : (buckets.get(prevKey)?.payers.size ?? 0),
+        churned: key === nowKey || prevKey < firstKey ? null : churnedIn(key),
         failures: b?.failures ?? 0,
         amount: b?.amount ?? 0,
         refund: b?.refund ?? 0,
@@ -235,7 +245,9 @@ export function monthlyParts(orders: OrderRow[], now: number, months: number): M
   // 누적 줄: 건수·금액은 더하고, 사람 수는 한 사람을 한 번만 센다.
   // 결제한 사람 = 한 번이라도 결제한 사람, 신규 = 처음 결제한 사람(= 결제한 사람과 같음),
   // 복귀·연장 = 한 번이라도 복귀·연장한 적이 있는 사람.
-  const total = { payments: 0, payers: 0, newcomers: 0, returners: 0, renewals: 0, failures: 0, amount: 0, refund: 0, net: 0 };
+  // 이탈은 달마다 더한 값(끝난 달만, 첫 달 제외).
+  const total = { payments: 0, payers: 0, newcomers: 0, returners: 0, renewals: 0, churned: 0, failures: 0, amount: 0, refund: 0, net: 0 };
+  if (firstKey) for (let key = shiftMonth(firstKey, 1); key < nowKey; key = shiftMonth(key, 1)) total.churned += churnedIn(key);
   const everReturned = new Set<string>();
   const everRenewed = new Set<string>();
   for (const key of keys) {

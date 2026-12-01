@@ -96,23 +96,23 @@ test('월별: 신규·복귀·연장, 연장률 분모, 실패·미완료 구분
   const [dec, nov, oct] = p.rows;
   assert.deepEqual(
     { ...oct },
-    { key: '2026-10', current: false, payments: 2, payers: 2, newcomers: 2, returners: 0, renewals: 0, prevPayers: null, failures: 1, amount: 19800, refund: 0, net: 19800 },
+    { key: '2026-10', current: false, payments: 2, payers: 2, newcomers: 2, returners: 0, renewals: 0, prevPayers: null, churned: null, failures: 1, amount: 19800, refund: 0, net: 19800 },
   );
   assert.deepEqual(
-    { payments: nov.payments, payers: nov.payers, newcomers: nov.newcomers, returners: nov.returners, renewals: nov.renewals, prevPayers: nov.prevPayers },
-    { payments: 3, payers: 2, newcomers: 1, returners: 0, renewals: 1, prevPayers: 2 },
+    { payments: nov.payments, payers: nov.payers, newcomers: nov.newcomers, returners: nov.returners, renewals: nov.renewals, prevPayers: nov.prevPayers, churned: nov.churned },
+    { payments: 3, payers: 2, newcomers: 1, returners: 0, renewals: 1, prevPayers: 2, churned: 1 },
   );
   assert.deepEqual(
-    { current: dec.current, payers: dec.payers, newcomers: dec.newcomers, returners: dec.returners, renewals: dec.renewals, amount: dec.amount, refund: dec.refund, net: dec.net },
-    { current: true, payers: 2, newcomers: 0, returners: 1, renewals: 1, amount: 19800, refund: 9900, net: 9900 },
+    { current: dec.current, churned: dec.churned, payers: dec.payers, newcomers: dec.newcomers, returners: dec.returners, renewals: dec.renewals, amount: dec.amount, refund: dec.refund, net: dec.net },
+    { current: true, churned: null, payers: 2, newcomers: 0, returners: 1, renewals: 1, amount: 19800, refund: 9900, net: 9900 },
   );
-  assert.deepEqual(p.total, { payments: 7, payers: 3, newcomers: 3, returners: 1, renewals: 2, failures: 1, amount: 69300, refund: 9900, net: 59400 });
+  assert.deepEqual(p.total, { payments: 7, payers: 3, newcomers: 3, returners: 1, renewals: 2, churned: 1, failures: 1, amount: 69300, refund: 9900, net: 59400 });
 });
 
 test('월별: 결제 기록이 시작된 달보다 앞은 표에 넣지 않고, 기록이 없으면 빈 표', () => {
   const orders = [order('a', 'paid', '2026-11-04T03:00:00Z')];
   assert.deepEqual(monthlyParts(orders, NOW, 12).rows.map((row) => row.key), ['2026-12', '2026-11']);
-  assert.deepEqual(monthlyParts([], NOW, 3), { rows: [], firstKey: null, total: { payments: 0, payers: 0, newcomers: 0, returners: 0, renewals: 0, failures: 0, amount: 0, refund: 0, net: 0 } });
+  assert.deepEqual(monthlyParts([], NOW, 3), { rows: [], firstKey: null, total: { payments: 0, payers: 0, newcomers: 0, returners: 0, renewals: 0, churned: 0, failures: 0, amount: 0, refund: 0, net: 0 } });
 });
 
 test('지금 상태: 해지한 사람은 7일 안에 끝나도 해지 예약에만 들어가고, 세 무리를 더하면 구독 중', () => {
@@ -205,4 +205,22 @@ test('누적 줄: 같은 사람은 여러 달 결제해도 한 번만 센다', (
   assert.equal(t.newcomers, 2);
   assert.equal(t.returners, 1); // b
   assert.equal(t.renewals, 2); // a, b (a는 3번 연장했어도 1명)
+});
+
+test('이탈: 지난달 결제했지만 이번 달 안 한 사람, 누적은 달마다 더하고 나중에 돌아오면 복귀', () => {
+  // a: 9·10·11월 / b: 9월 → 10월 이탈 → 11월 복귀 / c: 9·10월 → 11월 이탈
+  const orders = [
+    order('a', 'paid', '2026-09-05T03:00:00Z'), order('b', 'paid', '2026-09-06T03:00:00Z'), order('c', 'paid', '2026-09-07T03:00:00Z'),
+    order('a', 'paid', '2026-10-05T03:00:00Z'), order('c', 'paid', '2026-10-07T03:00:00Z'),
+    order('a', 'paid', '2026-11-05T03:00:00Z'), order('b', 'paid', '2026-11-06T03:00:00Z'),
+  ];
+  const p = monthlyParts(orders, NOW, 12);
+  const byKey = Object.fromEntries(p.rows.map((row) => [row.key, row]));
+  assert.equal(byKey['2026-09'].churned, null); // 첫 달
+  assert.equal(byKey['2026-10'].churned, 1); // b
+  assert.equal(byKey['2026-11'].churned, 1); // c
+  assert.equal(byKey['2026-11'].returners, 1); // b 복귀
+  assert.equal(byKey['2026-11'].churned, byKey['2026-11'].prevPayers - byKey['2026-11'].renewals);
+  assert.equal(byKey['2026-12'].churned, null); // 진행 중
+  assert.equal(p.total.churned, 2);
 });
