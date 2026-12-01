@@ -94,7 +94,7 @@ export function GongsilChat() {
     if (status && (!status.ok || (status.remaining !== null && status.remaining <= 0))) {
       await say({
         text: status.guest
-          ? "비회원 AI 이용 횟수를 다 썼어예. 로그인하면 하루 10회까지 쓸 수 있어예."
+          ? "비회원 AI 이용 횟수를 다 썼어예. 로그인하면 하루 5회까지 쓸 수 있어예."
           : status.ok
             ? "오늘 AI 이용 횟수를 다 썼어예. 내일 다시 만나예."
             : "지금은 AI 기능을 쓸 수 없어예. 잠시 후 다시 불러 주이소.",
