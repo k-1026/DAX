@@ -1,4 +1,4 @@
-// 구독 안내와 결제(시험 모드). 약관 제11조 3항: 결제 전에 금액·주기·다음 결제일·해지 방법을 보여 준다.
+// 구독 안내와 결제(시험 모드). 약관 제11조 3항: 결제 전에 금액·이용 기간·자동 결제 여부·해지·환불 방법을 보여 준다.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
