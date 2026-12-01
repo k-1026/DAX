@@ -183,9 +183,9 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
     </section>
 
     <section className="card p-4">
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-        <Heading tag="③" title="월별 결제·수익" know="달마다 새로 온 사람(신규), 돌아온 사람(복귀), 이어서 결제한 사람(연장)이 몇 명인지, 지난달 구독자 중 몇 %가 이어서 결제했는지, 환불을 뺀 실제 수익이 얼마인지" />
-        <nav className="mb-2.5 flex gap-0.5 rounded-[10px] bg-soft p-0.5" aria-label="월별 표 기간">
+      <Heading tag="③" title="월별 결제·수익" know="달마다 새로 온 사람(신규), 돌아온 사람(복귀), 이어서 결제한 사람(연장)이 몇 명인지, 지난달 구독자 중 몇 %가 이어서 결제했는지, 환불을 뺀 실제 수익이 얼마인지" />
+      <Divider />
+      <nav className="mb-2.5 flex w-fit gap-0.5 rounded-[10px] bg-soft p-0.5" aria-label="월별 표 기간">
           {MONTH_RANGES.map((value) => (
             <Link
               key={value}
@@ -197,9 +197,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
               {value === 3 ? "최근 3개월" : `${value}개월`}
             </Link>
           ))}
-        </nav>
-      </div>
-      <Divider />
+      </nav>
       {inputs.ordersFailed ? (
         <p className="text-sm text-bad">결제 기록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
       ) : monthly.rows.length === 0 ? (
