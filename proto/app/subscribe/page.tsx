@@ -17,11 +17,13 @@ function formatDay(value: string) {
   return new Intl.DateTimeFormat("ko-KR", { dateStyle: "long", timeZone: "Asia/Seoul" }).format(new Date(value));
 }
 
-const BENEFITS = [
+// AI 하루 횟수는 DB 설정값(subscriber.ai_daily_limit)을 읽는다. 읽지 못하면 20회(약관 제4조 표와 같음).
+const DEFAULT_AI_DAILY_LIMIT = 20;
+const benefitsFor = (aiDailyLimit: number) => [
   "원하는 조건의 새 매물 알림",
   "상위 신규 매물 24시간 먼저 보기",
   "담기 제한 없음, 나란히 비교 5곳",
-  "AI 기능 하루 30회",
+  `AI 기능 하루 ${aiDailyLimit}회`,
 ];
 
 async function SubscribeContent() {
@@ -31,7 +33,7 @@ async function SubscribeContent() {
   const claims = data?.claims;
   if (!claims) redirect("/login");
 
-  const [access, price, { data: sub }] = await Promise.all([
+  const [access, price, { data: sub }, { data: benefits }] = await Promise.all([
     getAccess(),
     monthlyPrice(),
     supabase
@@ -43,7 +45,10 @@ async function SubscribeContent() {
       .order("current_period_end", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase.rpc("subscription_benefits"),
   ]);
+  const aiDailyLimit = Number((benefits as { ai_daily_limit?: unknown } | null)?.ai_daily_limit);
+  const benefitList = benefitsFor(Number.isInteger(aiDailyLimit) && aiDailyLimit >= 0 ? aiDailyLimit : DEFAULT_AI_DAILY_LIMIT);
 
   return (
     <>
@@ -53,7 +58,7 @@ async function SubscribeContent() {
           월 {price.toLocaleString("ko-KR")}원 <span className="text-sm font-normal text-muted">(부가세 포함)</span>
         </p>
         <ul className="flex flex-col gap-1 text-sm">
-          {BENEFITS.map((b) => (
+          {benefitList.map((b) => (
             <li key={b}>· {b}</li>
           ))}
         </ul>
