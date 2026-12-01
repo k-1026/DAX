@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isLive, monthKey, monthlyParts, monthsBetween, monthsParts, shiftMonth, statusParts } from '../lib/admin/billing.ts';
+import { isLive, kstToday, maskName, monthKey, monthlyParts, monthsBetween, monthsParts, orderTail, recordRange, recordView, shiftMonth, statusParts } from '../lib/admin/billing.ts';
 
 const NOW = Date.parse('2026-12-01T02:00:00Z'); // 한국 시간 12/1 11:00
 const DAY = 86_400_000;
@@ -128,4 +128,42 @@ test('지금 상태: 해지한 사람은 7일 안에 끝나도 해지 예약에�
   assert.equal(s.endingSoon, 2);
   assert.equal(s.cancelReserved, 2);
   assert.equal(s.relaxed + s.endingSoon + s.cancelReserved, s.subscribers);
+});
+
+// ④ 결제 기록 -------------------------------------------------------
+test('이름 가리기: 가운데를 가리고, 없으면 이름 미등록', () => {
+  assert.equal(maskName('김서연'), '김*연');
+  assert.equal(maskName('남궁민수'), '남**수');
+  assert.equal(maskName('홍길'), '홍*');
+  assert.equal(maskName('A'), '*');
+  assert.equal(maskName('  '), '이름 미등록');
+  assert.equal(maskName(null), '이름 미등록');
+});
+
+test('주문 번호는 끝 4자리만', () => {
+  assert.equal(orderTail('DON-20261201-AB4821'), '···4821');
+});
+
+test('상태: 성공·실패·결제 중단·환불을 가르고, 직접 취소와 오래된 대기는 결제 중단', () => {
+  const at = (minAgo) => new Date(NOW - minAgo * 60_000).toISOString();
+  assert.equal(recordView({ status: 'paid', fail_code: null, fail_message: null, created_at: at(5) }, NOW).label, '성공');
+  const fail = recordView({ status: 'failed', fail_code: 'REJECT_CARD_COMPANY', fail_message: '카드 한도 초과', created_at: at(5) }, NOW);
+  assert.deepEqual([fail.label, fail.reason], ['실패', '카드 한도 초과']);
+  const userCancel = recordView({ status: 'failed', fail_code: 'PAY_PROCESS_CANCELED', fail_message: '사용자 취소', created_at: at(5) }, NOW);
+  assert.deepEqual([userCancel.label, userCancel.reason], ['결제 중단', '결제 중단']);
+  assert.equal(recordView({ status: 'ready', fail_code: null, fail_message: null, created_at: at(45) }, NOW).label, '결제 중단');
+  assert.equal(recordView({ status: 'ready', fail_code: null, fail_message: null, created_at: at(5) }, NOW).label, '결제 중');
+  const refund = recordView({ status: 'canceled', fail_code: null, fail_message: null, created_at: at(5) }, NOW);
+  assert.deepEqual([refund.label, refund.amountStyle], ['환불', 'negative']);
+});
+
+test('기간: 기본은 최근 30일(오늘 포함), 틀린 값은 무시, 순서가 뒤집히면 바꾼다', () => {
+  assert.equal(kstToday(NOW), '2026-12-01');
+  const def = recordRange(undefined, undefined, NOW);
+  assert.deepEqual([def.from, def.to], ['2026-11-02', '2026-12-01']);
+  assert.equal(def.toMsExclusive - def.fromMs, 30 * DAY);
+  assert.deepEqual([recordRange('abc', '2026-11-30', NOW).from, recordRange('abc', '2026-11-30', NOW).to], ['2026-11-02', '2026-11-30']);
+  const swapped = recordRange('2026-11-20', '2026-11-10', NOW);
+  assert.deepEqual([swapped.from, swapped.to], ['2026-11-10', '2026-11-20']);
+  assert.equal(new Date(swapped.fromMs).toISOString(), '2026-11-09T15:00:00.000Z'); // 한국 11/10 0시
 });

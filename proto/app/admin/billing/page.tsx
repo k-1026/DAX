@@ -1,11 +1,24 @@
 // 관리자 "구독·결제 현황": 구독 상태와 결제 기록을 보여 준다(읽기만, 결제·환불 버튼 없음).
 // 결제 기록에는 가린 이름과 주문 번호 끝 4자리만 보여 주고, 이메일은 보여 주지 않는다.
-// 지금 있는 영역: 상단 안내, ① 지금 상태, ② 몇 개월째, ③ 월별 결제·수익. ④는 다음 조각에서 채운다.
+// 영역: 상단 안내, ① 지금 상태, ② 몇 개월째, ③ 월별 결제·수익, ④ 결제 기록(기간·페이지). CSV 다운로드는 보류.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { fetchBillingInputs, monthlyParts, monthsParts, statusParts, type MonthRow } from "@/lib/admin/billing";
+import {
+  RECORDS_PER_PAGE,
+  fetchBillingInputs,
+  fetchRecords,
+  maskName,
+  monthlyParts,
+  monthsParts,
+  orderTail,
+  recordRange,
+  recordView,
+  statusParts,
+  type MonthRow,
+  type RecordView,
+} from "@/lib/admin/billing";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "구독·결제 현황 | DːON 관리자", robots: { index: false, follow: false } };
@@ -116,6 +129,35 @@ function asOfLabel(date: Date) {
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
+const badgeTone: Record<RecordView["tone"], string> = {
+  ok: "bg-ok-soft text-ok",
+  bad: "bg-bad-soft text-bad",
+  wait: "bg-soft text-muted",
+  refund: "bg-[#EEEDFE] text-[#534AB7]",
+};
+
+/** "12/1 09:14" (한국 시간) */
+function shortTime(iso: string) {
+  const kst = new Date(new Date(iso).getTime() + 9 * 3_600_000);
+  const hh = String(kst.getUTCHours()).padStart(2, "0");
+  const mm = String(kst.getUTCMinutes()).padStart(2, "0");
+  return `${kst.getUTCMonth() + 1}/${kst.getUTCDate()} ${hh}:${mm}`;
+}
+
+/** "2026-11-01" → "11월 1일" */
+const dayLabel = (day: string) => `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일`;
+
+/** 지금 주소의 다른 조건(월별 기간 등)은 그대로 두고 일부만 바꾼 주소 */
+function billingHref(params: Record<string, string | string[] | undefined>, changes: Record<string, string>) {
+  const next = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    const one = Array.isArray(value) ? value[0] : value;
+    if (one !== undefined) next.set(key, one);
+  }
+  for (const [key, value] of Object.entries(changes)) next.set(key, value);
+  return `/admin/billing?${next.toString()}`;
+}
+
 async function AdminBillingContent({ searchParams }: { searchParams: SearchParams }) {
   await connection();
   const params = await searchParams;
@@ -130,6 +172,19 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
   const monthly = monthlyParts(inputs.orders, inputs.now, range);
   const nowKey = monthly.rows[0]?.key ?? "";
   const r = "text-right";
+
+  // ④ 결제 기록: 기간(기본 최근 30일)과 페이지
+  const one = (key: string) => {
+    const value = params[key];
+    return Array.isArray(value) ? value[0] : value;
+  };
+  const recRange = recordRange(one("from"), one("to"), inputs.now);
+  const rawPage = Math.floor(Number(one("page")));
+  const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+  const records = await fetchRecords(supabase, recRange, page);
+  const pages = Math.max(1, Math.ceil(records.total / RECORDS_PER_PAGE));
+  const firstNo = records.total === 0 ? 0 : (page - 1) * RECORDS_PER_PAGE + 1;
+  const lastNo = Math.min(records.total, page * RECORDS_PER_PAGE);
 
   return (
     <>
@@ -212,7 +267,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
           {MONTH_RANGES.map((value) => (
             <Link
               key={value}
-              href={`/admin/billing?months=${value}`}
+              href={billingHref(params, { months: String(value) })}
               scroll={false}
               aria-current={range === value ? "true" : undefined}
               className={`rounded-lg px-2.5 py-1 text-xs ${range === value ? "bg-panel font-medium text-ink shadow-[0_0_0_1px_var(--line)]" : "text-muted hover:text-ink"}`}
@@ -289,6 +344,80 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
       <p className="mt-2.5 text-xs text-faint">
         복귀 = 끊겼다가 다시 결제한 사람, 연장 = 지난달에 이어서 결제한 사람이에요. 순수익은 PG 수수료를 빼기 전 금액이에요. 누적 줄의 사람 수는 달마다 더한 값이라 같은 사람이 여러 번 세질 수 있어요.
       </p>
+    </section>
+
+    <section className="card p-4" id="records">
+      <Heading tag="④" title="결제 기록" know="결제가 제대로 되고 있는지, 실패한다면 왜 실패하는지, 문의가 온 결제 건이 어떤 것인지" />
+      <Divider />
+      {/* 기간 고르기: 주소만 바꾸는 검색 양식(데이터를 바꾸지 않음) */}
+      <form action="/admin/billing#records" method="get" className="mb-2.5 flex flex-wrap items-center gap-2 text-xs">
+        {one("months") && <input type="hidden" name="months" value={one("months")} />}
+        <span className="text-muted">기간</span>
+        <input type="date" name="from" defaultValue={recRange.from} max={recRange.to} className="rounded-[10px] border border-line bg-panel px-2.5 py-1.5" aria-label="시작일" />
+        <span className="text-muted">~</span>
+        <input type="date" name="to" defaultValue={recRange.to} className="rounded-[10px] border border-line bg-panel px-2.5 py-1.5" aria-label="끝일" />
+        <button type="submit" className="rounded-[10px] border border-line bg-panel px-3 py-1.5 hover:bg-soft">보기</button>
+        <span className="text-faint">{dayLabel(recRange.from)} ~ {dayLabel(recRange.to)}</span>
+      </form>
+      {records.failed ? (
+        <p className="text-sm text-bad">결제 기록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
+      ) : records.total === 0 ? (
+        <p className="text-sm text-muted">이 기간에 결제 기록이 없어요.</p>
+      ) : (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-[0.8125rem]">
+              <thead>
+                <tr>
+                  <th className={th}>시각</th>
+                  <th className={th}>주문 번호</th>
+                  <th className={th}>결제자</th>
+                  <th className={`${th} ${r}`}>금액</th>
+                  <th className={th}>상태</th>
+                  <th className={th}>결제 수단</th>
+                  <th className={th}>사유</th>
+                </tr>
+              </thead>
+              <tbody>
+                {records.rows.map((row) => {
+                  const view = recordView(row, inputs.now);
+                  const amountClass = view.amountStyle === "negative" ? "text-bad" : view.amountStyle === "muted" ? "text-faint" : "";
+                  return (
+                    <tr key={row.order_id}>
+                      <td className={td}>{shortTime(row.created_at)}</td>
+                      <td className={`${td} text-muted`}>{orderTail(row.order_id)}</td>
+                      <td className={td}>{maskName(row.profiles?.display_name)}</td>
+                      <td className={`${td} ${r} ${amountClass}`}>{view.amountStyle === "negative" ? `−${won(row.amount)}` : won(row.amount)}</td>
+                      <td className={td}>
+                        <span className={`rounded-full px-2 py-px text-xs ${badgeTone[view.tone]}`}>{view.label}</span>
+                      </td>
+                      <td className={`${td} ${row.method ? "" : "text-faint"}`}>{row.method ?? "-"}</td>
+                      <td className={`${td} ${view.reason ? "" : "text-faint"}`}>{view.reason || "-"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+            <span>{n(records.total)}건 중 {n(firstNo)}–{n(lastNo)}건</span>
+            {pages > 1 && (
+              <nav className="flex items-center gap-1" aria-label="결제 기록 페이지">
+                {page > 1 ? <Link href={`${billingHref(params, { page: String(page - 1) })}#records`} scroll={false} className="rounded-lg px-2 py-0.5 hover:bg-soft" aria-label="이전 페이지">‹</Link> : <span className="px-2 py-0.5 text-faint">‹</span>}
+                {Array.from({ length: pages }, (_, i) => i + 1)
+                  .filter((p) => p === 1 || p === pages || Math.abs(p - page) <= 2)
+                  .map((p) => (
+                    <Link key={p} href={`${billingHref(params, { page: String(p) })}#records`} scroll={false} aria-current={p === page ? "page" : undefined} className={`min-w-[1.625rem] rounded-lg px-1.5 py-0.5 text-center ${p === page ? "bg-soft font-medium text-ink" : "hover:bg-soft"}`}>
+                      {p}
+                    </Link>
+                  ))}
+                {page < pages ? <Link href={`${billingHref(params, { page: String(page + 1) })}#records`} scroll={false} className="rounded-lg px-2 py-0.5 hover:bg-soft" aria-label="다음 페이지">›</Link> : <span className="px-2 py-0.5 text-faint">›</span>}
+              </nav>
+            )}
+          </div>
+        </>
+      )}
+      <p className="mt-2.5 text-xs text-faint">실패 = 카드사 등에서 거절됨, 결제 중단 = 결제창에서 나가거나 취소함(돈이 오가지 않음). 결제자 이름은 가려서 보여 주고, 이름이 없으면 &quot;이름 미등록&quot;이에요.</p>
     </section>
     </>
   );

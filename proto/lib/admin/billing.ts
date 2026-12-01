@@ -277,3 +277,93 @@ export async function fetchBillingInputs(supabase: Supabase) {
     ordersFailed: Boolean(orders.error),
   };
 }
+
+// ======================= ④ 결제 기록 =======================
+
+export const RECORDS_PER_PAGE = 20;
+/** 결제창을 열고 이 시간이 지나도록 끝내지 않은 주문은 "결제 중단"으로 본다. */
+export const READY_STALE_MS = 30 * 60_000;
+
+export type RecordRow = {
+  order_id: string;
+  amount: number;
+  status: string;
+  fail_code: string | null;
+  fail_message: string | null;
+  method: string | null;
+  created_at: string;
+  profiles: { display_name: string | null } | null;
+};
+
+/** 이름을 가린다: 김서연 → 김*연, 홍길 → 홍*, 없으면 "이름 미등록". */
+export function maskName(name: string | null | undefined) {
+  const chars = [...(name ?? "").trim()];
+  if (chars.length === 0) return "이름 미등록";
+  if (chars.length === 1) return "*";
+  if (chars.length === 2) return `${chars[0]}*`;
+  return `${chars[0]}${"*".repeat(chars.length - 2)}${chars[chars.length - 1]}`;
+}
+
+/** 주문 번호는 끝 4자리만 보여 준다. */
+export function orderTail(orderId: string) {
+  return `···${orderId.slice(-4)}`;
+}
+
+export type RecordView = {
+  label: "성공" | "실패" | "결제 중단" | "결제 중" | "환불";
+  tone: "ok" | "bad" | "wait" | "refund";
+  /** 금액을 마이너스로(환불) / 흐리게(돈이 오가지 않음) 보여 줄지 */
+  amountStyle: "normal" | "negative" | "muted";
+  reason: string;
+};
+
+/**
+ * 결제 한 건을 화면 표시용으로 바꾼다.
+ * 실패 = 카드사 등에서 거절 / 결제 중단 = 결제창에서 나가거나 직접 취소(돈이 오가지 않음) / 환불 = 결제 후 돌려줌.
+ */
+export function recordView(row: Pick<RecordRow, "status" | "fail_code" | "fail_message" | "created_at">, now: number): RecordView {
+  if (row.status === "paid") return { label: "성공", tone: "ok", amountStyle: "normal", reason: "" };
+  if (row.status === "canceled") return { label: "환불", tone: "refund", amountStyle: "negative", reason: "" };
+  if (row.status === "failed") {
+    if (USER_CANCEL_CODES.has(row.fail_code ?? "")) return { label: "결제 중단", tone: "wait", amountStyle: "muted", reason: "결제 중단" };
+    return { label: "실패", tone: "bad", amountStyle: "muted", reason: (row.fail_message ?? row.fail_code ?? "").slice(0, 60) };
+  }
+  // ready: 방금 연 결제창이면 아직 진행 중, 오래됐으면 결제 중단
+  if (now - new Date(row.created_at).getTime() >= READY_STALE_MS) return { label: "결제 중단", tone: "wait", amountStyle: "muted", reason: "결제 중단" };
+  return { label: "결제 중", tone: "wait", amountStyle: "muted", reason: "" };
+}
+
+/** "2026-11-01" 같은 한국 날짜를 그날 0시(한국 시간)의 시각으로. 형식이 틀리면 null */
+export function kstDayStart(day: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const ms = Date.parse(`${day}T00:00:00+09:00`);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+/** 오늘(한국 날짜) "2026-12-01" */
+export function kstToday(now: number) {
+  return new Date(now + 9 * HOUR).toISOString().slice(0, 10);
+}
+
+/** 기간(시작일~끝일, 끝일 포함)을 정리한다. 비었거나 틀리면 최근 30일, 순서가 뒤집혔으면 바꾼다. */
+export function recordRange(fromRaw: string | undefined, toRaw: string | undefined, now: number) {
+  const today = kstToday(now);
+  const defaultFrom = kstToday(now - 29 * DAY);
+  let from = fromRaw && kstDayStart(fromRaw) !== null ? fromRaw : defaultFrom;
+  let to = toRaw && kstDayStart(toRaw) !== null ? toRaw : today;
+  if (from > to) [from, to] = [to, from];
+  return { from, to, fromMs: kstDayStart(from)!, toMsExclusive: kstDayStart(to)! + DAY };
+}
+
+/** ④ 결제 기록 한 페이지를 읽는다(서버 전용). 주문 번호는 끝 4자리 표시용, 이름은 가려서 표시용으로만 쓴다. 결제 키는 읽지 않는다. */
+export async function fetchRecords(supabase: Supabase, range: { fromMs: number; toMsExclusive: number }, page: number) {
+  const start = (page - 1) * RECORDS_PER_PAGE;
+  const { data, count, error } = await supabase
+    .from("payment_orders")
+    .select("order_id, amount, status, fail_code, fail_message, method, created_at, profiles(display_name)", { count: "exact" })
+    .gte("created_at", new Date(range.fromMs).toISOString())
+    .lt("created_at", new Date(range.toMsExclusive).toISOString())
+    .order("created_at", { ascending: false })
+    .range(start, start + RECORDS_PER_PAGE - 1);
+  return { rows: (data ?? []) as unknown as RecordRow[], total: count ?? 0, failed: Boolean(error) };
+}
