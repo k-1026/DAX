@@ -30,13 +30,13 @@ const pct = (part: number, whole: number) => (whole > 0 ? Math.min(100, Math.rou
 
 function Tile({ label, value, hint, tone = "", dot }: { label: string; value: string; hint?: string; tone?: Tone; dot?: string }) {
   return (
-    <div className="card px-4 py-3.5">
+    <div className="rounded-xl bg-soft px-3 py-2.5">
       <p className="text-xs text-muted">
         {dot && <i className="mr-1 inline-block size-2 rounded-sm align-[1px]" style={{ background: dot }} aria-hidden="true" />}
         {label}
       </p>
-      <p className="mt-1.5">
-        <span className="text-2xl font-medium">{value}</span>
+      <p className="mt-0.5">
+        <span className="text-xl font-medium">{value}</span>
         {hint && <span className={`ml-1.5 text-xs ${toneText[tone]}`}>{hint}</span>}
       </p>
     </div>
@@ -205,7 +205,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
         <p className="text-sm text-bad">구독 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2.5">
             <Tile label="구독 중" value={`${n(s.subscribers)}명`} hint={s.members > 0 ? `회원의 ${pct(s.subscribers, s.members)}%` : ""} />
             <Tile label="장기 고객 (3개월 이상)" value={`${n(s.longTerm)}명`} hint={s.subscribers > 0 ? `구독자의 ${pct(s.longTerm, s.subscribers)}%` : ""} tone="ok" />
             <Tile label="7일 안 만료" value={`${n(s.endingSoon)}명`} hint="재결제 안내 대상" dot={ORANGE} />
