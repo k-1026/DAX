@@ -2,7 +2,7 @@
 // 결제 확인 체크 → 주문 저장 → 토스페이먼츠 결제창(시험 모드) 열기
 import Script from "next/script";
 import { useState } from "react";
-import { startCheckout } from "./actions";
+import { recordPaymentFailure, startCheckout } from "./actions";
 
 type TossPayment = {
   requestPayment: (options: {
@@ -49,11 +49,14 @@ export function CheckoutButton({ clientKey, price }: { clientKey: string | null;
           orderId: order.orderId,
           orderName: order.orderName,
           successUrl: `${origin}/subscribe/success`,
-          failUrl: `${origin}/subscribe/fail`,
+          // 사용자가 취소하면 토스가 주문 번호를 붙여 주지 않으므로, 실패 사유를 남길 주문 번호를 미리 붙여 둔다.
+          failUrl: `${origin}/subscribe/fail?oid=${encodeURIComponent(order.orderId)}`,
         });
     } catch (e) {
-      // 사용자가 결제창을 닫은 경우 등
+      // 사용자가 결제창을 닫은 경우 등: 토스가 준 코드·메시지를 주문에 남긴다(관리자 결제 기록의 사유).
       const message = e instanceof Error ? e.message : "";
+      const code = typeof e === "object" && e !== null && "code" in e && typeof e.code === "string" ? e.code : "";
+      if (code) void recordPaymentFailure(order.orderId, code, message);
       setError(message ? `결제가 진행되지 않았어요: ${message}` : "결제가 진행되지 않았어요.");
       setBusy(false);
     }
