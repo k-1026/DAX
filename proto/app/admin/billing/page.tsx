@@ -29,7 +29,7 @@ function Tile({ label, value, hint, tone = "" }: { label: string; value: string;
 
 function Heading({ tag, title, know }: { tag: string; title: string; know: string }) {
   return (
-    <div className="mb-2.5">
+    <div className="mb-2">
       <h2 className="text-[0.9375rem] font-medium">
         <span className="mr-1.5 rounded-md bg-ink px-1.5 py-px align-[1px] text-[0.6875rem] text-white">{tag}</span>
         {title}
