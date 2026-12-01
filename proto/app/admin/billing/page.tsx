@@ -232,7 +232,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
             </>
           )}
           <p className="mt-2.5 text-xs text-faint">
-            한 사람은 한 색에만 들어가요: 해지 버튼을 눌렀으면 해지 의사, 아니면서 7일 안에 끝나면 재결제 안내 대상, 둘 다 아니면 여유 있음. 세 색을 더하면 구독 중이에요. 전체 회원은 관리자 계정을 뺀 {n(s.members)}명 기준이에요.
+            한 사람은 한 색에만 세요(해지 버튼을 누른 사람은 해지 의사). 세 색 합계 = 구독 중, 회원은 관리자 제외 {n(s.members)}명 기준이에요.
           </p>
         </>
       )}
@@ -320,7 +320,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
                   누적 <span className="text-xs font-normal text-faint">({monthly.firstKey ? monthYearLabel(monthly.firstKey, nowKey) : ""}부터)</span>
                 </td>
                 <td className={`${td} ${r} border-b-0`}>{n(monthly.total.payments)}건</td>
-                <td className={`${td} ${r} border-b-0 text-faint`}>-</td>
+                <td className={`${td} ${r} border-b-0`}>{n(monthly.total.payers)}명</td>
                 <td className={`${td} ${r} border-b-0`}>{n(monthly.total.newcomers)}명</td>
                 <td className={`${td} ${r} border-b-0`}>{n(monthly.total.returners)}명</td>
                 <td className={`${td} ${r} border-b-0`}>{n(monthly.total.renewals)}명</td>
@@ -338,7 +338,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
         <p className="mt-2.5 text-xs text-faint">{monthYearLabel(monthly.firstKey, nowKey)}부터 결제 기록이 있어서 그 전 달은 표에 없어요.</p>
       )}
       <p className="mt-2.5 text-xs text-faint">
-        복귀 = 끊겼다가 다시 결제한 사람, 연장 = 지난달에 이어서 결제한 사람이에요. 순수익은 PG 수수료를 빼기 전 금액이에요. 누적 줄의 사람 수는 달마다 더한 값이라 같은 사람이 여러 번 세질 수 있어요.
+        복귀 = 끊겼다가 다시 결제한 사람, 연장 = 지난달에 이어서 결제한 사람이에요. 순수익은 PG 수수료를 빼기 전 금액이에요. 누적 줄은 한 사람을 한 번만 세요(복귀·연장은 한 번이라도 그랬던 사람 수).
       </p>
     </section>
 

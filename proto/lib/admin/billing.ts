@@ -155,7 +155,7 @@ export type MonthRow = {
 export type MonthlyParts = {
   rows: MonthRow[]; // 최신 달이 위
   firstKey: string | null; // 결제 기록이 처음 있는 달
-  total: { payments: number; newcomers: number; returners: number; renewals: number; failures: number; amount: number; refund: number; net: number };
+  total: { payments: number; payers: number; newcomers: number; returners: number; renewals: number; failures: number; amount: number; refund: number; net: number };
 };
 
 /** 결제가 성공(승인)한 적이 있는 주문인지. 환불(canceled)된 주문도 처음엔 결제된 것이다. */
@@ -232,18 +232,28 @@ export function monthlyParts(orders: OrderRow[], now: number, months: number): M
     }
   }
 
-  const total = { payments: 0, newcomers: 0, returners: 0, renewals: 0, failures: 0, amount: 0, refund: 0, net: 0 };
+  // 누적 줄: 건수·금액은 더하고, 사람 수는 한 사람을 한 번만 센다.
+  // 결제한 사람 = 한 번이라도 결제한 사람, 신규 = 처음 결제한 사람(= 결제한 사람과 같음),
+  // 복귀·연장 = 한 번이라도 복귀·연장한 적이 있는 사람.
+  const total = { payments: 0, payers: 0, newcomers: 0, returners: 0, renewals: 0, failures: 0, amount: 0, refund: 0, net: 0 };
+  const everReturned = new Set<string>();
+  const everRenewed = new Set<string>();
   for (const key of keys) {
     const b = buckets.get(key)!;
-    const c = classify(key);
     total.payments += b.payments;
-    total.newcomers += c.newcomers;
-    total.returners += c.returners;
-    total.renewals += c.renewals;
     total.failures += b.failures;
     total.amount += b.amount;
     total.refund += b.refund;
+    for (const user of b.payers) {
+      const paid = paidMonthsByUser.get(user) ?? new Set<string>();
+      if (paid.has(shiftMonth(key, -1))) everRenewed.add(user);
+      else if ([...paid].some((other) => other < key)) everReturned.add(user);
+    }
   }
+  total.payers = paidMonthsByUser.size;
+  total.newcomers = paidMonthsByUser.size;
+  total.returners = everReturned.size;
+  total.renewals = everRenewed.size;
   total.net = total.amount - total.refund;
   return { rows, firstKey, total };
 }

@@ -106,13 +106,13 @@ test('월별: 신규·복귀·연장, 연장률 분모, 실패·미완료 구분
     { current: dec.current, payers: dec.payers, newcomers: dec.newcomers, returners: dec.returners, renewals: dec.renewals, amount: dec.amount, refund: dec.refund, net: dec.net },
     { current: true, payers: 2, newcomers: 0, returners: 1, renewals: 1, amount: 19800, refund: 9900, net: 9900 },
   );
-  assert.deepEqual(p.total, { payments: 7, newcomers: 3, returners: 1, renewals: 2, failures: 1, amount: 69300, refund: 9900, net: 59400 });
+  assert.deepEqual(p.total, { payments: 7, payers: 3, newcomers: 3, returners: 1, renewals: 2, failures: 1, amount: 69300, refund: 9900, net: 59400 });
 });
 
 test('월별: 결제 기록이 시작된 달보다 앞은 표에 넣지 않고, 기록이 없으면 빈 표', () => {
   const orders = [order('a', 'paid', '2026-11-04T03:00:00Z')];
   assert.deepEqual(monthlyParts(orders, NOW, 12).rows.map((row) => row.key), ['2026-12', '2026-11']);
-  assert.deepEqual(monthlyParts([], NOW, 3), { rows: [], firstKey: null, total: { payments: 0, newcomers: 0, returners: 0, renewals: 0, failures: 0, amount: 0, refund: 0, net: 0 } });
+  assert.deepEqual(monthlyParts([], NOW, 3), { rows: [], firstKey: null, total: { payments: 0, payers: 0, newcomers: 0, returners: 0, renewals: 0, failures: 0, amount: 0, refund: 0, net: 0 } });
 });
 
 test('지금 상태: 해지한 사람은 7일 안에 끝나도 해지 예약에만 들어가고, 세 무리를 더하면 구독 중', () => {
@@ -186,4 +186,23 @@ test('월별 결제 실패: 실패만 세고 미완료(사용자 취소)는 빼�
   ];
   const nov = monthlyParts(orders, NOW, 3).rows.find((row) => row.key === '2026-11');
   assert.equal(nov.failures, 2);
+});
+
+test('누적 줄: 같은 사람은 여러 달 결제해도 한 번만 센다', () => {
+  // a: 9·10·11·12월 연속(연장 3번) / b: 9월 → 11월 복귀 → 12월 연장
+  const orders = [
+    order('a', 'paid', '2026-09-05T03:00:00Z'),
+    order('a', 'paid', '2026-10-05T03:00:00Z'),
+    order('a', 'paid', '2026-11-05T03:00:00Z'),
+    order('a', 'paid', '2026-12-01T00:30:00Z'),
+    order('b', 'paid', '2026-09-10T03:00:00Z'),
+    order('b', 'paid', '2026-11-10T03:00:00Z'),
+    order('b', 'paid', '2026-12-01T00:40:00Z'),
+  ];
+  const t = monthlyParts(orders, NOW, 12).total;
+  assert.equal(t.payments, 7);
+  assert.equal(t.payers, 2);
+  assert.equal(t.newcomers, 2);
+  assert.equal(t.returners, 1); // b
+  assert.equal(t.renewals, 2); // a, b (a는 3번 연장했어도 1명)
 });
