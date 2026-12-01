@@ -66,13 +66,9 @@ const ORANGE = "#EF9F27";
 const PURPLE = "#7F77DD";
 
 /** ① 막대 한 칸. 칸 안에 이름과 숫자를 쓰고, 좁아서 안 들어가면 숨긴다(아래 색 설명 줄에 항상 있음). */
-function Segment({ value, color, ink, label }: { value: number; color: string; ink: string; label: string }) {
+function Segment({ value, color, label }: { value: number; color: string; label: string }) {
   if (value <= 0) return null;
-  return (
-    <div className="flex min-w-0 items-center overflow-hidden px-2" style={{ flexGrow: value, flexBasis: 0, background: color, color: ink }} title={`${label} ${value}명`}>
-      <span className="truncate text-xs">{label} {n(value)}</span>
-    </div>
-  );
+  return <div style={{ flexGrow: value, flexBasis: 0, background: color }} title={`${label} ${value}명`} />;
 }
 
 const MONTH_RANGES = [3, 6, 12] as const;
@@ -216,13 +212,13 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
           ) : (
             <>
               <div
-                className="mt-3.5 flex h-8 w-full overflow-hidden rounded-md bg-soft"
+                className="mt-3.5 flex h-3 w-full overflow-hidden rounded-full bg-soft"
                 role="img"
                 aria-label={`여유 있음 ${s.relaxed}명, 재결제 안내 대상 ${s.endingSoon}명, 해지 의사 ${s.cancelReserved}명`}
               >
-                <Segment value={s.relaxed} color={GREEN} ink="#E1F5EE" label="여유 있음" />
-                <Segment value={s.endingSoon} color={ORANGE} ink="#412402" label="재결제 안내 대상" />
-                <Segment value={s.cancelReserved} color={PURPLE} ink="#EEEDFE" label="해지 의사" />
+                <Segment value={s.relaxed} color={GREEN} label="여유 있음" />
+                <Segment value={s.endingSoon} color={ORANGE} label="재결제 안내 대상" />
+                <Segment value={s.cancelReserved} color={PURPLE} label="해지 의사" />
               </div>
               <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                 <li><i className="mr-1 inline-block size-2 rounded-sm" style={{ background: GREEN }} />여유 있음 {n(s.relaxed)}명</li>
