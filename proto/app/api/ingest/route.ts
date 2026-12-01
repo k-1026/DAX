@@ -4,6 +4,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { sendBatchMails } from "@/lib/mail/batch";
 import { createMailDeps } from "@/lib/mail/runtime";
 import { runPipeline, type PipelineCall } from "@/lib/pipeline/orchestrator";
+import { sendBatchPush } from "@/lib/push/batch";
+import { createPushDeps } from "@/lib/push/runtime";
 import { createServiceClient } from "@/lib/supabase/service";
 
 // Vercel 함수의 요청 크기 한도(4.5MB)보다 작게 둔다.
@@ -92,9 +94,18 @@ export async function POST(request: NextRequest) {
       : reply(500, { error: "갱신을 시작하지 못했습니다." });
   }
 
-  const result = await runPipeline(call, runId as string, undefined, (id) =>
-    sendBatchMails(call, id, createMailDeps()),
-  );
+  // 메일 단계: 구독 회원 묶음 메일을 보낸 뒤 브라우저 알림도 보낸다.
+  // 브라우저 알림이 실패해도 메일 단계는 실패로 치지 않는다(결과에만 남김).
+  const result = await runPipeline(call, runId as string, undefined, async (id) => {
+    const mail = await sendBatchMails(call, id, createMailDeps());
+    const pushDeps = createPushDeps();
+    const push = pushDeps
+      ? await sendBatchPush(call, id, pushDeps).catch((cause) => ({
+          error: cause instanceof Error ? cause.message : String(cause),
+        }))
+      : { skipped: true, reason: "알림 키 없음" };
+    return { ...mail, push };
+  });
   if (result.status === "failed") {
     return reply(500, { runId, status: result.status, step: result.step });
   }

@@ -13,6 +13,8 @@ import { OptionalConsentRow, PreferencesForm, type Preferences } from "./mypage-
 import type { FeedbackPage } from "./actions";
 import { FeedbackHistory } from "./feedback-history";
 import { ProfileCard } from "./profile-card";
+import { BrowserAlerts } from "./browser-alerts";
+import { pushPublicKey } from "@/lib/push/runtime";
 
 export const metadata: Metadata = { title: "마이페이지 | DːON" };
 
@@ -123,6 +125,10 @@ async function MypageContent() {
         <Link href="/subscribe" className="self-start text-sm text-accent underline">
           {access.tier === "subscriber" ? "내 구독 관리" : "구독 안내 보기"}
         </Link>
+      </Section>
+
+      <Section title="브라우저 알림">
+        <BrowserAlerts publicKey={pushPublicKey()} subscriber={access.tier === "subscriber"} />
       </Section>
 
       <Section title="선호 조건">
