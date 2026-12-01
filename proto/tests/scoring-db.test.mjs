@@ -51,6 +51,10 @@ const LISTINGS = {
   far: { ...BASE, floor: '2층', area_m2: 60, rent: 60, deposit: 500, approval_date: yearsAgo(10), recommended_use: '다용도' },
   nocoord: { gu: '중구', dong: '동인동', floor: '1층', area_m2: 50, rent: 100, deposit: 1000, approval_date: yearsAgo(5), recommended_use: '카페' },
   whole: { ...BASE, floor: '전체층', area_m2: null, rent: 300, deposit: 3000, station_distance_m: 500, recommended_use: '스터디카페' },
+  // 용도 일치도 칸: 추천 용도 + 특징(12/1 팀답 수정). 현재 용도는 보지 않는다.
+  featureOnly: { ...BASE, floor: '2층', area_m2: 80, rent: 90, deposit: 1000, station_distance_m: 300, recommended_use: '', features: '필라테스, 요가 하기 좋은 넓은 공간' },
+  location: { ...BASE, floor: '1층', area_m2: 40, rent: 70, deposit: 1000, station_distance_m: 200, recommended_use: '', features: '대형병원 앞, 학원가 인근, 카페 하던 자리', current_use: '음식점' },
+  recEntry: { ...BASE, floor: '3층', area_m2: 200, rent: 200, deposit: 3000, station_distance_m: 250, recommended_use: '병원 입점 가능', features: '' },
 };
 
 test('스코어링 v1: 업종·규칙·점수 계산·검색 정렬·되돌리기', async (t) => {
@@ -109,11 +113,11 @@ test('스코어링 v1: 업종·규칙·점수 계산·검색 정렬·되돌리�
   });
 
   let result;
-  await t.test('점수 채우기: 활성 매물 5건 × 8업종', async () => {
+  await t.test('점수 채우기: 활성 매물 8건 × 8업종', async () => {
     result = (await one('select public.scoring_recompute() as r')).r;
     assert.equal(result.version, 'v1-1201');
-    assert.equal(result.rows, 40);
-    assert.equal(result.categories['식음료'].scored + result.categories['식음료'].excluded, 5);
+    assert.equal(result.rows, 64);
+    assert.equal(result.categories['식음료'].scored + result.categories['식음료'].excluded, 8);
   });
 
   await t.test('한꺼번에 계산(속도 개선)과 매물 1건씩 계산의 결과가 같다', async () => {
@@ -131,6 +135,16 @@ test('스코어링 v1: 업종·규칙·점수 계산·검색 정렬·되돌리�
   await t.test('업종 말 찾는 순서는 classify_use.py와 같다', async () => {
     const order = (await db.query(`select public.scoring_keyword_order(config) as c from public.scoring_versions where status = 'active'`)).rows.map((r) => r.c);
     assert.deepEqual(order, ['식음료', '소매', '뷰티', '의료', '운동시설', '교육', '사무업무', '공연문화']);
+  });
+
+  await t.test('용도 일치도: 특징 칸도 보고, 특징 칸의 위치 표현은 지운다', async () => {
+    assert.equal((await score('featureOnly', '운동시설')).detail.factors.use_fit.score, 100);  // 특징의 '필라테스, 요가'
+    // '대형병원 앞', '학원가 인근', '카페 하던 자리'는 위치 설명이라 업종 신호가 아님. 현재 용도 '음식점'도 안 봄
+    for (const cat of ['의료', '교육', '식음료']) {
+      assert.equal((await score('location', cat)).detail.factors.use_fit.score, 25, cat);
+    }
+    // 위치 표현 지우기는 특징 칸에만: 추천 용도의 '병원 입점 가능'은 의료 신호로 남는다
+    assert.equal((await score('recEntry', '의료')).detail.factors.use_fit.score, 100);
   });
 
   await t.test('손으로 계산한 값과 같음: 1층 50㎡ 카페 매물의 식음료 점수', async () => {
@@ -208,14 +222,15 @@ test('스코어링 v1: 업종·규칙·점수 계산·검색 정렬·되돌리�
 
   await t.test('3일 갱신의 점수 단계도 같은 계산을 한다', async () => {
     const r = (await one('select public.pipeline_score(gen_random_uuid()) as r')).r;
-    assert.equal(r.rows, 40);
+    assert.equal(r.rows, 64);
   });
 
   await t.test('되돌리기: 점수·규칙 내림, 업종 숨김, 점수 단계는 다시 건너뜀', async () => {
     // 나중에 넣은 파일부터 되돌린다: 속도 개선 → v1
+    await db.exec(await rollback('20261201070000_scoring_v1_use_fields_rollback.sql'));
     await db.exec(await rollback('20261201060000_scoring_categories_rollback.sql'));
     await db.exec(await rollback('20261201050000_scoring_v1_speed_rollback.sql'));
-    assert.equal((await one('select public.scoring_recompute() as r')).r.rows, 40);   // 이전 방식으로도 계산됨
+    assert.equal((await one('select public.scoring_recompute() as r')).r.rows, 64);   // 이전 방식으로도 계산됨
     await db.exec(await rollback('20261201040000_scoring_v1_rollback.sql'));
     assert.equal(Number((await one("select count(*) from pg_proc where proname like 'scoring\\_%'")).count), 0);
     assert.equal(Number((await one('select count(*) from public.listing_scores')).count), 0);
@@ -228,7 +243,8 @@ test('스코어링 v1: 업종·규칙·점수 계산·검색 정렬·되돌리�
     await db.exec(await sql(SCORING));
     await db.exec(await sql(SPEED));
     await db.exec(await sql('20261201060000_scoring_categories.sql'));
+    await db.exec(await sql('20261201070000_scoring_v1_use_fields.sql'));
     assert.equal(Number((await one('select count(*) from public.business_categories where is_active')).count), 8);
-    assert.equal((await one('select public.scoring_recompute() as r')).r.rows, 40);
+    assert.equal((await one('select public.scoring_recompute() as r')).r.rows, 64);
   });
 });
