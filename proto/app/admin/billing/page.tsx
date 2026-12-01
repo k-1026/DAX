@@ -314,7 +314,8 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
         <p className="mt-2.5 rounded-[10px] bg-soft px-3 py-2 text-sm">
           <span className="font-medium">지금까지</span>{" "}
           <span className="text-xs text-faint">({monthly.firstKey ? monthYearLabel(monthly.firstKey, nowKey) : ""}부터)</span>
-          : 결제한 사람 <span className="font-medium">{n(monthly.total.payers)}명</span> · 순수익{" "}
+          : 결제한 사람 <span className="font-medium">{n(monthly.total.payers)}명</span>
+          {monthly.total.deletedPayments > 0 && <span className="text-xs text-muted"> (탈퇴 회원 결제 {n(monthly.total.deletedPayments)}건 별도)</span>} · 순수익{" "}
           <span className="font-medium">{won(monthly.total.net)}</span>{" "}
           <span className="text-xs text-muted">(환불 {won(monthly.total.refund)})</span>
         </p>

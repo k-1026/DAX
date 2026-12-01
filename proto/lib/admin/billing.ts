@@ -112,7 +112,8 @@ export function monthsParts(rows: SubscriptionRow[], now: number): MonthsParts {
 // ======================= ③ 월별 결제·수익 =======================
 
 export type OrderRow = {
-  user_id: string;
+  /** 탈퇴한 회원의 결제 기록은 회원 연결이 비어 있다(null). */
+  user_id: string | null;
   amount: number;
   status: string; // ready | paid | failed | canceled
   fail_code: string | null;
@@ -157,7 +158,7 @@ export type MonthRow = {
 export type MonthlyParts = {
   rows: MonthRow[]; // 최신 달이 위
   firstKey: string | null; // 결제 기록이 처음 있는 달
-  total: { payments: number; payers: number; newcomers: number; returners: number; renewals: number; churned: number; failures: number; amount: number; refund: number; net: number };
+  total: { payments: number; payers: number; newcomers: number; returners: number; renewals: number; churned: number; failures: number; amount: number; refund: number; net: number; deletedPayments: number };
 };
 
 /** 결제가 성공(승인)한 적이 있는 주문인지. 환불(canceled)된 주문도 처음엔 결제된 것이다. */
@@ -180,16 +181,21 @@ export function monthlyParts(orders: OrderRow[], now: number, months: number): M
     return found;
   };
   const paidMonthsByUser = new Map<string, Set<string>>();
+  let deletedPayments = 0;
 
   for (const order of orders) {
     if (wasPaid(order)) {
       const key = monthKey(order.approved_at ?? order.created_at);
       const b = bucket(key);
       b.payments += 1;
-      b.payers.add(order.user_id);
       b.amount += order.amount;
-      if (!paidMonthsByUser.has(order.user_id)) paidMonthsByUser.set(order.user_id, new Set());
-      paidMonthsByUser.get(order.user_id)!.add(key);
+      // 탈퇴한 회원(회원 연결이 빈 기록)은 누구인지 알 수 없어 사람 수에서 빼고, 결제 건수로만 따로 센다.
+      if (order.user_id === null) deletedPayments += 1;
+      else {
+        b.payers.add(order.user_id);
+        if (!paidMonthsByUser.has(order.user_id)) paidMonthsByUser.set(order.user_id, new Set());
+        paidMonthsByUser.get(order.user_id)!.add(key);
+      }
       if (order.status === "canceled") bucket(monthKey(order.updated_at)).refund += order.amount;
     } else if (order.status === "failed" && !USER_CANCEL_CODES.has(order.fail_code ?? "")) {
       bucket(monthKey(order.created_at)).failures += 1;
@@ -246,7 +252,7 @@ export function monthlyParts(orders: OrderRow[], now: number, months: number): M
   // 결제한 사람 = 한 번이라도 결제한 사람, 신규 = 처음 결제한 사람(= 결제한 사람과 같음),
   // 복귀·연장 = 한 번이라도 복귀·연장한 적이 있는 사람.
   // 이탈은 달마다 더한 값(끝난 달만, 첫 달 제외).
-  const total = { payments: 0, payers: 0, newcomers: 0, returners: 0, renewals: 0, churned: 0, failures: 0, amount: 0, refund: 0, net: 0 };
+  const total = { payments: 0, payers: 0, newcomers: 0, returners: 0, renewals: 0, churned: 0, failures: 0, amount: 0, refund: 0, net: 0, deletedPayments };
   if (firstKey) for (let key = shiftMonth(firstKey, 1); key < nowKey; key = shiftMonth(key, 1)) total.churned += churnedIn(key);
   const everReturned = new Set<string>();
   const everRenewed = new Set<string>();
@@ -314,7 +320,7 @@ export type RecordRow = {
   fail_message: string | null;
   method: string | null;
   created_at: string;
-  user_id: string;
+  user_id: string | null;
   profiles: { display_name: string | null; contact_email: string | null } | null;
 };
 
@@ -334,8 +340,9 @@ export function maskEmail(email: string | null | undefined) {
   return `${local.slice(0, local.length > 2 ? 2 : 1)}***@`;
 }
 
-/** 결제자 표시: 가린 이름 → 없으면 가린 이메일 앞자리 → 없으면 회원 ID 끝 4자리. */
+/** 결제자 표시: 탈퇴한 회원 → 가린 이름 → 없으면 가린 이메일 앞자리 → 없으면 회원 ID 끝 4자리. */
 export function payerLabel(row: Pick<RecordRow, "user_id" | "profiles">) {
+  if (!row.user_id) return "탈퇴한 회원";
   return maskName(row.profiles?.display_name) || maskEmail(row.profiles?.contact_email) || `회원 ···${row.user_id.slice(-4)}`;
 }
 
