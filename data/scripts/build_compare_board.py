@@ -497,6 +497,11 @@ def main():
     apply_space(EVIDENCE, c2)
     apply_location(EVIDENCE, c2)
     v3 = apply_v3(EVIDENCE)
+    # 탭 8 · 9 · 10 인자 카드 요약 (권혜림, 화면 층). 근거 파일에 있는 인자는 모두 요약이 있어야 함
+    cardsum = jload("근거요약_인자카드.json")
+    miss = [e["group"] + "|" + e["factor"] for e in EVIDENCE if e["group"] + "|" + e["factor"] not in cardsum["cards"]]
+    if miss:
+        raise SystemExit("근거요약_인자카드.json에 요약이 없는 인자: %s" % miss)
     k1, k2 = jload("점수_v1_검사.json"), jload("점수_v2_검사.json")
     meta, sens = jload("용도분류_v2_meta.json"), jload("인자민감도_v2.json")
     s1, s2 = rows("점수_v1.csv"), rows("점수_v2.csv")
@@ -579,7 +584,7 @@ def main():
                  "s1": {c: c1["preset"][c]["s"]["비용"] for c in CATS}, "s2": {c: c2["preset"][c]["s"]["비용"] for c in CATS}},
         "bp": c2["breakpoints"], "use_score": c2["use_score"], "floor_rule": c2["floor_rule"],
         "excluded": k2["층인자_제외"], "nscored": {c: k2["업종별"][c]["추천대상수"] for c in CATS}, "nscored_v1": {c: k1["업종별"][c]["추천대상수"] for c in CATS},
-        "evidence": EVIDENCE, "src": S, "structure": STRUCTURE, "v3": v3,
+        "evidence": EVIDENCE, "src": S, "structure": STRUCTURE, "v3": v3, "cardsum": cardsum,
         "sens": sens, "factors": FACTOR_KEYS, "flabel": FACTOR_LABEL, "fgroup": FACTOR_GROUP,
     }
     # 판정 집계

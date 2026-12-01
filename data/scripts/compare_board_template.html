@@ -128,6 +128,60 @@ tbody tr:last-child td{border-bottom:0}
 .dense, .dense td{font-size:12.5px} .dense th{font-size:11.5px} .dense td{padding:4px 6px}
 .dense thead th{position:sticky; top:-12px; z-index:1; background:var(--paper)}
 .dense .small{font-size:12px} .dense .tiny{font-size:11px} .dense .part{font-size:12px} .dense .lead{font-size:13px}
+
+/* 근거 탭 8 · 9 · 10: 인자 카드 (처음 → 지금 → 왜, 아래는 근거 막대). 누르면 오른쪽에 근거 전체 */
+.ev-view{grid-template-rows:auto minmax(0,1fr)}
+.ev-guide{display:flex; align-items:center; gap:18px; flex-wrap:wrap; font-size:13px; color:var(--ink-2); background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:8px 14px}
+.ev-guide b{color:var(--ink)}
+.ev-guide .key{display:inline-flex; align-items:center; gap:6px}
+.ev-guide .tally{margin-left:auto; font-family:var(--f-mono); font-size:12.5px}
+.ev-body{display:grid; gap:14px; min-height:0}
+.ev-row{display:grid; grid-template-columns:150px minmax(0,1fr); gap:12px; min-height:0}
+.ev-glabel{display:flex; flex-direction:column; gap:6px; padding:12px 12px 12px 14px; border-left:5px solid var(--gc); background:var(--paper); border-radius:0 10px 10px 0; border-top:1px solid var(--line); border-right:1px solid var(--line); border-bottom:1px solid var(--line)}
+.ev-glabel h2{font-size:20px; font-weight:700; letter-spacing:-.3px}
+.ev-glabel p{font-size:13px; color:var(--ink-2); line-height:1.45}
+.ev-glabel .cnt{margin-top:auto; font:500 12px var(--f-mono); color:var(--ink-3)}
+.ev-cards{display:grid; gap:10px; min-height:0}
+.fcard{all:unset; box-sizing:border-box; cursor:pointer; display:grid; grid-template-rows:auto auto auto auto minmax(0,1fr) auto; gap:8px; min-width:0; min-height:0; background:var(--paper); border:1px solid var(--line); border-top:4px solid var(--gc); border-radius:9px; padding:12px 14px 10px; overflow:hidden}
+.fcard:hover{border-color:var(--gc); box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.fcard:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.fcard .fh{display:flex; align-items:flex-start; gap:8px}
+.fcard .fh b{font-size:19px; font-weight:700; line-height:1.25; letter-spacing:-.2px}
+.fcard .fh .pill{margin-left:auto; flex:none}
+.fcard .st-same{background:var(--soft); color:var(--ink-3)}
+.fstep{display:grid; grid-template-columns:38px minmax(0,1fr); gap:6px; align-items:baseline}
+.farrow{font:600 13px var(--f-mono); color:var(--ink-3); padding-left:12px; line-height:1}
+.fstep i{font:600 12px var(--f-mono); font-style:normal; letter-spacing:.5px; color:var(--ink-3)}
+.fstep.before span{font-size:14px; color:var(--ink-3); line-height:1.45}
+.fstep.after{background:var(--soft); border-radius:7px; padding:8px 10px 8px 0}
+.fstep.after i{color:var(--new); padding-left:8px}
+.fstep.after span{font-size:15.5px; color:var(--ink); font-weight:600; line-height:1.45}
+.fwhy{font-size:14px; color:var(--ink-2); line-height:1.5; min-height:0; overflow:hidden}
+.ffoot{display:grid; gap:4px; border-top:1px dashed var(--line); padding-top:6px}
+.ebar{display:flex; height:9px; border-radius:4px; overflow:hidden; gap:2px; background:var(--paper)}
+.ebar span{display:block}
+.ebar .e-ok{background:var(--ok)} .ebar .e-part{background:var(--part)} .ebar .e-no{background:var(--no)}
+.elab{display:flex; gap:8px; align-items:baseline; font-size:12.5px; color:var(--ink-2)}
+.elab .n{font-family:var(--f-mono); font-variant-numeric:tabular-nums}
+.elab .more{margin-left:auto; color:var(--accent); font-weight:600; white-space:nowrap}
+.eweak{font-size:12.5px; color:var(--no); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.eweak.none{color:var(--ok)}
+.ev-note{font-size:11.5px; color:var(--ink-3)}
+/* 근거 전체 (오른쪽 서랍) */
+.drawer-bg{position:absolute; inset:0; background:rgba(0,0,0,.28); z-index:20}
+.drawer{position:absolute; top:0; right:0; bottom:0; width:760px; z-index:21; background:var(--paper); border-left:1px solid var(--line); box-shadow:-8px 0 30px rgba(0,0,0,.18); display:grid; grid-template-rows:auto minmax(0,1fr)}
+.drawer header{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; padding:18px 22px 12px; border-top:5px solid var(--gc); border-bottom:1px solid var(--line)}
+.drawer header small{font:500 12px var(--f-mono); color:var(--ink-3); letter-spacing:.5px}
+.drawer header h2{font-size:24px; font-weight:700; letter-spacing:-.4px; grid-column:1}
+.drawer header button{grid-column:2; grid-row:1 / span 2; align-self:start; font:600 13px var(--f-body); border:1px solid var(--line); background:var(--paper); color:var(--ink); border-radius:7px; padding:6px 12px; cursor:pointer}
+.drawer .dbody{overflow:auto; padding:14px 22px 22px; display:flex; flex-direction:column; gap:16px}
+.drawer h3{font-size:14px; font-weight:700; margin-bottom:6px; color:var(--ink)}
+.drawer .ba{display:grid; grid-template-columns:60px minmax(0,1fr); gap:6px 12px; font-size:14px}
+.drawer .ba dt{font:600 12px var(--f-mono); color:var(--ink-3); padding-top:2px}
+.drawer .ba dd{margin:0}
+.drawer .ba dd.now{font-weight:600}
+.drawer .part{grid-template-columns:72px minmax(0,1fr); font-size:13.5px}
+.drawer .formula{font-size:13px; color:var(--ink-2); background:var(--soft); border-radius:7px; padding:8px 10px}
 </style>
 
 <div class="stage" id="stage"><div class="board" id="board">
@@ -138,6 +192,7 @@ tbody tr:last-child td{border-bottom:0}
   </header>
   <main id="views" style="min-height:0; display:grid"></main>
   <footer class="foot" id="foot"></footer>
+  <div id="drawerBox" hidden></div>
 </div></div>
 <div class="tip" id="tip" role="tooltip"></div>
 
@@ -359,6 +414,64 @@ var D = /*@@DATA@@*/null;
       '<div class="panel"><div class="ph"><h2>' + title + '</h2></div><table><thead><tr><th></th><th>인자</th><th>현재 계산식</th><th>구성 요소별 근거</th>' + (hasAdd ? '<th>추가 변경된 사항 (v2 이전 대비)</th>' : '') + '<th>근거 있는 보완안</th><th class="c">수준</th></tr></thead><tbody>' + ev.map(function(e){ return evRow(e, hasAdd); }).join('') + '</tbody></table></div>' + (extra ? extra() : '') + '</section>';
   }
 
+  // ------------------------------------------------------------ 탭 8 · 9 · 10. 인자 카드 (처음 → 지금 → 왜 + 근거 막대, 누르면 근거 전체)
+  var EVI = D.evidence;
+  function evKey(e){ return e.group + '|' + e.factor; }
+  function cntOf(e){ var t = {'있음':0,'부분':0,'없음':0}; e.parts.forEach(function(p){ t[p[1]]++; }); return t; }
+  function ebar(t){
+    var n = t['있음'] + t['부분'] + t['없음'] || 1;
+    return '<div class="ebar" aria-hidden="true">' + [['있음','e-ok'],['부분','e-part'],['없음','e-no']].filter(function(k){ return t[k[0]]; })
+      .map(function(k){ return '<span class="' + k[1] + '" style="flex:' + t[k[0]] + ' 0 0"></span>'; }).join('') + '</div>';
+  }
+  function fcard(e){
+    var s = D.cardsum.cards[evKey(e)], t = cntOf(e), idx = EVI.indexOf(e), same = /^그대로/.test(s.status);
+    var weak = e.parts.filter(function(p){ return p[1] === '없음'; }).map(function(p){ return p[0]; });
+    var weakTxt = weak.length ? '근거 없음: ' + weak.join(' · ') : (t['부분'] ? '모든 요소에 근거 있음(일부는 부분)' : '모든 요소에 근거 있음');
+    return '<button type="button" class="fcard" data-ev="' + idx + '" style="--gc:' + GC[e.group] + '" aria-label="' + esc(e.factor + ' 근거 전체 보기') + '">' +
+      '<span class="fh"><b>' + esc(e.factor) + '</b><span class="pill ' + (same ? 'st-same' : 'p-new') + '">' + esc(s.status) + '</span></span>' +
+      '<span class="fstep before"><i>처음</i><span>' + (s.before ? esc(s.before) : '지금과 같음') + '</span></span>' +
+      '<span class="farrow" aria-hidden="true">' + (s.before ? '↓ 바꿈' : '↓ 그대로') + '</span>' +
+      '<span class="fstep after"><i>지금</i><span>' + esc(s.after) + '</span></span>' +
+      '<span class="fwhy">' + esc(s.why) + '</span>' +
+      '<span class="ffoot">' + ebar(t) +
+        '<span class="elab"><span>근거 <span class="n">● ' + t['있음'] + ' · ◐ ' + t['부분'] + ' · ○ ' + t['없음'] + '</span></span><span class="more">근거 전체 →</span></span>' +
+        '<span class="eweak' + (weak.length ? '' : ' none') + '" title="' + esc(weakTxt) + '">' + esc(weakTxt) + '</span></span></button>';
+  }
+  function vCards(groups, key, note, extra){
+    var ev = EVI.filter(function(e){ return groups.indexOf(e.group) >= 0; });
+    var t = {'있음':0,'부분':0,'없음':0}; ev.forEach(function(e){ var c = cntOf(e); for (var k in t) t[k] += c[k]; });
+    var changed = ev.filter(function(e){ return !/^그대로/.test(D.cardsum.cards[evKey(e)].status); }).length;
+    var rows = groups.map(function(g){
+      var gs = ev.filter(function(e){ return e.group === g; });
+      return '<div class="ev-row"><div class="ev-glabel" style="--gc:' + GC[g] + '"><h2>' + GL[g] + '</h2><p>' + esc(D.cardsum.groups[g]) + '</p><span class="cnt">인자 ' + gs.length + '개</span></div>' +
+        '<div class="ev-cards" style="grid-template-columns:repeat(' + gs.length + ',minmax(0,1fr))">' + gs.map(fcard).join('') + '</div></div>';
+    }).join('');
+    return '<section class="view ev-view" data-v="' + key + '"' + (extra ? ' style="grid-template-rows:auto auto minmax(0,1fr)"' : '') + '>' +
+      '<div class="ev-guide"><span><b>읽는 법</b></span><span class="key"><b>처음</b> v1 설계 (11-16)</span><span class="key"><b>지금</b> v3 기준본 (11-30, 12/1 확정)</span>' +
+        '<span class="key"><span class="ebar" style="width:46px"><span class="e-ok" style="flex:1 0 0"></span><span class="e-part" style="flex:1 0 0"></span><span class="e-no" style="flex:1 0 0"></span></span>근거 막대: ● 문헌·법령 그대로 · ◐ 일부만 맞음 · ○ 근거 없음(우리 설계·가설)</span>' +
+        '<span class="key">카드를 누르면 근거 전체와 출처</span>' +
+        '<span class="tally">' + ev.length + '개 중 ' + changed + '개 바뀜 · 요소 ● ' + t['있음'] + ' ◐ ' + t['부분'] + ' ○ ' + t['없음'] + '</span></div>' +
+      (extra ? '<div class="ev-body" style="grid-template-rows:auto">' + rows + '</div>' + extra() : '<div class="ev-body" style="grid-template-rows:repeat(' + groups.length + ',minmax(0,1fr))">' + rows + '</div>') +
+      (note ? '<p class="ev-note">' + note + '</p>' : '') + '</section>';
+  }
+  function openEv(i){
+    var e = EVI[i], s = D.cardsum.cards[evKey(e)];
+    var parts = e.parts.map(function(p){ return '<div class="part">' + judge(p[1]) + '<div><b>' + esc(p[0]) + '</b>' + (p[2] ? ' — ' + esc(p[2]) : '') + (p[3] ? '<br><span class="tiny">' + src(p[3]) + '</span>' : '') + '</div></div>'; }).join('');
+    var html = '<div class="drawer-bg" data-close="1"></div><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="dwTitle" style="--gc:' + GC[e.group] + '">' +
+      '<header><small>' + GL[e.group] + ' · 변경 수준 ' + e.level + ' · ' + esc(s.status) + '</small><h2 id="dwTitle">' + esc(e.factor) + '</h2><button type="button" data-close="1">닫기 (Esc)</button></header>' +
+      '<div class="dbody">' +
+        '<section><h3>한눈에</h3><dl class="ba"><dt>처음</dt><dd>' + (s.before ? esc(s.before) : '지금과 같음') + '</dd><dt>지금</dt><dd class="now">' + esc(s.after) + '</dd><dt>왜</dt><dd>' + esc(s.why) + '</dd></dl></section>' +
+        '<section><h3>구성 요소별 근거</h3>' + parts + '</section>' +
+        (e.added ? '<section><h3>추가 변경된 사항</h3>' + addCell(e) + '</section>' : '') +
+        (e.upgrade ? '<section><h3>근거 있는 보완안</h3><p class="small">' + esc(e.upgrade) + (e.upsrc ? '<br><span class="tiny">' + src(e.upsrc) + '</span>' : '') + '</p></section>' : '') +
+        '<section><h3>근거 파일에 적힌 계산식</h3><p class="formula">' + esc(e.formula) + '</p></section>' +
+      '</div></aside>';
+    var box = $('drawerBox'); box.innerHTML = html; box.hidden = false;
+    var b = box.querySelector('header button'); if (b) b.focus();
+  }
+  function closeEv(){ var box = $('drawerBox'); if (box.hidden) return; box.hidden = true; box.innerHTML = ''; }
+  var CS_NOTE = '비용 · 업종 적합의 근거 막대는 신은혜 근거 파일(근거보완_비용업종적합.json) 판정 기준이고, "지금"은 v3 엔진 설정에서 옮겼습니다. 카드 요약: 09.스코어링/근거요약_인자카드.json';
+
   // 근거 ③ 아래: 영향이 크고 근거가 약한 인자부터
   var EVMAP = {'임대료보증금':['임대료 부담+보증금'],'가성비':['가성비'],'층':['층'],'면적적합도':['면적 적합도'],'건물연식':['건물 연식'],
     '교통':['교통 · 지하철','교통 · 버스','지하철 : 버스 비율'],'상권활성도':['상권 활성도'],'배후수요':['배후 수요'],'용도일치도':['용도 일치도'],'건물용도':['건물 용도']};
@@ -529,9 +642,9 @@ var D = /*@@DATA@@*/null;
   var TABS = [
     ['summary', '요약', vSummary], ['kw', '분류 키워드', vKeywords], ['rules', '분류 처리 규칙', vRules], ['cats', '업종별 결과', vCats],
     ['subs', '세부 업종·층 규칙', vSubs], ['dec', '결정 기록', vDecisions], ['scores', '점수 비교', vScores],
-    ['ev1', '근거 ① 비용·공간', function(){ return vEvidence(['비용','공간'], 'ev1', '비용 · 공간 그룹'); }],
-    ['ev2', '근거 ② 입지·업종 적합', function(){ return vEvidence(['입지','업종적합'], 'ev2', '입지 · 업종 적합 그룹'); }],
-    ['ev3', '근거 ③ 공통·우선순위', function(){ return vEvidence(['공통'], 'ev3', '공통 규칙 (집계 · 반영률 · 보간 · 업종별 가중치)', priority); }],
+    ['ev1', '인자 ① 비용·공간', function(){ return vCards(['비용','공간'], 'ev1', CS_NOTE); }],
+    ['ev2', '인자 ② 입지·업종 적합', function(){ return vCards(['입지','업종적합'], 'ev2', CS_NOTE); }],
+    ['ev3', '인자 ③ 공통·우선순위', function(){ return vCards(['공통'], 'ev3', '', priority); }],
     ['impact', '계산식 변경 영향', vImpact], ['files', '파일·남은 일', vFiles], ['v3', 'v3 기준본', vV3]
   ];
   $('tabs').innerHTML = TABS.map(function(t, i){ return '<button type="button" role="tab" id="tab-' + t[0] + '" data-t="' + t[0] + '" aria-selected="' + (i === 0) + '"><i>' + (i + 1) + '</i>' + t[1] + '</button>'; }).join('');
@@ -547,7 +660,12 @@ var D = /*@@DATA@@*/null;
   }
   function cur(){ for (var i = 0; i < TABS.length; i++) if ($('tab-' + TABS[i][0]).getAttribute('aria-selected') === 'true') return i; return 0; }
   $('tabs').addEventListener('click', function(e){ var b = e.target.closest('button'); if (b) show(b.dataset.t); });
+  document.addEventListener('click', function(e){
+    if (e.target.closest('[data-close]')){ closeEv(); return; }
+    var c = e.target.closest('.fcard'); if (c) openEv(+c.dataset.ev);
+  });
   document.addEventListener('keydown', function(e){
+    if (!$('drawerBox').hidden){ if (e.key === 'Escape') closeEv(); return; }
     if (e.key === 'ArrowRight') show(TABS[(cur() + 1) % TABS.length][0]);
     if (e.key === 'ArrowLeft') show(TABS[(cur() + TABS.length - 1) % TABS.length][0]);
   });
