@@ -134,7 +134,7 @@ test('품질·개선: 긴급 후보는 맨 위 지금 확인, 주의·쌓임·�
   assert.equal(result.advice[0].level, 'now');
   assert.equal(result.advice[0].title, '긴급 개선 후보가 있어요');
   const list = result.advice.map((item) => item.title);
-  for (const expected of ['이번 주 품질 리포트에 주의 항목이 있어요', '같은 주의가 여러 주째 이어지고 있어요', '검토하지 않은 개선 후보가 쌓였어요', '품질 리포트가 오래됐어요', '후보를 처리하는 버튼은 아직 없어요']) {
+  for (const expected of ['이번 주 품질 리포트에 주의 항목이 있어요', '같은 주의가 여러 주째 이어지고 있어요', '검토하지 않은 개선 후보가 쌓였어요', '품질 리포트가 오래됐어요', '처리를 기다리는 후보가 있어요']) {
     assert.ok(list.includes(expected), expected);
   }
 });

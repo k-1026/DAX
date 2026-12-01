@@ -1,4 +1,4 @@
-// 관리자 "품질·개선 제안": 주간 품질 리포트와 개선 후보를 읽어서 보여 준다(읽기만). 후보 처리 버튼은 실서비스 전에 추가한다.
+// 관리자 "품질·개선 제안": 주간 품질 리포트와 개선 후보를 보여 주고, 열린 후보는 채택·보류·반려 버튼으로 처리한다.
 // 리뷰 원문은 가져오지 않고 근거 개수만 보여 준다.
 import type { Metadata } from "next";
 import { connection } from "next/server";
@@ -7,6 +7,7 @@ import { adviseScreen } from "@/lib/admin/playbook-files";
 import { fetchQualityInputs, qualityParts, qualitySignals, type Candidate, type QualityMetric } from "@/lib/admin/screen-advice";
 import { createClient } from "@/lib/supabase/server";
 import { AdviceBox } from "../_components/advice-box";
+import { ReviewForm } from "../_components/review-form";
 
 export const metadata: Metadata = { title: "품질·개선 제안 | DːON 관리자", robots: { index: false, follow: false } };
 
@@ -67,7 +68,7 @@ function Tile({ label, value, hint, tone = "" }: { label: string; value: string;
   );
 }
 
-function CandidateRow({ item }: { item: Candidate }) {
+function CandidateRow({ item, canReview = false }: { item: Candidate; canReview?: boolean }) {
   return (
     <li className={`rounded-xl border px-3.5 py-3 text-sm ${item.urgent ? "border-bad bg-bad-soft" : "border-line bg-soft"}`}>
       <p className="flex flex-wrap items-center gap-2 font-medium">
@@ -83,7 +84,9 @@ function CandidateRow({ item }: { item: Candidate }) {
         {item.evidence_count > 0 && ` · 근거 ${item.evidence_count}건`}
         {item.streak > 1 && ` · ${item.streak}주 연속`}
         {item.reason && ` · 이유: ${item.reason}`}
+        {item.reviewed_at && ` · 처리 ${fmtDate(item.reviewed_at)}`}
       </p>
+      {canReview && <ReviewForm kind="candidate" id={item.id} label={item.title} />}
     </li>
   );
 }
@@ -196,7 +199,7 @@ async function AdminQualityContent() {
         ) : (
           <ol className="flex flex-col gap-2.5">
             {open.map((item) => (
-              <CandidateRow key={item.id} item={item} />
+              <CandidateRow key={item.id} item={item} canReview />
             ))}
           </ol>
         )}
@@ -211,7 +214,7 @@ async function AdminQualityContent() {
           </details>
         )}
         <p className="mt-2.5 text-xs text-faint">
-          후보를 채택·보류·반려하는 버튼은 아직 없어요(실서비스 전에 추가해요). 리뷰 원문은 보여 주지 않고 근거 개수만 보여 줘요.
+          채택은 이번에 고치기로 한 것, 보류는 나중에 다시 볼 것, 반려는 하지 않기로 한 것(이유 필수)이에요. 누가·언제 처리했는지 기록돼요. 리뷰 원문은 보여 주지 않고 근거 개수만 보여 줘요.
           {testCount > 0 && ` 시험용(가짜 묶기) 후보 ${testCount}건은 목록에서 뺐어요.`}
         </p>
       </section>
