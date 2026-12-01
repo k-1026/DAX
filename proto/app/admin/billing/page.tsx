@@ -39,6 +39,11 @@ function Heading({ tag, title, know }: { tag: string; title: string; know: strin
   );
 }
 
+/** 설명 줄("알 수 있는 것")과 아래 내용을 나누는 선. ①②③ 공통 */
+function Divider() {
+  return <div className="mb-3 border-t border-line" />;
+}
+
 const GREEN = "#2e9e5b";
 const PURPLE = "#7F77DD";
 
@@ -129,6 +134,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
 
     <section className="card p-4">
       <Heading tag="①" title="지금 상태" know="오늘 기준으로 구독 중인 사람, 곧 끝나거나 해지한 사람" />
+      <Divider />
       {inputs.failed ? (
         <p className="text-sm text-bad">구독 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
       ) : (
@@ -160,8 +166,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
 
     <section className="card p-4">
       <Heading tag="②" title="몇 개월째 이어서 구독 중인지" know="장기 고객(3개월 이상 이어서 구독)이 몇 명인지, 구독자가 몇 개월째 이어서 구독 중인지 (사람 수 기준, 한 사람은 한 번만 셈)" />
-      {/* 설명 줄과 막대를 나누는 선(②만: ①은 회색 칸, ③은 표 머리줄 선이 있어 따로 나뉜다) */}
-      <div className="mb-3 border-t border-line" />
+      <Divider />
       {inputs.failed ? (
         <p className="text-sm text-bad">구독 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
       ) : m.total === 0 ? (
@@ -194,6 +199,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
           ))}
         </nav>
       </div>
+      <Divider />
       {inputs.ordersFailed ? (
         <p className="text-sm text-bad">결제 기록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
       ) : monthly.rows.length === 0 ? (
