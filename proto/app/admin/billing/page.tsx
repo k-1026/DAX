@@ -43,13 +43,10 @@ function Tile({ label, value, hint, tone = "", dot }: { label: string; value: st
   );
 }
 
-function Heading({ tag, title, know }: { tag: string; title: string; know: string }) {
+function Heading({ title, know }: { title: string; know: string }) {
   return (
     <div className="mb-2">
-      <h2 className="text-[0.9375rem] font-medium">
-        <span className="mr-1.5 rounded-md bg-ink px-1.5 py-px align-[1px] text-[0.6875rem] text-white">{tag}</span>
-        {title}
-      </h2>
+      <h2 className="text-[0.9375rem] font-medium">{title}</h2>
       <p className="mt-1.5 text-xs text-muted">알 수 있는 것: {know}</p>
     </div>
   );
@@ -195,7 +192,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
     </section>
 
     <section className="card p-4">
-      <Heading tag="①" title="지금 상태" know="오늘 기준으로 구독 중인 사람, 곧 끝나거나 해지한 사람" />
+      <Heading title="구독 현황" know="오늘 기준으로 구독 중인 사람, 곧 끝나거나 해지한 사람" />
       <Divider />
       {inputs.failed ? (
         <p className="text-sm text-bad">구독 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
@@ -212,7 +209,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
           ) : (
             <>
               <div
-                className="mt-2.5 flex h-3 w-full overflow-hidden rounded-full bg-soft"
+                className="mt-5 flex h-3 w-full overflow-hidden rounded-full bg-soft"
                 role="img"
                 aria-label={`여유 있음 ${s.relaxed}명, 재결제 안내 대상 ${s.endingSoon}명, 해지 의사 ${s.cancelReserved}명`}
               >
@@ -235,7 +232,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
     </section>
 
     <section className="card p-4">
-      <Heading tag="②" title="몇 개월째 이어서 구독 중인지" know="장기 고객(3개월 이상 이어서 구독)이 몇 명인지, 구독자가 몇 개월째 이어서 구독 중인지 (사람 수 기준, 한 사람은 한 번만 셈)" />
+      <Heading title="구독 유지 기간" know="장기 고객(3개월 이상 이어서 구독)이 몇 명인지, 구독자가 몇 개월째 이어서 구독 중인지 (사람 수 기준, 한 사람은 한 번만 셈)" />
       <Divider />
       {inputs.failed ? (
         <p className="text-sm text-bad">구독 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
@@ -253,7 +250,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
     </section>
 
     <section className="card p-4">
-      <Heading tag="③" title="월별 결제·수익" know="달마다 새로 온 사람(신규), 돌아온 사람(복귀), 이어서 결제한 사람(연장)이 몇 명인지, 지난달 구독자 중 몇 %가 이어서 결제했는지, 환불을 뺀 실제 수익이 얼마인지" />
+      <Heading title="월별 결제·수익" know="달마다 새로 온 사람(신규), 돌아온 사람(복귀), 이어서 결제한 사람(연장)이 몇 명인지, 지난달 구독자 중 몇 %가 이어서 결제했는지, 환불을 뺀 실제 수익이 얼마인지" />
       <Divider />
       <nav className="mb-2.5 flex w-fit gap-0.5 rounded-[10px] bg-soft p-0.5" aria-label="월별 표 기간">
           {MONTH_RANGES.map((value) => (
@@ -346,7 +343,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
     </section>
 
     <section className="card p-4" id="records">
-      <Heading tag="④" title="결제 기록" know="결제가 제대로 되고 있는지, 실패한다면 왜 실패하는지, 문의가 온 결제 건이 어떤 것인지" />
+      <Heading title="결제 기록" know="결제가 제대로 되고 있는지, 실패한다면 왜 실패하는지, 문의가 온 결제 건이 어떤 것인지" />
       <Divider />
       {/* 기간 고르기: 주소만 바꾸는 검색 양식(데이터를 바꾸지 않음) */}
       <form action="/admin/billing#records" method="get" className="mb-2.5 flex flex-wrap items-center gap-2 text-xs">
