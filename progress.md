@@ -186,3 +186,24 @@
 | 18:05 | 실서비스 묶음 C 공사 후 적용확인 | **1~30번 ✅, 31~34(스코어링) ☐, 35·36 ✅** → 기대한 그대로. 실서비스 창고는 스코어링만 남음 | (이 커밋) |
 | 18:11 | 질문: Vercel 한도가 언제 돌아오는지 보는 법 | Usage 화면의 기간 확인 / 하루 배포 수 한도면 오류 문구에 남은 시간이 나옴 → 어떤 한도 메시지인지 캡처 요청 | (이 커밋) |
 | 18:13 | Vercel Usage 화면 확인 | 위쪽은 '최근 30일' 보기 필터(Nov 1~Dec 1)라 한도 기간이 아님 → 아래 Overview의 항목별 % 확인 요청 | (이 커밋) |
+| 18:19 | 오늘은 여기까지, 남은 배포는 12/2(수)에 | | (이 커밋) |
+
+## 12/1 3줄 요약 (B)
+
+- **오늘 한 것:** PR #4·#6 리뷰 반영 후 머지 · 시험 DB 적용확인 28개 · 시험 DB 예약 실행 3개 등록·동작 확인(5분 점검 200) · PR #8·#13 검토, 브라우저 알림 시험 DB 적용, 결제 기록·알림 매물 이동은 이미 적용된 것 확인 · **실서비스 창고 찾기(uvepib)·다시 열기, 1번만 있던 실서비스 DB에 묶음 A·B·C로 31개 적용(스코어링 4개만 남음)**
+- **남은 것:** 스코어링 PR #16 머지 → 시험·실서비스 묶음 D · 실서비스 Vercel(dax): Root Directory proto, 환경변수(본인 7개 + C·D·A 값 + 카카오 지도 키·허용 도메인) · new→main 배포 · 실서비스 매물 넣기 · 실서비스 예약 실행 · 전체 점검
+- **막힌 것:** 팀원 값(메일·결제·AI·지도 키) 대기 · Vercel 무료 한도 여부 확인 중 · 실수로 연 hbxaem 창고가 무료 2개 한도 차지(실서비스 정리 후 Pause)
+
+## 12/2(수) 이어서 할 순서
+
+| # | 할 일 | 상태 |
+|---|---|---|
+| 1 | Vercel Usage에서 100% 항목 있는지 확인 (하루 배포 한도 포함) | ☐ |
+| 2 | Vercel(dax) Root Directory web → proto | ☐ |
+| 3 | 환경변수: NEXT_PUBLIC_SITE_URL, MAIL_MODE=test, SUPABASE_SERVICE_ROLE_KEY(uvepib), 새 값 4개(INGEST·CRON·UNSUBSCRIBE·IP_HASH) | ☐ |
+| 4 | 팀원 값 넣기: C(메일·VAPID 8개), D(토스 2개), A(GEMINI, KAKAO_MAP_KEY + 허용 도메인) | ☐ |
+| 5 | 스코어링 PR #16 머지 확인 → 시험 DB 확인 → 실서비스 묶음 D | ☐ |
+| 6 | new → main PR, 승인, 머지 = 배포 (dax-mocha.vercel.app) | ☐ |
+| 7 | 실서비스 매물 넣기 (Aside 파일, --source naver-snapshot-1105, 실서비스 INGEST_SECRET) | ☐ |
+| 8 | 실서비스 예약 실행 (uvepib 금고에 site_url·cron_secret → cron_jobs.sql) | ☐ |
+| 9 | 실서비스 전체 점검, hbxaem 창고 Pause, 3줄 요약 | ☐ |
