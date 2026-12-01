@@ -165,7 +165,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
           ) : (
             <>
               <div
-                className="mt-3.5 flex h-6 w-full overflow-hidden rounded-md bg-soft"
+                className="mt-3.5 flex h-8 w-full overflow-hidden rounded-md bg-soft"
                 role="img"
                 aria-label={`여유 있음 ${s.relaxed}명, 재결제 안내 대상 ${s.endingSoon}명, 해지 의사 ${s.cancelReserved}명`}
               >
