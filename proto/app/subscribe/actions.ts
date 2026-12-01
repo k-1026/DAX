@@ -76,6 +76,15 @@ export async function finishPayment(paymentKey: string, orderId: string, amount:
       p_method: result.method,
       p_approved_at: result.approvedAt,
     });
+    if (!error && done?.ok) {
+      // 관리자 결제 기록 화면용 카드 정보. 실패해도 결제·구독에는 영향 없음.
+      await db.rpc("payment_save_details", {
+        p_order_id: orderId,
+        p_card_issuer_code: result.cardIssuerCode,
+        p_card_number_masked: result.cardNumberMasked,
+        p_easy_pay_provider: result.easyPayProvider,
+      });
+    }
     revalidatePath("/mypage");
     revalidatePath("/subscribe");
     if (error || !done?.ok) {
@@ -106,4 +115,20 @@ export async function cancelSubscription(): Promise<void> {
   await supabase.rpc("subscription_cancel");
   revalidatePath("/mypage");
   revalidatePath("/subscribe");
+}
+
+/**
+ * 결제창에서 실패·취소했을 때 토스가 알려 준 코드와 메시지를 그 주문에 남긴다(관리자 결제 기록의 사유).
+ * 로그인한 본인의 "결제 대기" 주문만 바꾼다(DB 함수 payment_mark_failed가 ready 주문만 바꿈). 돈과는 관계없다.
+ */
+export async function recordPaymentFailure(orderId: string, code: string, message: string): Promise<void> {
+  if (!/^[A-Za-z0-9_-]{6,64}$/.test(orderId) || !/^[A-Z0-9_]{1,100}$/.test(code)) return;
+  const userId = await currentUserId();
+  if (!userId) return;
+  const db = createServiceClient();
+  if (!db) return;
+  const { data } = await db.rpc("payment_get_order", { p_order_id: orderId });
+  const order = data as OrderRow;
+  if (!order || order.user_id !== userId || order.status !== "ready") return;
+  await db.rpc("payment_mark_failed", { p_order_id: orderId, p_payment_key: null, p_code: code, p_message: message.slice(0, 500) });
 }
