@@ -14,7 +14,7 @@ export const ADMIN_MENU: { href: string; label: string; ready: boolean; note?: s
   { href: "/admin/weights", label: "가중치 보정안", ready: true },
   { href: "/admin/settings", label: "설정값", ready: true },
   { href: "/admin/users", label: "사용자 현황", ready: true },
-  { href: "/admin/billing", label: "구독·결제", ready: false, note: "준비 중" },
+  { href: "/admin/billing", label: "구독·결제", ready: true },
 ];
 
 export function AdminNav() {
