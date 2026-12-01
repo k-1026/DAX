@@ -22,6 +22,7 @@ test('브라우저 알림: 켜기·끄기, 구독 회원 새 매물 알림 대�
   for (const name of [
     '20261118000100_profiles_consents.sql', '20261119000200_membership_tiers.sql',
     '20261119000300_agent_pipeline.sql', '20261119000400_mail.sql', '20261201120000_browser_alerts.sql',
+    '20261201143000_browser_alerts_listing.sql',
   ]) {
     await db.exec(await sql(name));
   }
@@ -98,6 +99,12 @@ test('브라우저 알림: 켜기·끄기, 구독 회원 새 매물 알림 대�
     assert.equal(list[0].endpoint, E(1));
     assert.equal(list[0].new_total, 2);            // 거래 완료 제외
     assert.equal(list[0].top.rent, 30);            // 월세 낮은 매물 대표
+    assert.equal(list[0].top_id, L(2));            // 누르면 갈 대표 매물 번호
+  });
+
+  await t.test('회원은 새 버전 함수도 직접 부를 수 없다(권한 유지)', async () => {
+    await as('authenticated', sub);
+    await assert.rejects(() => call('public.push_collect_batch($1)', [run]), /permission denied/);
   });
 
   await t.test('보낸 결과: 성공은 시각 기록, 브라우저가 끈 주소는 지움', async () => {
@@ -119,6 +126,13 @@ test('브라우저 알림: 켜기·끄기, 구독 회원 새 매물 알림 대�
   });
 
   await t.test('되돌리기 파일이 깨끗하게 실행된다', async () => {
+    await subscribe(sub, 1);
+    await db.exec('reset role');
+    await db.exec(await rollback('20261201143000_browser_alerts_listing_rollback.sql'));
+    await as('service_role');
+    const old = await call('public.push_collect_batch($1)', [run]);
+    assert.equal(old[0].top_id, undefined);        // 예전 버전: 매물 번호 없음
+    assert.equal(old[0].top.rent, 30);
     await db.exec('reset role');
     await db.exec(await rollback('20261201120000_browser_alerts_rollback.sql'));
     assert.equal((await db.query("select to_regclass('public.push_subscriptions') as t")).rows[0].t, null);

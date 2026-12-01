@@ -20,7 +20,15 @@ export type PushDeps = {
 
 type ListingData = { gu?: string; dong?: string; floor?: string; rent?: number | string | null; deposit?: number | string | null };
 
-export type PushRecipient = PushTarget & { user_id: string; new_total: number; top: ListingData | null };
+export type PushRecipient = PushTarget & {
+  user_id: string;
+  new_total: number;
+  top: ListingData | null;
+  /** 대표 매물 번호. DB 새 버전(20261201143000) 적용 전에는 없음 → 첫 화면으로 연결 */
+  top_id?: string | null;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const SERVICE_NAME = "DːON";
 
@@ -29,14 +37,16 @@ const num = (value: unknown) => {
   return Number.isFinite(parsed) ? parsed.toLocaleString("ko-KR") : "-";
 };
 
-export function buildBatchPush(recipient: Pick<PushRecipient, "new_total" | "top">, siteUrl: string): PushMessage {
+// 알림을 누르면 대표 매물 상세로 간다. 매물 번호가 없거나 이상하면 첫 화면으로.
+export function buildBatchPush(recipient: Pick<PushRecipient, "new_total" | "top" | "top_id">, siteUrl: string): PushMessage {
   const top = recipient.top ?? {};
   const place = [top.gu, top.dong, top.floor].filter(Boolean).join(" ");
   const more = recipient.new_total > 1 ? ` 외 ${recipient.new_total - 1}곳` : "";
+  const topId = recipient.top_id;
   return {
     title: `${SERVICE_NAME} 조건에 맞는 새 매물 ${recipient.new_total.toLocaleString("ko-KR")}곳`,
     body: `${place || "새 매물"} · 보증금 ${num(top.deposit)}만원 / 월세 ${num(top.rent)}만원${more}`,
-    url: `${siteUrl}/`,
+    url: topId && UUID.test(topId) ? `${siteUrl}/listings/${topId}` : `${siteUrl}/`,
     tag: "new-listings",
   };
 }

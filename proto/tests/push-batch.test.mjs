@@ -16,6 +16,13 @@ test('새 매물 알림 문구: 개수, 대표 매물, 나머지 개수', () => 
   assert.equal(one.body, '새 매물 · 보증금 -만원 / 월세 -만원');
 });
 
+test('누르면 대표 매물 상세로, 번호가 없거나 이상하면 첫 화면으로', () => {
+  const id = '30000000-0000-4000-8000-000000000002';
+  assert.equal(buildBatchPush(target(1, { top_id: id }), 'https://don.example').url, `https://don.example/listings/${id}`);
+  assert.equal(buildBatchPush(target(1, { top_id: null }), 'https://don.example').url, 'https://don.example/');
+  assert.equal(buildBatchPush(target(1, { top_id: '../admin' }), 'https://don.example').url, 'https://don.example/');
+});
+
 test('시험 알림은 마이페이지로 연결', () => {
   assert.equal(buildTestPush('https://don.example').url, 'https://don.example/mypage');
 });
