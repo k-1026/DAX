@@ -1,5 +1,5 @@
-// 관리자 "가중치 보정안": 점수 가중치를 바꾸자는 제안(보정안)과, 그 근거가 되는 사용자 평가가 얼마나 모였는지 읽어서 보여 준다(읽기만).
-// 승인·반려는 점수·업종이 정해지는 5단계 뒤에 추가한다. 리뷰 원문과 회원 정보는 가져오지 않는다.
+// 관리자 "가중치 보정안": 점수 가중치를 바꾸자는 제안(보정안)과, 그 근거가 되는 사용자 평가가 얼마나 모였는지 보여 준다.
+// 승인 대기 보정안은 승인·반려 버튼으로 처리한다(팀 결정 기록만 남기고, 점수 가중치를 직접 바꾸지는 않는다). 리뷰 원문과 회원 정보는 가져오지 않는다.
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -7,6 +7,7 @@ import { adviseScreen } from "@/lib/admin/playbook-files";
 import { REASON_KEYS, REASON_LABEL, fetchWeightsInputs, weightsParts, weightsSignals, type FeedbackCheck } from "@/lib/admin/screen-advice";
 import { createClient } from "@/lib/supabase/server";
 import { AdviceBox } from "../_components/advice-box";
+import { ReviewForm } from "../_components/review-form";
 
 export const metadata: Metadata = { title: "가중치 보정안 | DːON 관리자", robots: { index: false, follow: false } };
 
@@ -149,6 +150,7 @@ async function AdminWeightsContent() {
                       <td className="border-b border-line px-1.5 py-2">
                         <Badge map={STATUS} status={item.status} />
                         {item.review_reason && <span className="mt-0.5 block text-xs text-muted">이유: {item.review_reason}</span>}
+                        {item.status === "pending" && <ReviewForm kind="proposal" id={item.id} label={`${category ?? "업종"} ${GROUP[item.target_group] ?? item.target_group} 보정안`} />}
                       </td>
                       <td className="whitespace-nowrap border-b border-line px-1.5 py-2 text-muted">{fmtDate(item.created_at)}</td>
                     </tr>
@@ -158,7 +160,7 @@ async function AdminWeightsContent() {
             </table>
           </div>
         )}
-        <p className="mt-2.5 text-xs text-faint">승인·반려 버튼은 점수와 업종이 정해지는 5단계 뒤에 추가해요. 조정 크기도 그때 정해져요.</p>
+        <p className="mt-2.5 text-xs text-faint">승인은 &quot;팀이 이 방향에 동의했다&quot;는 기록이에요. 점수 가중치를 바로 바꾸지는 않고, 조정 크기는 스코어링 확정 때 정해요. 반려는 이유를 꼭 적어 주세요.</p>
       </section>
 
       <section className="card p-4">
