@@ -34,7 +34,7 @@ function Heading({ tag, title, know }: { tag: string; title: string; know: strin
         <span className="mr-1.5 rounded-md bg-ink px-1.5 py-px align-[1px] text-[0.6875rem] text-white">{tag}</span>
         {title}
       </h2>
-      <p className="mt-2 text-xs text-muted">알 수 있는 것: {know}</p>
+      <p className="mt-1.5 text-xs text-muted">알 수 있는 것: {know}</p>
     </div>
   );
 }
