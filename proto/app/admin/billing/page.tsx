@@ -193,11 +193,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
         <h2 className="text-[0.9375rem] font-medium">구독·결제 현황</h2>
         <span className="text-xs text-muted">데이터 기준: {asOf}</span>
       </div>
-      <p className="mt-0.5 mb-2.5 text-xs text-muted">
-        이 화면으로 알 수 있는 것: 지금 구독 중인 사람이 몇 명인지, 꾸준히 이어서 구독하는 사람이 몇 명인지, 달마다 결제와 수익이 얼마나 들어왔는지.
-        결제 기록에는 가린 이름(김*연)과 주문 번호 끝 4자리만 보여 주고, 이메일은 보여 주지 않아요. 보기 전용 화면이에요(결제·환불을 처리하는 버튼은 없어요).
-      </p>
-      <p className="rounded-[10px] bg-soft px-3 py-2 text-sm text-muted">
+      <p className="mt-2.5 rounded-[10px] bg-soft px-3 py-2 text-sm text-muted">
         지금은 모두 <b className="font-medium text-ink">시험 결제</b>예요. 실제 돈이 오가지 않았어요.
       </p>
     </section>
