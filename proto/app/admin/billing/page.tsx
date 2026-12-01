@@ -209,7 +209,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
           ) : (
             <>
               <div
-                className="mt-[25px] flex h-3 w-full overflow-hidden rounded-full bg-soft"
+                className="mt-[23px] flex h-3 w-full overflow-hidden rounded-full bg-soft"
                 role="img"
                 aria-label={`여유 있음 ${s.relaxed}명, 재결제 안내 대상 ${s.endingSoon}명, 해지 의사 ${s.cancelReserved}명`}
               >
