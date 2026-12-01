@@ -165,3 +165,4 @@
 | 12:35 | 실서비스 Vercel(dax) 환경변수 이름 확인 | 있는 것: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (환경 3개라 3번씩 보임). 빠진 것 19개 → 담당자별로 받을 표 만듦. URL이 실서비스 dax 주소인지 확인 필요 | (이 커밋) |
 | 12:37 | Production NEXT_PUBLIC_SUPABASE_URL 값 앞부분이 'sb_publish'로 보고됨 | URL은 https://로 시작해야 함 → 다른 줄(PUBLISHABLE_KEY)을 봤거나 두 값이 뒤바뀐 것. 다시 확인 요청. Resume 방법 안내 | (이 커밋) |
 | 14:10 | Vercel(dax) Production NEXT_PUBLIC_SUPABASE_URL = https://uvepib… (시험 nzlbbr 아님 → 실서비스 dax로 보임) / 실서비스 Supabase Resume 실패 | 'Unable to resume': 내 계정(Owner·관리자)으로 켜 둘 수 있는 무료 프로젝트는 모든 조직 합쳐 2개까지. 어제 시험 DB 조직(jce0305) Owner가 된 것도 셈에 들어갔을 가능성 → 어떤 프로젝트가 세어지는지 목록부터 확인 | (이 커밋) |
+| 14:13 | 시험 조직(jce0305)에서 내 역할을 Owner → Developer로 낮춤 (방법 A) | 무료 2개 한도에서 시험 창고가 빠짐 → 실서비스 dax Resume 다시 시도 | (이 커밋) |
