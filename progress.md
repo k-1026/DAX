@@ -153,3 +153,4 @@
 | 11:12 | 예약 실행 공사 전 확인 (시험 DB) | 시계_쓸수있음=true, 시계_이미켜짐=false, 전화기_이미켜짐=false → 등록 SQL이 켜 줌. 다음: 금고에 site_url·cron_secret | (이 커밋) |
 | 11:35 | 금고(Vault)에 site_url·cron_secret 넣음 (시험 DB) | vault.secrets에 이름 2개 확인(값은 안 봄). 다음: cron_jobs.sql 실행 | (이 커밋) |
 | 11:44 | cron_jobs.sql 실행 (시험 DB, ce1aaa4 고정 링크) | 결과 'schedule 3' = 마지막(세 번째) 알람 번호 → 성공. 다음: cron.job 목록 확인 | (이 커밋) |
+| 11:45 | 알람 목록 확인 (시험 DB) | 3개 모두 켜짐: mail-maintenance-hourly(0 * * * *), monitor-every-5-minutes(*/5 * * * *), weekly-monday-3am-kst(0 18 * * 0). 다음: 5분 뒤 실제 실행 결과 확인 | (이 커밋) |
