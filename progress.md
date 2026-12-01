@@ -169,3 +169,4 @@
 | 14:23 | 프로젝트 'dcmeoh-web's' Resume 성공 (Healthy) | ⚠️ 주소가 https://hbxaem… → Vercel 실서비스(dax) 환경변수의 https://uvepib…와 다름. 시험 nzlbbr과도 다름 → 진짜 실서비스 창고가 어느 것인지 확인 필요(옛 main 로그인 앱은 uvepib를 씀) | (이 커밋) |
 | 14:28 | uvepib 창고 찾음: 'dcmeoh-web's Project'(Healthy), Vercel 실서비스가 쓰는 곳 → **실서비스 창고 = uvepib**로 결정 | 방금 연 hbxaem(dcmeoh-web's)은 실서비스 아님 → 나중에 다시 Pause해서 한도 비우기. uvepib는 'No backups'(무료라 자동 백업 없음) → 파일마다 되돌리기 SQL로 대비. 다음: uvepib에서 적용확인.sql(보기만) | (이 커밋) |
 | 14:37 | 실서비스(uvepib)에서 적용확인.sql 실행 → 오류 'public.app_settings does not exist' | 3번 파일(membership_tiers)부터 안 들어가 있다는 뜻. 적용확인.sql이 25번 줄 때문에 app_settings가 없으면 통째로 실패하는 약점 → 간단한 확인 SQL로 대신 둘러봄(파일 고치기는 나중에) | (이 커밋) |
+| 14:39 | 실서비스(uvepib) 표 확인 | 1번 파일(회원·동의 표)만 있음, 전체 표 2개, 가입자 3명. → 2번부터 전부(현재 29개 중 28개 + 브라우저 알림 + 스코어링) 넣어야 함. 1번이 저장소 파일과 같은 버전인지 먼저 확인(함수 4개·트리거 2개·칸 이름) | (이 커밋) |
