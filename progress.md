@@ -146,3 +146,4 @@
 | 10:02 | 방향 바뀜: 스코어링 팀 답 완료, 2·3일차 일을 오늘 다 하고 오늘 배포. new/proto = 시험(시험 DB), 배포는 main 브랜치 | 확인: PR #4·#6은 09:54 C가 머지. new→main 연습 머지는 충돌 0(단 main의 옛 web/ 폴더가 남음 → 실서비스 Vercel 프로젝트 Root Directory를 proto로 바꿔야 함, A 담당). 점수 넣을 자리(business_categories·scoring_versions·listing_scores)와 검색의 '추천순' 정렬은 이미 있음, pipeline_score만 '미정'으로 비어 있음 → 팀 규격서 받아 새 migration으로 채우기 | (이 커밋) |
 | 10:07 | 결정: main(로그인만 있는 옛 web/)에 new의 MVP를 통째로 옮겨 배포 / 실서비스 Supabase = 'dax' / main 배포 Vercel 프로젝트(dax) 주인 = B(본인) | B가 직접 Root Directory를 proto로 바꾸고 실서비스 환경변수를 넣을 수 있음 → A 없이 배포 가능. proto에도 이메일·카카오·구글 로그인 있음. 스코어링 팀에 보낼 규격서 요청 메시지 작성 | (이 커밋) |
 | 10:12 | 시험 DB에서 적용확인.sql(28줄) 실행 | 1~13, 15~28 ✅ 확인(14번은 캡처 사이에 가려짐). 스코어링 규격서는 팀에 요청함 → 기다리는 동안 예약 실행 등록 시작 | (이 커밋) |
+| 10:22 | 질문: CRON_SECRET을 슬랙 DM으로 받아도 되나 | 시험 사이트 값이라 1:1 DM은 괜찮음(어제 INGEST_SECRET과 같은 규칙: A가 보낸 뒤 바로 삭제, 캡처 금지, 채널 금지). 실서비스 값은 B가 직접 만들어 Vercel·금고에만 넣으니 주고받을 필요 없음 | (이 커밋) |
