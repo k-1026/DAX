@@ -1,9 +1,12 @@
--- 실서비스(uvepib) 적용 묶음 C: 저장소 new(ed9c46f)의 migration 파일 27~29번을 글자 그대로 순서대로 이어 붙임
+-- 실서비스(uvepib) 적용 묶음 C: 저장소 new(c7a1b4c)의 migration 파일 27~32번을 글자 그대로 순서대로 이어 붙임
 -- 한 번에 Run 하면 하나의 묶음으로 처리돼요. 중간에 오류가 나면 이 묶음 전체가 취소돼요.
 -- 들어 있는 파일(번호 · 파일 · 지문 앞 12자리):
 --   27 · 20261130031109_payment_orders.sql · 1b350853eb79
 --   28 · 20261130071744_admin_review_actions.sql · 92541d4849e5
 --   29 · 20261130160000_alerts.sql · e4aee96c6250
+--   30 · 20261201030405_payment_records.sql · 79727a6557d7
+--   31 · 20261201120000_browser_alerts.sql · 11adf9802c38
+--   32 · 20261201143000_browser_alerts_listing.sql · 1241683afc3a
 
 
 -- ===================== 27번: 20261130031109_payment_orders.sql =====================
@@ -499,3 +502,295 @@ grant execute on function public.notifications_build_weekly(timestamptz) to serv
 grant execute on function public.my_notifications(integer) to authenticated;
 grant execute on function public.my_unread_notifications() to authenticated;
 grant execute on function public.notification_mark_read(uuid) to authenticated;
+
+-- ===================== 30번: 20261201030405_payment_records.sql =====================
+-- 결제 기록 보완 (A 확인 사항 12/1)
+-- 1) 회원이 탈퇴해도 결제 기록은 남긴다. 회원 연결(user_id)만 비운다.
+--    처리방침·전자상거래법: 대금결제 기록 5년 보관. 동의 기록(user_consents)과 같은 방식(on delete set null).
+-- 2) 결제 기록에 카드사 코드, 결제대행사가 가린 카드번호, 간편결제 이름을 저장한다(관리자 결제 기록 화면용).
+-- 3) 구독 혜택(AI 하루 횟수)을 로그인 회원이 읽을 수 있는 함수. 설정값 표는 관리자만 읽을 수 있어서 함수로 연다.
+-- 20261130031109_payment_orders.sql은 이미 적용돼 고치지 않고 이 파일로 바꾼다.
+-- 되돌리기: supabase/rollback/20261201030405_payment_records_rollback.sql
+
+-- 1. 탈퇴해도 결제 기록 남기기 ------------------------------------------------
+alter table public.payment_orders alter column user_id drop not null;
+alter table public.payment_orders drop constraint payment_orders_user_id_fkey;
+alter table public.payment_orders
+  add constraint payment_orders_user_id_fkey
+  foreign key (user_id) references public.profiles (id) on delete set null;
+
+-- 2. 카드 정보 칸 -------------------------------------------------------------
+-- 카드번호는 토스가 가린 그대로만 저장한다(예: 43301234****123*). 가림 표시(*)가 없으면 저장하지 않는다.
+alter table public.payment_orders
+  add column card_issuer_code   text check (char_length(card_issuer_code) <= 10),
+  add column card_number_masked text check (char_length(card_number_masked) <= 30 and card_number_masked like '%*%'),
+  add column easy_pay_provider  text check (char_length(easy_pay_provider) <= 40);
+
+-- 승인 뒤 카드 정보 저장. 결제 완료(paid)된 주문에만, 서버만 부를 수 있다.
+create function public.payment_save_details(
+  p_order_id text, p_card_issuer_code text, p_card_number_masked text, p_easy_pay_provider text)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.payment_orders
+     set card_issuer_code   = nullif(left(btrim(coalesce(p_card_issuer_code, '')), 10), ''),
+         card_number_masked = case when p_card_number_masked like '%*%'
+                                   then left(btrim(p_card_number_masked), 30) end,
+         easy_pay_provider  = nullif(left(btrim(coalesce(p_easy_pay_provider, '')), 40), '')
+   where order_id = p_order_id and status = 'paid';
+$$;
+
+-- 3. 구독 혜택 읽기 -----------------------------------------------------------
+-- 설정값이 없거나 이상하면 20 (20261126000100_ai_limits_update 기준).
+create function public.subscription_benefits()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'ai_daily_limit',
+    coalesce(
+      (select case when jsonb_typeof(value) = 'number' and (value #>> '{}')::numeric >= 0
+                   then (value #>> '{}')::numeric::integer end
+         from public.app_settings where key = 'subscriber.ai_daily_limit'),
+      20));
+$$;
+
+revoke all on function public.payment_save_details(text, text, text, text) from public, anon, authenticated;
+revoke all on function public.subscription_benefits() from public, anon, authenticated;
+grant execute on function public.payment_save_details(text, text, text, text) to service_role;
+grant execute on function public.subscription_benefits() to authenticated;
+
+-- ===================== 31번: 20261201120000_browser_alerts.sql =====================
+-- 브라우저 알림(구독 회원 새 매물 알림): 회원이 허락한 브라우저 주소를 저장하고,
+-- 매물 갱신 때 구독 회원 중 조건에 맞는 새 매물이 있는 사람의 브라우저로 알림을 보낸다.
+-- 알림 켜기·시험 알림은 로그인 회원 누구나, 새 매물 알림은 구독 회원에게만.
+-- 이 DB는 서버 키(service_role)도 표를 직접 쓰지 않고 아래 함수로만 쓴다(팀 방식).
+-- 되돌리기: supabase/rollback/20261201120000_browser_alerts_rollback.sql
+
+-- 1. 브라우저 알림 주소 표 -----------------------------------------------------------
+-- endpoint: 브라우저 회사(구글·모질라 등)가 준 알림 받는 주소. 브라우저마다 하나.
+create table public.push_subscriptions (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null references public.profiles (id) on delete cascade,
+  endpoint     text not null unique check (endpoint like 'https://%' and length(endpoint) <= 1000),
+  p256dh       text not null check (length(p256dh) between 1 and 200),
+  auth         text not null check (length(auth) between 1 and 100),
+  created_at   timestamptz not null default now(),
+  last_sent_at timestamptz
+);
+
+create index push_subscriptions_user_id_idx on public.push_subscriptions (user_id);
+
+alter table public.push_subscriptions enable row level security;
+revoke all on public.push_subscriptions from anon, authenticated;
+
+-- 2. 회원용: 알림 켜기·끄기, 내 브라우저 목록 ------------------------------------------
+-- 같은 브라우저에서 다른 계정으로 다시 켜면 그 계정으로 옮긴다(브라우저 하나 = 주인 하나).
+create function public.push_subscribe(p_endpoint text, p_p256dh text, p_auth text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  viewer uuid := (select auth.uid());
+begin
+  if viewer is null then
+    return jsonb_build_object('ok', false, 'error', 'login_required');
+  end if;
+  if p_endpoint is null or p_endpoint not like 'https://%' or length(p_endpoint) > 1000
+     or coalesce(length(p_p256dh), 0) not between 1 and 200
+     or coalesce(length(p_auth), 0) not between 1 and 100 then
+    return jsonb_build_object('ok', false, 'error', 'invalid');
+  end if;
+  -- 한 회원당 브라우저 10개까지
+  if (select count(*) from public.push_subscriptions
+      where user_id = viewer and endpoint <> p_endpoint) >= 10 then
+    return jsonb_build_object('ok', false, 'error', 'too_many');
+  end if;
+
+  insert into public.push_subscriptions (user_id, endpoint, p256dh, auth)
+  values (viewer, p_endpoint, p_p256dh, p_auth)
+  on conflict (endpoint) do update
+    set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth,
+        created_at = now();
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+-- p_endpoint 를 비우면 내 브라우저 알림을 모두 끈다.
+create function public.push_unsubscribe(p_endpoint text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  viewer uuid := (select auth.uid());
+  removed integer;
+begin
+  if viewer is null then
+    return jsonb_build_object('ok', false, 'error', 'login_required');
+  end if;
+  delete from public.push_subscriptions
+  where user_id = viewer and (p_endpoint is null or endpoint = p_endpoint);
+  get diagnostics removed = row_count;
+  return jsonb_build_object('ok', true, 'removed', removed);
+end;
+$$;
+
+-- 시험 알림을 보낼 때 쓰는 내 브라우저 목록(본인 것만).
+create function public.my_push_targets()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth
+  ) order by s.created_at), '[]'::jsonb)
+  from public.push_subscriptions s
+  where s.user_id = (select auth.uid());
+$$;
+
+-- 3. 서버 전용: 매물 갱신 1회에서 알림 받을 구독 회원 브라우저 모으기 -------------------
+-- 대상: 구독 중(메일과 같은 기준) + 이번 갱신에 조건에 맞는 새 매물이 있음 + 브라우저 알림 켬.
+-- 메일 동의와는 따로 본다(브라우저 알림은 회원이 브라우저에서 직접 허락한 것).
+create function public.push_collect_batch(p_run uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with batch as (
+    select batch_id from public.agent_runs where id = p_run
+  ), changes as (
+    select v.listing_id, l.listing_data
+    from public.listing_versions v
+    join public.listings l on l.id = v.listing_id
+    where v.batch_id = (select batch_id from batch)
+      and v.change_type in ('new', 'relisted')
+      and l.status = 'active'
+  ), members as (
+    select p.id, coalesce(pref.filters, '{}'::jsonb) as filters
+    from public.profiles p
+    left join public.user_preferences pref on pref.user_id = p.id
+    where p.deleted_at is null
+      and exists (
+        select 1 from public.subscriptions s
+        where s.user_id = p.id
+          and (
+            (s.status in ('active', 'canceled') and s.current_period_end > now())
+            or (s.status = 'past_due' and s.grace_until > now())
+          )
+      )
+      and exists (select 1 from public.push_subscriptions ps where ps.user_id = p.id)
+  ), built as (
+    select m.id,
+      (select count(*)::integer from changes c
+       where public.mail_listing_matches(m.filters, c.listing_data)) as new_total,
+      (select c.listing_data from changes c
+       where public.mail_listing_matches(m.filters, c.listing_data)
+       order by public.pipeline_num(c.listing_data ->> 'rent') nulls last, c.listing_id
+       limit 1) as top
+    from members m
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'user_id', b.id, 'endpoint', ps.endpoint, 'p256dh', ps.p256dh, 'auth', ps.auth,
+    'new_total', b.new_total, 'top', b.top
+  ) order by b.id, ps.created_at), '[]'::jsonb)
+  from built b
+  join public.push_subscriptions ps on ps.user_id = b.id
+  where b.new_total > 0;
+$$;
+
+-- 보낸 결과 기록: 성공이면 보낸 시각, 브라우저가 알림을 끈 경우(404·410)면 주소를 지운다.
+create function public.push_mark_result(p_endpoint text, p_gone boolean default false)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_gone then
+    delete from public.push_subscriptions where endpoint = p_endpoint;
+  else
+    update public.push_subscriptions set last_sent_at = now() where endpoint = p_endpoint;
+  end if;
+end;
+$$;
+
+-- 4. 실행 권한 ----------------------------------------------------------------
+revoke all on function public.push_subscribe(text, text, text) from public, anon, authenticated;
+revoke all on function public.push_unsubscribe(text) from public, anon, authenticated;
+revoke all on function public.my_push_targets() from public, anon, authenticated;
+revoke all on function public.push_collect_batch(uuid) from public, anon, authenticated;
+revoke all on function public.push_mark_result(text, boolean) from public, anon, authenticated;
+
+grant execute on function public.push_subscribe(text, text, text) to authenticated;
+grant execute on function public.push_unsubscribe(text) to authenticated;
+grant execute on function public.my_push_targets() to authenticated;
+grant execute on function public.push_collect_batch(uuid) to service_role;
+grant execute on function public.push_mark_result(text, boolean) to service_role;
+
+-- ===================== 32번: 20261201143000_browser_alerts_listing.sql =====================
+-- 브라우저 알림: 알림을 누르면 대표 매물 상세로 가도록, 알림 대상에 대표 매물 번호(top_id)를 함께 넘긴다.
+-- 20261201120000_browser_alerts.sql 의 push_collect_batch 를 새 버전으로 바꾼다(그 파일은 고치지 않음).
+-- 대표 매물 고르는 기준은 그대로(조건 맞는 새 매물 중 월세 낮은 순). 권한도 그대로 유지된다.
+-- 되돌리기: supabase/rollback/20261201143000_browser_alerts_listing_rollback.sql
+
+create or replace function public.push_collect_batch(p_run uuid)
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  with batch as (
+    select batch_id from public.agent_runs where id = p_run
+  ), changes as (
+    select v.listing_id, l.listing_data
+    from public.listing_versions v
+    join public.listings l on l.id = v.listing_id
+    where v.batch_id = (select batch_id from batch)
+      and v.change_type in ('new', 'relisted')
+      and l.status = 'active'
+  ), members as (
+    select p.id, coalesce(pref.filters, '{}'::jsonb) as filters
+    from public.profiles p
+    left join public.user_preferences pref on pref.user_id = p.id
+    where p.deleted_at is null
+      and exists (
+        select 1 from public.subscriptions s
+        where s.user_id = p.id
+          and (
+            (s.status in ('active', 'canceled') and s.current_period_end > now())
+            or (s.status = 'past_due' and s.grace_until > now())
+          )
+      )
+      and exists (select 1 from public.push_subscriptions ps where ps.user_id = p.id)
+  ), built as (
+    select m.id,
+      (select count(*)::integer from changes c
+       where public.mail_listing_matches(m.filters, c.listing_data)) as new_total,
+      (select jsonb_build_object('id', c.listing_id, 'data', c.listing_data) from changes c
+       where public.mail_listing_matches(m.filters, c.listing_data)
+       order by public.pipeline_num(c.listing_data ->> 'rent') nulls last, c.listing_id
+       limit 1) as picked
+    from members m
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'user_id', b.id, 'endpoint', ps.endpoint, 'p256dh', ps.p256dh, 'auth', ps.auth,
+    'new_total', b.new_total, 'top', b.picked -> 'data', 'top_id', b.picked ->> 'id'
+  ) order by b.id, ps.created_at), '[]'::jsonb)
+  from built b
+  join public.push_subscriptions ps on ps.user_id = b.id
+  where b.new_total > 0;
+$$;
