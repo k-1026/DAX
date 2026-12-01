@@ -167,3 +167,4 @@
 | 14:10 | Vercel(dax) Production NEXT_PUBLIC_SUPABASE_URL = https://uvepib… (시험 nzlbbr 아님 → 실서비스 dax로 보임) / 실서비스 Supabase Resume 실패 | 'Unable to resume': 내 계정(Owner·관리자)으로 켜 둘 수 있는 무료 프로젝트는 모든 조직 합쳐 2개까지. 어제 시험 DB 조직(jce0305) Owner가 된 것도 셈에 들어갔을 가능성 → 어떤 프로젝트가 세어지는지 목록부터 확인 | (이 커밋) |
 | 14:13 | 시험 조직(jce0305)에서 내 역할을 Owner → Developer로 낮춤 (방법 A) | 무료 2개 한도에서 시험 창고가 빠짐 → 실서비스 dax Resume 다시 시도 | (이 커밋) |
 | 14:23 | 프로젝트 'dcmeoh-web's' Resume 성공 (Healthy) | ⚠️ 주소가 https://hbxaem… → Vercel 실서비스(dax) 환경변수의 https://uvepib…와 다름. 시험 nzlbbr과도 다름 → 진짜 실서비스 창고가 어느 것인지 확인 필요(옛 main 로그인 앱은 uvepib를 씀) | (이 커밋) |
+| 14:28 | uvepib 창고 찾음: 'dcmeoh-web's Project'(Healthy), Vercel 실서비스가 쓰는 곳 → **실서비스 창고 = uvepib**로 결정 | 방금 연 hbxaem(dcmeoh-web's)은 실서비스 아님 → 나중에 다시 Pause해서 한도 비우기. uvepib는 'No backups'(무료라 자동 백업 없음) → 파일마다 되돌리기 SQL로 대비. 다음: uvepib에서 적용확인.sql(보기만) | (이 커밋) |
