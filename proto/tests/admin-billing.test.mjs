@@ -27,7 +27,7 @@ test('몇 개월째: 이어서 결제하면 끝나는 날만 1개월씩 늘어�
   assert.equal(monthsBetween('2026-11-30T16:00:00Z', '2027-01-01T16:00:00Z'), 1);
 });
 
-test('지금 상태: 한 사람은 한 번만 세고, 해지 예약·7일 안 종료·장기 고객을 나눈다', () => {
+test('지금 상태: 한 사람은 한 번만 세고, 해지 예약을 먼저 가른 뒤 7일 안 만료·여유 있음으로 나눈다', () => {
   const rows = [
     sub('u1', 'active', NOW - 10 * DAY, NOW + 20 * DAY),
     sub('u2', 'canceled', NOW - 25 * DAY, NOW + 5 * DAY), // 해지 예약 + 7일 안 종료
@@ -36,7 +36,7 @@ test('지금 상태: 한 사람은 한 번만 세고, 해지 예약·7일 안 �
     sub('u4', 'active', NOW - 40 * DAY, NOW - DAY), // 이미 끝남
   ];
   const s = statusParts(rows, 10, NOW);
-  assert.deepEqual(s, { members: 10, subscribers: 3, active: 2, cancelReserved: 1, endingSoon: 1, longTerm: 1 });
+  assert.deepEqual(s, { members: 10, subscribers: 3, relaxed: 2, endingSoon: 0, cancelReserved: 1, longTerm: 1 });
 });
 
 test('몇 개월째: 구간별로 나누고, 1개월째는 처음 구독(신규)과 돌아온 사람(복귀)을 가른다', () => {
@@ -113,4 +113,19 @@ test('월별: 결제 기록이 시작된 달보다 앞은 표에 넣지 않고, 
   const orders = [order('a', 'paid', '2026-11-04T03:00:00Z')];
   assert.deepEqual(monthlyParts(orders, NOW, 12).rows.map((row) => row.key), ['2026-12', '2026-11']);
   assert.deepEqual(monthlyParts([], NOW, 3), { rows: [], firstKey: null, total: { payments: 0, newcomers: 0, returners: 0, renewals: 0, failures: 0, amount: 0, refund: 0, net: 0 } });
+});
+
+test('지금 상태: 해지한 사람은 7일 안에 끝나도 해지 예약에만 들어가고, 세 무리를 더하면 구독 중', () => {
+  const rows = [
+    sub('relaxed', 'active', NOW - 10 * DAY, NOW + 20 * DAY),
+    sub('soon', 'active', NOW - 27 * DAY, NOW + 3 * DAY),
+    sub('soon2', 'past_due', NOW - 40 * DAY, NOW - DAY, NOW + 3600_000),
+    sub('cancelFar', 'canceled', NOW - 15 * DAY, NOW + 15 * DAY),
+    sub('cancelSoon', 'canceled', NOW - 28 * DAY, NOW + 2 * DAY),
+  ];
+  const s = statusParts(rows, 5, NOW);
+  assert.equal(s.relaxed, 1);
+  assert.equal(s.endingSoon, 2);
+  assert.equal(s.cancelReserved, 2);
+  assert.equal(s.relaxed + s.endingSoon + s.cancelReserved, s.subscribers);
 });

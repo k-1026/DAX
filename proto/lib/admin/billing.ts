@@ -37,9 +37,12 @@ export function monthsBetween(startIso: string, endIso: string) {
 export type StatusParts = {
   members: number;
   subscribers: number;
-  active: number;
-  cancelReserved: number;
+  /** 여유 있음: 해지하지 않았고 끝나는 날까지 7일 넘게 남음 */
+  relaxed: number;
+  /** 7일 안 만료(재결제 안내 대상): 해지하지 않았고 7일 안에 끝남 */
   endingSoon: number;
+  /** 해지 예약(해지 의사): 해지 버튼을 누름. 남은 기간과 상관없음 */
+  cancelReserved: number;
   longTerm: number;
 };
 
@@ -54,20 +57,24 @@ function liveByUser(rows: SubscriptionRow[], now: number) {
   return live;
 }
 
-/** ① 지금 상태: 오늘 기준 구독 중·해지 예약·7일 안에 끝남·장기 고객(3개월 이상) 수. 한 사람은 한 번만 센다. */
+/**
+ * ① 지금 상태. 구독자 한 사람을 겹치지 않게 한 무리에만 넣는다:
+ * 해지 버튼을 눌렀으면 해지 예약 → 아니면 7일 안에 끝나면 7일 안 만료 → 둘 다 아니면 여유 있음.
+ * 그래서 여유 있음 + 7일 안 만료 + 해지 예약 = 구독 중. 장기 고객(3개월 이상)은 따로 센다.
+ */
 export function statusParts(rows: SubscriptionRow[], members: number, now: number): StatusParts {
   const live = liveByUser(rows, now);
-  let active = 0;
-  let cancelReserved = 0;
+  let relaxed = 0;
   let endingSoon = 0;
+  let cancelReserved = 0;
   let longTerm = 0;
   for (const row of live.values()) {
     if (row.status === "canceled") cancelReserved += 1;
-    else active += 1;
-    if (new Date(row.current_period_end).getTime() - now <= 7 * DAY) endingSoon += 1;
+    else if (new Date(row.current_period_end).getTime() - now <= 7 * DAY) endingSoon += 1;
+    else relaxed += 1;
     if (monthsBetween(row.current_period_start, row.current_period_end) >= 3) longTerm += 1;
   }
-  return { members, subscribers: live.size, active, cancelReserved, endingSoon, longTerm };
+  return { members, subscribers: live.size, relaxed, endingSoon, cancelReserved, longTerm };
 }
 
 export type MonthsParts = {

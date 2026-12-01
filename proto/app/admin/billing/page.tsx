@@ -15,10 +15,13 @@ const toneText: Record<Tone, string> = { ok: "text-ok", warn: "text-warn", "": "
 const n = (value: number) => value.toLocaleString("ko-KR");
 const pct = (part: number, whole: number) => (whole > 0 ? Math.min(100, Math.round((part / whole) * 100)) : 0);
 
-function Tile({ label, value, hint, tone = "" }: { label: string; value: string; hint?: string; tone?: Tone }) {
+function Tile({ label, value, hint, tone = "", dot }: { label: string; value: string; hint?: string; tone?: Tone; dot?: string }) {
   return (
     <div className="rounded-xl bg-soft px-3 py-2.5">
-      <p className="text-xs text-muted">{label}</p>
+      <p className="text-xs text-muted">
+        {dot && <i className="mr-1 inline-block size-2 rounded-sm align-[1px]" style={{ background: dot }} aria-hidden="true" />}
+        {label}
+      </p>
       <p className="mt-0.5">
         <span className="text-xl font-medium">{value}</span>
         {hint && <span className={`ml-1.5 text-xs ${toneText[tone]}`}>{hint}</span>}
@@ -44,8 +47,20 @@ function Divider() {
   return <div className="mb-3 border-t border-line" />;
 }
 
-const GREEN = "#2e9e5b";
+// ① 막대 세 색: 여유 있음 → 재결제 안내 대상 → 해지 의사
+const GREEN = "#1D9E75";
+const ORANGE = "#EF9F27";
 const PURPLE = "#7F77DD";
+
+/** ① 막대 한 칸. 칸 안에 이름과 숫자를 쓰고, 좁아서 안 들어가면 숨긴다(아래 색 설명 줄에 항상 있음). */
+function Segment({ value, color, ink, label }: { value: number; color: string; ink: string; label: string }) {
+  if (value <= 0) return null;
+  return (
+    <div className="flex min-w-0 items-center overflow-hidden px-2" style={{ flexGrow: value, flexBasis: 0, background: color, color: ink }} title={`${label} ${value}명`}>
+      <span className="truncate text-xs">{label} {n(value)}</span>
+    </div>
+  );
+}
 
 const MONTH_RANGES = [3, 6, 12] as const;
 const won = (value: number) => `${n(value)}원`;
@@ -142,24 +157,32 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
           <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2.5">
             <Tile label="구독 중" value={`${n(s.subscribers)}명`} hint={s.members > 0 ? `회원의 ${pct(s.subscribers, s.members)}%` : ""} />
             <Tile label="장기 고객 (3개월 이상)" value={`${n(s.longTerm)}명`} hint={s.subscribers > 0 ? `구독자의 ${pct(s.longTerm, s.subscribers)}%` : ""} tone="ok" />
-            <Tile label="해지 예약 (기간 남음)" value={`${n(s.cancelReserved)}명`} hint="끝나면 일반 회원" />
-            <Tile label="7일 안에 끝나는 구독" value={`${n(s.endingSoon)}명`} />
+            <Tile label="7일 안 만료" value={`${n(s.endingSoon)}명`} hint="재결제 안내 대상" dot={ORANGE} />
+            <Tile label="해지 예약" value={`${n(s.cancelReserved)}명`} hint="해지 의사" dot={PURPLE} />
           </div>
           {s.subscribers === 0 ? (
             <p className="mt-3 text-sm text-muted">아직 구독 중인 사람이 없어요.</p>
           ) : (
             <>
-              <div className="mt-3.5 flex h-3 w-full overflow-hidden rounded-full bg-soft" role="img" aria-label={`이용 중 ${s.active}명, 해지 예약 ${s.cancelReserved}명`}>
-                {s.active > 0 && <div style={{ flexGrow: s.active, background: GREEN }} />}
-                {s.cancelReserved > 0 && <div style={{ flexGrow: s.cancelReserved, background: PURPLE }} />}
+              <div
+                className="mt-3.5 flex h-6 w-full overflow-hidden rounded-md bg-soft"
+                role="img"
+                aria-label={`여유 있음 ${s.relaxed}명, 재결제 안내 대상 ${s.endingSoon}명, 해지 의사 ${s.cancelReserved}명`}
+              >
+                <Segment value={s.relaxed} color={GREEN} ink="#E1F5EE" label="여유 있음" />
+                <Segment value={s.endingSoon} color={ORANGE} ink="#412402" label="재결제 안내 대상" />
+                <Segment value={s.cancelReserved} color={PURPLE} ink="#EEEDFE" label="해지 의사" />
               </div>
               <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-                <li><i className="mr-1 inline-block size-2 rounded-sm" style={{ background: GREEN }} />이용 중 {n(s.active)}명</li>
-                <li><i className="mr-1 inline-block size-2 rounded-sm" style={{ background: PURPLE }} />해지 예약 {n(s.cancelReserved)}명</li>
+                <li><i className="mr-1 inline-block size-2 rounded-sm" style={{ background: GREEN }} />여유 있음 {n(s.relaxed)}명</li>
+                <li><i className="mr-1 inline-block size-2 rounded-sm" style={{ background: ORANGE }} />재결제 안내 대상 {n(s.endingSoon)}명</li>
+                <li><i className="mr-1 inline-block size-2 rounded-sm" style={{ background: PURPLE }} />해지 의사 {n(s.cancelReserved)}명</li>
               </ul>
             </>
           )}
-          <p className="mt-2.5 text-xs text-faint">구독 중 = 이용 중 + 해지 예약(기간이 남은 사람). 전체 회원은 관리자 계정을 뺀 {n(s.members)}명 기준이에요.</p>
+          <p className="mt-2.5 text-xs text-faint">
+            한 사람은 한 색에만 들어가요: 해지 버튼을 눌렀으면 해지 의사, 아니면서 7일 안에 끝나면 재결제 안내 대상, 둘 다 아니면 여유 있음. 세 색을 더하면 구독 중이에요. 전체 회원은 관리자 계정을 뺀 {n(s.members)}명 기준이에요.
+          </p>
         </>
       )}
     </section>
