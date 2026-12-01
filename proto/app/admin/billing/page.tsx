@@ -178,7 +178,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
     <section className="card p-4">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <Heading tag="③" title="월별 결제·수익" know="달마다 새로 온 사람(신규), 돌아온 사람(복귀), 이어서 결제한 사람(연장)이 몇 명인지, 지난달 구독자 중 몇 %가 이어서 결제했는지, 환불을 뺀 실제 수익이 얼마인지" />
-        <nav className="flex gap-0.5 rounded-[10px] bg-soft p-0.5" aria-label="월별 표 기간">
+        <nav className="mb-4 flex gap-0.5 rounded-[10px] bg-soft p-0.5" aria-label="월별 표 기간">
           {MONTH_RANGES.map((value) => (
             <Link
               key={value}
