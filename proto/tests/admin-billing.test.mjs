@@ -106,13 +106,13 @@ test('월별: 신규·복귀·연장, 연장률 분모, 실패·미완료 구분
     { current: dec.current, churned: dec.churned, payers: dec.payers, newcomers: dec.newcomers, returners: dec.returners, renewals: dec.renewals, amount: dec.amount, refund: dec.refund, net: dec.net },
     { current: true, churned: null, payers: 2, newcomers: 0, returners: 1, renewals: 1, amount: 19800, refund: 9900, net: 9900 },
   );
-  assert.deepEqual(p.total, { payments: 7, payers: 3, newcomers: 3, returners: 1, renewals: 2, churned: 1, failures: 1, amount: 69300, refund: 9900, net: 59400 });
+  assert.deepEqual(p.total, { payments: 7, payers: 3, newcomers: 3, returners: 1, renewals: 2, churned: 1, failures: 1, amount: 69300, refund: 9900, net: 59400, deletedPayments: 0 });
 });
 
 test('월별: 결제 기록이 시작된 달보다 앞은 표에 넣지 않고, 기록이 없으면 빈 표', () => {
   const orders = [order('a', 'paid', '2026-11-04T03:00:00Z')];
   assert.deepEqual(monthlyParts(orders, NOW, 12).rows.map((row) => row.key), ['2026-12', '2026-11']);
-  assert.deepEqual(monthlyParts([], NOW, 3), { rows: [], firstKey: null, total: { payments: 0, payers: 0, newcomers: 0, returners: 0, renewals: 0, churned: 0, failures: 0, amount: 0, refund: 0, net: 0 } });
+  assert.deepEqual(monthlyParts([], NOW, 3), { rows: [], firstKey: null, total: { payments: 0, payers: 0, newcomers: 0, returners: 0, renewals: 0, churned: 0, failures: 0, amount: 0, refund: 0, net: 0, deletedPayments: 0 } });
 });
 
 test('지금 상태: 해지한 사람은 7일 안에 끝나도 해지 예약에만 들어가고, 세 무리를 더하면 구독 중', () => {
@@ -231,4 +231,24 @@ test('이탈: 지난달 결제했지만 이번 달 안 한 사람, 누적은 달
   assert.equal(byKey['2026-11'].churned, byKey['2026-11'].prevPayers - byKey['2026-11'].renewals);
   assert.equal(byKey['2026-12'].churned, null); // 진행 중
   assert.equal(p.total.churned, 2);
+});
+
+test('탈퇴한 회원(회원 연결이 빈 결제 기록): 사람 수에서 빼고 결제 건수로 따로, 돈은 그대로 센다', () => {
+  const orders = [
+    order('a', 'paid', '2026-11-05T03:00:00Z'),
+    order(null, 'paid', '2026-11-06T03:00:00Z'),
+    order(null, 'paid', '2026-11-07T03:00:00Z'),
+    order(null, 'paid', '2026-12-01T00:30:00Z'),
+  ];
+  const p = monthlyParts(orders, NOW, 3);
+  const nov = p.rows.find((row) => row.key === '2026-11');
+  assert.equal(nov.payers, 1);
+  assert.equal(nov.payments, 3);
+  assert.equal(p.total.payers, 1);
+  assert.equal(p.total.deletedPayments, 3);
+  assert.equal(p.total.amount, 4 * 9900);
+});
+
+test('결제 기록: 탈퇴한 회원은 "탈퇴한 회원"으로 보여 준다', () => {
+  assert.equal(payerLabel({ user_id: null, profiles: null }), '탈퇴한 회원');
 });
