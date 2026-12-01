@@ -161,3 +161,4 @@
 | 12:09 | 브라우저 알림 migration 실행 중 '위험한 작업(destructive)' 경고 | 확인: delete·update는 함수 본문 안(72·155·157줄, 회원이 알림 끌 때 쓰는 매뉴얼)이라 지금 지우는 것 없음. revoke는 방금 만든 표·함수의 기본 권한을 빼는 것, alter는 새 표에 보안 규칙 켜기 → Run query 눌러도 됨 | (이 커밋) |
 | 12:11 | 브라우저 알림 migration 시험 DB 적용 완료 (e0407fb 고정 링크) | 공사 후 확인: 알림주소표_생김=true, 알림함수_개수=5 ✅ | (이 커밋) |
 | 12:19 | 내 브랜치 목록 정리 | claude/fervent-lovelace-hfki3c(이 세션 기록장), feat/db-apply-1201(다른 세션 PR #11), new(팀 기준, 보호됨), claude/blissful-gates-2ue0td(11/30 오전 중복본, PR #6로 대체 → 지워도 됨, 확인 후), 발표·지해나·old-main(옛 작업, new에 없는 커밋 있음 → 그대로 둠). 스코어링 브랜치는 아직 GitHub에 안 올라옴 | (이 커밋) |
+| 12:29 | 실서비스 Vercel(dax) 확인 | 실서비스 주소 = https://dax-mocha.vercel.app (Production, main 483a64b, 11/19 배포, 지금은 옛 web 앱). cron_jobs.sql 예시 주소와 같음 | (이 커밋) |
