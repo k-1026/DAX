@@ -277,14 +277,21 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
           <table className="w-full border-collapse text-[0.8125rem]">
             <thead>
               <tr>
+                <th className="border-b-0 px-2.5 pt-1" />
+                <th colSpan={6} className="border-b-2 border-line px-2.5 pb-1 pt-1 text-center text-xs font-medium text-ink">사람</th>
+                <th className="w-3 border-b-0" />
+                <th colSpan={5} className="border-b-2 border-line px-2.5 pb-1 pt-1 text-center text-xs font-medium text-ink">돈</th>
+              </tr>
+              <tr>
                 <th className={th}>달</th>
-                <th className={`${th} ${r}`}>결제 건수</th>
                 <th className={`${th} ${r}`}>결제한 사람</th>
                 <th className={`${th} ${r}`}>신규</th>
                 <th className={`${th} ${r}`}>복귀</th>
                 <th className={`${th} ${r}`}>연장</th>
                 <th className={`${th} ${r}`}>연장률</th>
                 <th className={`${th} ${r}`}>이탈</th>
+                <th className={`${th} w-3 px-0`} />
+                <th className={`${th} ${r}`}>결제 건수</th>
                 <th className={`${th} ${r}`}>결제 실패</th>
                 <th className={`${th} ${r}`}>결제 금액</th>
                 <th className={`${th} ${r}`}>환불</th>
@@ -298,13 +305,14 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
                     {monthYearLabel(row.key, nowKey)}
                     {row.current && <span className="ml-1 text-xs text-faint">(진행 중)</span>}
                   </td>
-                  <td className={`${td} ${r}`}>{n(row.payments)}건</td>
                   <td className={`${td} ${r}`}>{n(row.payers)}명</td>
                   <td className={`${td} ${r}`}>{n(row.newcomers)}명</td>
                   <td className={`${td} ${r}`}>{n(row.returners)}명</td>
                   <td className={`${td} ${r}`}>{n(row.renewals)}명</td>
                   <td className={`${td} ${r}`}><RenewalCell row={row} /></td>
                   <td className={`${td} ${r}`}><ChurnCell row={row} /></td>
+                  <td className={`${td} w-3 px-0`} />
+                  <td className={`${td} ${r}`}>{n(row.payments)}건</td>
                   <td className={`${td} ${r}`}>{n(row.failures)}건</td>
                   <td className={`${td} ${r}`}>{won(row.amount)}</td>
                   <td className={`${td} ${r} ${row.refund > 0 ? "text-bad" : ""}`}>{row.refund > 0 ? `−${won(row.refund)}` : "0원"}</td>
@@ -312,30 +320,14 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
                 </tr>
               ))}
             </tbody>
-            <tfoot className="font-medium">
-              <tr>
-                <td className={`${td} border-b-0`}>
-                  누적 <span className="text-xs font-normal text-faint">({monthly.firstKey ? monthYearLabel(monthly.firstKey, nowKey) : ""}부터)</span>
-                </td>
-                <td className={`${td} ${r} border-b-0`}>{n(monthly.total.payments)}건</td>
-                <td className={`${td} ${r} border-b-0`}>{n(monthly.total.payers)}명</td>
-                <td className={`${td} ${r} border-b-0 text-faint`}>–</td>
-                <td className={`${td} ${r} border-b-0 text-faint`}>–</td>
-                <td className={`${td} ${r} border-b-0 text-faint`}>–</td>
-                <td className={`${td} ${r} border-b-0 text-faint`}>-</td>
-                <td className={`${td} ${r} border-b-0`}>{n(monthly.total.churned)}명</td>
-                <td className={`${td} ${r} border-b-0`}>{n(monthly.total.failures)}건</td>
-                <td className={`${td} ${r} border-b-0`}>{won(monthly.total.amount)}</td>
-                <td className={`${td} ${r} border-b-0 ${monthly.total.refund > 0 ? "text-bad" : ""}`}>{monthly.total.refund > 0 ? `−${won(monthly.total.refund)}` : "0원"}</td>
-                <td className={`${td} ${r} border-b-0`}>{won(monthly.total.net)}</td>
-              </tr>
-            </tfoot>
           </table>
         </div>
-        <p className="mt-2.5 text-sm">
-          이 기간에 <span className="font-medium">복귀한 적 있는 사람 {n(monthly.total.returners)}명</span> ·{" "}
-          <span className="font-medium">연장한 적 있는 사람 {n(monthly.total.renewals)}명</span>{" "}
-          <span className="text-xs text-faint">(한 사람이 둘 다일 수 있어요)</span>
+        <p className="mt-2.5 rounded-[10px] bg-soft px-3 py-2 text-sm">
+          <span className="font-medium">지금까지</span>{" "}
+          <span className="text-xs text-faint">({monthly.firstKey ? monthYearLabel(monthly.firstKey, nowKey) : ""}부터)</span>
+          : 결제한 사람 <span className="font-medium">{n(monthly.total.payers)}명</span> · 결제 <span className="font-medium">{n(monthly.total.payments)}건</span> · 순수익{" "}
+          <span className="font-medium">{won(monthly.total.net)}</span>{" "}
+          <span className="text-xs text-muted">(환불 {won(monthly.total.refund)})</span>
         </p>
         </>
       )}
@@ -343,7 +335,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
         <p className="mt-2.5 text-xs text-faint">{monthYearLabel(monthly.firstKey, nowKey)}부터 결제 기록이 있어서 그 전 달은 표에 없어요.</p>
       )}
       <p className="mt-2.5 text-xs text-faint">
-        복귀 = 끊겼다가 다시 결제한 사람, 연장 = 지난달에 이어서 결제한 사람이에요. 이탈 = 지난달 결제했지만 이번 달 결제하지 않은 사람이에요. 순수익은 PG 수수료를 빼기 전 금액이에요. 누적 줄의 결제한 사람은 같은 사람을 한 번만 세요.
+        복귀 = 끊겼다가 다시 결제한 사람, 연장 = 지난달에 이어서 결제한 사람, 이탈 = 지난달 결제했지만 이번 달 결제하지 않은 사람이에요. 순수익은 PG 수수료를 빼기 전 금액이에요.
       </p>
     </section>
 
