@@ -240,3 +240,4 @@
 | 11:05 | PR #26 머지(→new). Supabase(uvepib) Site URL = dax-beta-orcin 저장됨, Redirect URLs에 'https://dax-beta-orcin.vercel.app'(끝에 /** 없음) | new→main PR 올림(충돌 0). Redirect URL은 로그인 돌아오는 주소(/auth/callback)까지 허용하도록 /** 붙인 것 추가 필요 | (이 커밋) |
 | 11:08 | PR #27 머지(11:07) → main에 업종 버그 수정 들어감, 실서비스 자동 재배포 / Supabase Redirect URLs에 https://dax-beta-orcin.vercel.app/** 추가 완료 | 다음: 실서비스에서 업종 점수·로그인 확인 | (이 커밋) |
 | 11:12 | 실서비스 확인 | ✅ 업종(사무업무) 고르면 점수 81·76·75로 추천순 정렬됨, ✅ 이메일 가입 됨. 남은 것: 상세 '점수 근거'는 화면이 고정 글자라 안 나옴(미구현, 점수 내역 score_detail은 DB에 있음), 지도는 카카오 지도 키 없어서 안 뜸(A 값 + 허용 도메인 필요) | (이 커밋) |
+| 11:24 | 상세 '점수 근거' 만들기(B안) | DB 함수 listing_score_detail(20261202020000, 지문 cf2cfc8fa1e0, 6aa1a62) + 서버 도우미 + 상세 화면(업종별 총점, 펼치면 항목별 점수). 연습 DB 확인·테스트 154개 통과 → PR 올림. 다음: 시험 DB·실서비스 DB에 함수 적용 → PR 머지 → new→main | (이 커밋) |
