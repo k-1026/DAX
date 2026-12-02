@@ -267,3 +267,4 @@
 | 15:25 | 관리자 공사 전 확인 → 0줄 | 실서비스에 그 이메일로 된 계정 없음 → D가 시험 사이트에 로그인했거나, 카카오·구글로 다른 이메일 사용 가능. 실서비스 가입자 목록(가린 이메일·가입 방법) 확인 | (이 커밋) |
 | 15:27 | 🎉 실서비스 예약 실행 200 (15:20·15:25) | 단, 점검 결과 failing:["site"] → 점검이 NEXT_PUBLIC_SITE_URL로 사이트를 부르는데 Vercel에 이 값이 없어 기본값(localhost:3000)을 불러서 실패. Vercel에 NEXT_PUBLIC_SITE_URL=https://dax-beta-orcin.vercel.app 넣고 재배포(17:30 같이) 필요 | (이 커밋) |
 | 15:32 | 실서비스 가입자 목록 | 5명: rim***@gmail.com(email, 12/2 15:27 KST 가입=D, 방금 가입), dcm***@gmail.com(email, 12/2 10:43=B), kakao 3명(11/18~19 옛 로그인 앱 시절, 그중 1to***@daum.net은 이미 admin). → D 계정 admin으로 진행, 옛 admin은 누구 것인지 팀 확인 | (이 커밋) |
+| 15:33 | 결정: 옛 관리자(1to***@daum.net, 카카오)는 B 본인 계정 → 탈퇴, D(rim***@gmail.com)에게 관리자 | 순서: D admin → 옛 계정 user로 내리기 → Supabase Authentication > Users에서 삭제(되돌릴 수 없음, 본인 확인 후) | (이 커밋) |
