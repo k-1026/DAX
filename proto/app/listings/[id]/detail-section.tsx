@@ -13,6 +13,7 @@ import { getMapPoints } from "@/lib/search/listings";
 import { PlaceLinks } from "@/app/_components/place-links";
 import { ACTION_BUTTON } from "@/app/_components/action-styles";
 import { DetailMemo } from "@/app/_components/detail-memo";
+import { EXCLUDED_LABELS, NOTE_LABELS, getScoreDetail, type ScoreDetail } from "@/lib/listing/score";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -51,7 +52,46 @@ function OutIcon() {
   );
 }
 
-function DetailView({ item, point }: { item: ListingDetail; point: { lat: number; lng: number } | null }) {
+// 점수 근거: 업종별 총점(높은 순)과 항목별 점수. 화면 구성은 디자인 담당이 다듬을 예정이라 기본 모양만 둔다.
+function ScoreReasons({ score }: { score: ScoreDetail | null }) {
+  if (!score || score.items.length === 0) {
+    return <p className="text-sm text-zinc-500">아직 이 매물의 점수가 없어요.</p>;
+  }
+  const label = (key: string) => score.labels[key] ?? key;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-xs text-muted">업종마다 중요하게 보는 항목과 비중이 달라요. 항목 점수(0~100)를 비중대로 합친 값이 총점이에요.</p>
+      {score.items.map((item) => (
+        <details key={item.category_id} className="rounded-lg border border-line px-3 py-2">
+          <summary className="flex cursor-pointer items-center justify-between text-sm">
+            <span className="font-medium">{item.category}</span>
+            <span>{item.total === null ? <span className="text-xs text-muted">점수 없음</span> : `${item.total}점`}</span>
+          </summary>
+          {item.excluded ? (
+            <p className="mt-2 text-xs text-muted">{EXCLUDED_LABELS[item.excluded] ?? item.excluded}</p>
+          ) : (
+            <dl className="mt-2 grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-1 text-xs">
+              {Object.entries(item.factors)
+                .sort(([, a], [, b]) => b.weight - a.weight)
+                .map(([key, factor]) => (
+                  <div key={key} className="contents">
+                    <dt className="text-muted">{label(key)}</dt>
+                    <dd className="text-muted">비중 {factor.weight}%</dd>
+                    <dd className="text-right">{factor.score === null ? "정보 없음" : `${factor.score}점`}</dd>
+                  </div>
+                ))}
+            </dl>
+          )}
+          {item.notes.map((note) => (
+            <p key={note} className="mt-1 text-xs text-muted">{NOTE_LABELS[note] ?? note}</p>
+          ))}
+        </details>
+      ))}
+    </div>
+  );
+}
+
+function DetailView({ item, point, score }: { item: ListingDetail; point: { lat: number; lng: number } | null; score: ScoreDetail | null }) {
   const d = item.data;
   const guest = item.tier === "guest";
   const confirmedDays = daysSince(d.confirmed_at);
@@ -181,7 +221,7 @@ function DetailView({ item, point }: { item: ListingDetail; point: { lat: number
       </Section>
 
       <Section title="점수 근거">
-        <p className="text-sm text-zinc-500">미확정 · 점수 기준이 정해지면 업종별 점수와 근거가 이곳에 표시돼요.</p>
+        <ScoreReasons score={score} />
       </Section>
 
       <Section title="이 매물 평가하기">
@@ -242,7 +282,7 @@ export async function DetailSection({ id, token }: { id: string; token?: string 
       </p>
     );
   }
-  const points = await getMapPoints([result.id], result.tier === "guest");
-  return <SavedProvider state={savedState}><DetailView item={result} point={points?.[0] ?? null} /></SavedProvider>;
+  const [points, score] = await Promise.all([getMapPoints([result.id], result.tier === "guest"), getScoreDetail(result.id)]);
+  return <SavedProvider state={savedState}><DetailView item={result} point={points?.[0] ?? null} score={score} /></SavedProvider>;
 }
 
