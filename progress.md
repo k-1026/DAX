@@ -258,3 +258,4 @@
 | 15:03 | 실서비스 금고(Vault)에 cron_secret·site_url 넣음 | vault.secrets 2줄 확인(값은 안 봄). 다음: cron_jobs.sql 실행 | (이 커밋) |
 | 15:03 | 실서비스 cron_jobs.sql 실행 (f5f80f1 고정 링크) | 결과 schedule 3 → 알람 3개 등록 성공. 다음: 알람 목록·첫 5분 실행(사이트 응답 200) 확인 | (이 커밋) |
 | 15:05 | 실서비스 알람 목록 확인 | 3개 모두 켜짐(mail-maintenance-hourly, monitor-every-5-minutes, weekly-monday-3am-kst). 다음: 5분 알람 사이트 응답 200 확인 | (이 커밋) |
+| 15:14 | 실서비스 5분 알람 실행 확인 | 알람은 울림(succeeded)인데 사이트 응답 401 '인증에 실패했습니다'(15:05, 15:10) → 금고 cron_secret이 Vercel CRON_SECRET과 다름(빈칸·줄바꿈이 같이 들어갔거나 다른 값 복사). 길이·빈칸 확인 후 금고 값 다시 넣기 | (이 커밋) |
