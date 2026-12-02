@@ -202,7 +202,7 @@
 | 2 | Vercel(dax) Root Directory web → proto | ☐ |
 | 3 | 환경변수: NEXT_PUBLIC_SITE_URL, MAIL_MODE=test, SUPABASE_SERVICE_ROLE_KEY(uvepib), 새 값 4개(INGEST·CRON·UNSUBSCRIBE·IP_HASH) | ☐ |
 | 4 | 팀원 값 넣기: C(메일·VAPID 8개), D(토스 2개), A(GEMINI, KAKAO_MAP_KEY + 허용 도메인) | ☐ |
-| 5 | 스코어링 PR #16 머지 확인 → 시험 DB 확인 → 실서비스 묶음 D | ☐ |
+| 5 | 스코어링 PR #16 머지 확인 → 시험 DB 확인 → 실서비스 묶음 D | ✅ 실서비스에 스코어링 4개 들어감 |
 | 6 | new → main PR, 승인, 머지 = 배포 (dax-mocha.vercel.app) | ☐ |
 | 7 | 실서비스 매물 넣기 (Aside 파일, --source naver-snapshot-1105, 실서비스 INGEST_SECRET) | ☐ |
 | 8 | 실서비스 예약 실행 (uvepib 금고에 site_url·cron_secret → cron_jobs.sql) | ☐ |
@@ -215,3 +215,4 @@
 | 09:53 | 구조도 확인: 리뷰(good/bad) → AI 제안 → 관리자 승인 → 스코어링 반영 흐름이 있나? | 있음: 평가·bad 사유·리뷰 저장, AI(Gemini) 리뷰 분류(주 1회), 주간 리포트(사유 분포), 보정안 표, 관리자 승인·반려 버튼. **끊긴 곳 4개**: ① 평가 저장 때 업종(category_id)이 늘 비어 있음 → 업종별 집계 0 ② 보정안 기준값(feedback.proposal_min_reason_pct)=null → 보정안이 안 생김 ③ 조정 크기(adjustment)를 아무도 안 채움(AI는 리뷰 분류만) ④ 승인해도 상태만 바뀌고 새 점수 버전·재계산 없음. good 리뷰로 강화/유지하는 규칙도 없음. 기능 동결(12/1 18시) 지나서 배포 뒤 과제로 정리 | (이 커밋) |
 | 09:57 | 리뷰→스코어링 반영 흐름 끊긴 곳을 GitHub 이슈로 남김 | https://github.com/k-1026/DAX/issues/22 (배포 후 과제). 다음: 실서비스 묶음 D | (이 커밋) |
 | 09:59 | 실서비스 묶음 D 실행 → 오류 'function scoring_interp already exists' | 묶음 전체가 취소돼서 이번 실행으로 바뀐 것은 없음. 스코어링 첫 파일(scoring_v1)이 이미 실서비스에 들어가 있다는 뜻 → 누가/언제 넣었는지, 4개 중 어디까지 들어갔는지 확인 | (이 커밋) |
+| 10:00 | 실서비스 스코어링 상태 확인 | 4개 파일 함수 모두 있음, 점수 버전 v1-1201 active, 업종 8개 → **실서비스 DB 스코어링 적용 완료**(두 번째 Run이 '이미 있음'으로 취소된 것). 실서비스 DB 36개 완료 | (이 커밋) |
