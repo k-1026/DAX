@@ -23,6 +23,9 @@ export function queryFromForm(form: HTMLFormElement): string {
   if (areaMax !== null && areaMax < RANGES.area.max) query.set("area_max", String(areaMax));
   if (deposit !== null && deposit < RANGES.deposit.max) query.set("deposit_max", String(deposit));
   if (rent !== null && rent < RANGES.rent.max) query.set("rent_max", String(rent));
+  // 업종(점수 기준). 비어 있으면 "선택 안 함"이라 싣지 않는다.
+  const category = data.get("category_id");
+  if (category !== null && category !== "") query.set("category_id", String(category));
   const sort = data.get("sort");
   if (sort && sort !== "recommended") query.set("sort", String(sort));
   const text = query.toString();
