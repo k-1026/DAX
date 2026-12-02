@@ -222,3 +222,4 @@
 | 10:09 | Vercel 새 프로젝트 설정 화면 | 팀 2525(Hobby), 이름 dax, main·proto·Next.js 모두 맞음. 환경변수 넣고 Create Project 안내 | (이 커밋) |
 | 10:14 | Vercel 'Optional Integrations: Supabase Add' 화면 | Add 누르지 않기(새 Supabase를 만들거나 다른 이름의 환경변수를 끼워 넣을 수 있음). 환경변수 8개 넣었으면 Deploy | (이 커밋) |
 | 10:28 | 🎉 Vercel 새 프로젝트(팀 2525, dax) Production 배포 성공 (main·proto, 1분) | 첫 화면 뜸, 매물 0건이라 '조건에 맞는 매물이 없어요'(정상). 다음: 주소 확인 → Supabase Auth 주소 등록 → 실서비스 매물 넣기 → 예약 실행 → 관리자 계정 | (이 커밋) |
+| 10:28 | 실서비스 주소 확인 | **https://dax-chi.vercel.app** (Production, main · Merge PR #25, Ready). 다음: Supabase Auth 주소 등록, 매물 넣기 | (이 커밋) |
