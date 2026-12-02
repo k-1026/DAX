@@ -244,3 +244,4 @@
 | 11:30 | 질문: proto가 new·main 둘 다 있어서 내 Vercel 한도를 두 배로 쓰나? | 확인: 두 배는 아니지만 **모든 브랜치 푸시마다** 내 dax 프로젝트가 배포함(fix/category-query, new 머지, feat/score-detail, main 머지 모두 'Vercel – dax' 성공 기록). main 하나만 필요 → Ignored Build Step으로 main만 배포하게 설정 권장 | (이 커밋) |
 | 11:35 | Vercel dax Ignored Build Step = Custom [ "$VERCEL_GIT_COMMIT_REF" != "main" ] / 점수 근거 함수(20261202020000) 시험 DB·실서비스 DB 둘 다 적용 | 공사 후 확인: 실서비스(dcmeoh-web's Project) 식음료 97.0, 시험(demo_d:on) 식음료 97.0 ✅. 다음: PR #28 승인·머지 → new→main | (이 커밋) |
 | 11:37 | PR #28 머지(→new). 질문: new에서 승인되면 main에 자동 머지 안 되나? | 자동 동기화는 main 보호(승인 1명)를 우회해야 하고, 시험 없이 실서비스로 바로 가서 비추천. 대신 new→main '상시 PR'을 열어 두고 올릴 때 승인·머지만 → PR 만듦 | (이 커밋) |
+| 11:43 | 결정: 실서비스 반영은 오후에 한 번(최종본 new → main, PR #29 열어 두기) | 매번 두 번 승인받지 않음. 최종 머지 전: new에 새 DB 파일 있으면 실서비스 DB 먼저 적용(적용확인.sql), 시험 사이트 점검 | (이 커밋) |
