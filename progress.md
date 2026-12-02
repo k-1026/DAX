@@ -255,3 +255,4 @@
 | 14:04 | 질문: A·B·C·D가 각자 로컬에서 다른 화면을 보나? | 화면(코드)은 각자 브랜치·마지막 pull에 따라 다를 수 있음, 데이터는 모두 같은 시험 DB(.env.local). 같은 화면 기준은 시험 사이트(new 최신)와 실서비스(main) | (이 커밋) |
 | 14:47 | 실서비스 예약 실행 등록 시작 | 순서: 공사 전 확인(실서비스 구분·도구) → 금고(site_url=https://dax-beta-orcin.vercel.app, cron_secret=Vercel dax의 CRON_SECRET) → cron_jobs.sql → 확인 | (이 커밋) |
 | 14:59 | 실서비스 예약 실행 공사 전 확인 | 화면 왼쪽 위 dcmeoh-web's Project(조직 D:ON), 사라진 매물 0(실서비스 맞음), 시계 쓸 수 있음, 아직 꺼짐, 금고 이름 0 → 금고 넣기 | (이 커밋) |
+| 15:03 | 실서비스 금고(Vault)에 cron_secret·site_url 넣음 | vault.secrets 2줄 확인(값은 안 봄). 다음: cron_jobs.sql 실행 | (이 커밋) |
