@@ -257,3 +257,4 @@
 | 14:59 | 실서비스 예약 실행 공사 전 확인 | 화면 왼쪽 위 dcmeoh-web's Project(조직 D:ON), 사라진 매물 0(실서비스 맞음), 시계 쓸 수 있음, 아직 꺼짐, 금고 이름 0 → 금고 넣기 | (이 커밋) |
 | 15:03 | 실서비스 금고(Vault)에 cron_secret·site_url 넣음 | vault.secrets 2줄 확인(값은 안 봄). 다음: cron_jobs.sql 실행 | (이 커밋) |
 | 15:03 | 실서비스 cron_jobs.sql 실행 (f5f80f1 고정 링크) | 결과 schedule 3 → 알람 3개 등록 성공. 다음: 알람 목록·첫 5분 실행(사이트 응답 200) 확인 | (이 커밋) |
+| 15:05 | 실서비스 알람 목록 확인 | 3개 모두 켜짐(mail-maintenance-hourly, monitor-every-5-minutes, weekly-monday-3am-kst). 다음: 5분 알람 사이트 응답 200 확인 | (이 커밋) |
