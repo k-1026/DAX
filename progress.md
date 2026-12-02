@@ -248,3 +248,4 @@
 | 11:46 | 최종 머지 17:30으로 결정, 17:10에 이 세션으로 알림 예약(trig_019GTVFG1ndV19BvSMpsvUrg) | 시험 사이트 dax-web은 11:37 new(#28 포함) 배포 성공, 내 dax는 'Canceled by Ignored Build Step'(main만 배포 설정 작동) ✅ | (이 커밋) |
 | 11:49 | 시험 사이트에 점수 근거 보임 ✅. 공실이가 '업종별 점수 준비 중'이라고 함 → 업종 단계 추가 | feat/gongsil-category: 업종→월세→동네→넓이, category_id 주소에 실음, 1번 매물 업종 점수 안내, 문장으로 찾기도 업종 유지. DB 변경 없음, 테스트 154개 통과 → PR 올림 | (이 커밋) |
 | 11:53 | 카카오 지도 키를 B가 직접 하기로 함 | 코드는 카카오 지도 JavaScript 키(NEXT_PUBLIC_KAKAO_MAP_KEY)를 씀. 안내: 카카오 개발자 앱(기존 앱 팀원 초대 또는 새 앱) → JavaScript 키 → 플랫폼 Web 사이트 도메인에 실서비스 주소 → 카카오맵 사용 켜기 → Vercel 환경변수 | (이 커밋) |
+| 12:02 | 발견: PR #29(new→main)를 D가 11:40에 이미 머지함 → 실서비스에 점수 근거(#28) 이미 반영됨(dax-oro0gg6oh, dax-beta-orcin). 상시 PR이 닫혔으니 17:30 최종 반영 때 new→main PR 새로 열어야 함(#30 공실이 등). Redeploy 창: 카카오 키를 저장한 뒤에만 Redeploy | (이 커밋) |
