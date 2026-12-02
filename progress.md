@@ -238,3 +238,4 @@
 | 10:56 | 업종 선택은 보이는데 골라도 결과가 안 바뀜 | 코드 흐름은 정상(화면 category_id → search_listings가 활성 점수 버전·업종으로 점수 붙임, '추천순'일 때만 점수로 정렬). 상세 '점수 근거'는 고정 글자(미구현). 원인 좁히기: 정렬이 '월세 낮은 순'이면 순서는 안 바뀜 → 추천순으로 바꿔 보기 + 실서비스에서 검색 함수 직접 호출로 점수 붙는지 확인 | (이 커밋) |
 | 11:00 | 업종이 안 바뀌는 원인 찾음: proto/lib/search/query.ts의 queryFromForm이 category_id를 주소에 안 실음(화면 코드 버그, DB는 정상). 확인 SQL의 빈 결과는 SQL Editor가 손님(ip 없음)으로 불러서였음 | fix/category-query 3줄 수정, 테스트 154개 통과 → PR(→new) 올림. 머지 후 new→main으로 실서비스 반영 | (이 커밋) |
 | 11:05 | PR #26 머지(→new). Supabase(uvepib) Site URL = dax-beta-orcin 저장됨, Redirect URLs에 'https://dax-beta-orcin.vercel.app'(끝에 /** 없음) | new→main PR 올림(충돌 0). Redirect URL은 로그인 돌아오는 주소(/auth/callback)까지 허용하도록 /** 붙인 것 추가 필요 | (이 커밋) |
+| 11:08 | PR #27 머지(11:07) → main에 업종 버그 수정 들어감, 실서비스 자동 재배포 / Supabase Redirect URLs에 https://dax-beta-orcin.vercel.app/** 추가 완료 | 다음: 실서비스에서 업종 점수·로그인 확인 | (이 커밋) |
