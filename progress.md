@@ -205,7 +205,7 @@
 | 5 | 스코어링 PR #16 머지 확인 → 시험 DB 확인 → 실서비스 묶음 D | ✅ 실서비스에 스코어링 4개 들어감 |
 | 6 | new → main PR, 승인, 머지 = 배포 | ✅ PR #25, dax-beta-orcin.vercel.app |
 | 7 | 실서비스 매물 넣기 (Aside 파일, --source naver-snapshot-1105, 실서비스 INGEST_SECRET) | ✅ 3,414건 |
-| 8 | 실서비스 예약 실행 (uvepib 금고에 site_url·cron_secret → cron_jobs.sql) | ☐ |
+| 8 | 실서비스 예약 실행 (uvepib 금고에 site_url·cron_secret → cron_jobs.sql) | ✅ 5분 점검 200 |
 | 9 | 실서비스 전체 점검, hbxaem 창고 Pause, 3줄 요약 | ☐ |
 | 09:08 | 12/2 시작: 어제 Vercel 배포 한도 때문에 바꾼 게 있는지 GitHub 배포 기록으로 확인 | 12/1 14:58 jay의 dax-web(시험 사이트)이 '하루 배포 한도' 걸림 → 15:18 내 Vercel(2530)에 dax-test 새로 생김(성공), 15:39 dax-ml8r, 16:56 dax-qw5x도 생김 → 17:03쯤 내 계정도 한도(dax·dax-test·dax-qw5x 모두 rate limited). 18:39 new 커밋에서 dax가 처음 성공 → dax의 Root Directory가 proto로 바뀐 것으로 보임. 지금 저장소에 연결된 Vercel 프로젝트 4개(dax, dax-qw5x, dax-test, dax-web)가 푸시마다 배포 → 한도를 빨리 씀 | (이 커밋) |
 | 09:32 | 사용자가 본인 Vercel에 연결된 프로젝트를 모두 삭제함. 목표: 오늘 11시 전 배포 | 실서비스 프로젝트 dax(dax-mocha 주소, 환경변수 2개 포함)도 지워졌다면 → 새 Vercel 프로젝트 만들기(main, Root proto)·환경변수 전부·새 주소를 Supabase 로그인 주소·카카오에 등록해야 함. 스코어링 PR #16은 아직 머지 전 | (이 커밋) |
@@ -268,3 +268,4 @@
 | 15:27 | 🎉 실서비스 예약 실행 200 (15:20·15:25) | 단, 점검 결과 failing:["site"] → 점검이 NEXT_PUBLIC_SITE_URL로 사이트를 부르는데 Vercel에 이 값이 없어 기본값(localhost:3000)을 불러서 실패. Vercel에 NEXT_PUBLIC_SITE_URL=https://dax-beta-orcin.vercel.app 넣고 재배포(17:30 같이) 필요 | (이 커밋) |
 | 15:32 | 실서비스 가입자 목록 | 5명: rim***@gmail.com(email, 12/2 15:27 KST 가입=D, 방금 가입), dcm***@gmail.com(email, 12/2 10:43=B), kakao 3명(11/18~19 옛 로그인 앱 시절, 그중 1to***@daum.net은 이미 admin). → D 계정 admin으로 진행, 옛 admin은 누구 것인지 팀 확인 | (이 커밋) |
 | 15:33 | 결정: 옛 관리자(1to***@daum.net, 카카오)는 B 본인 계정 → 탈퇴, D(rim***@gmail.com)에게 관리자 | 순서: D admin → 옛 계정 user로 내리기 → Supabase Authentication > Users에서 삭제(되돌릴 수 없음, 본인 확인 후) | (이 커밋) |
+| 15:36 | 실서비스 관리자 정리 | D(rim***@gmail.com) role=admin, 옛 B 카카오 계정(1to***@daum.net) role=user → 관리자는 D 한 명 ✅. 옛 계정 삭제(Authentication > Users)는 확인 필요 | (이 커밋) |
