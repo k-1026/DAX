@@ -5,7 +5,8 @@ import { filtersToQuery } from "@/lib/ai/search-text";
 import { outsideAreaMessage } from "@/lib/ai/search-text-ai";
 import { interpretSearchTextSmart } from "@/lib/ai/search-text-gemini";
 import { getAiStatus, consumeAi } from "@/lib/ai/usage";
-import { getAreas } from "@/lib/search/listings";
+import { getAreas, getCategories } from "@/lib/search/listings";
+import { detectCategory } from "@/lib/search/category-words";
 
 export type SentenceResult =
   | { ok: true; chips: string[]; notes: string[]; href: string; remaining: number | null; source: "gemini" | "rule" }
@@ -29,8 +30,16 @@ export async function convertSearchText(text: string): Promise<SentenceResult> {
     };
   }
 
-  const areas = await getAreas();
+  const [areas, categories] = await Promise.all([getAreas(), getCategories().catch(() => [])]);
   const result = await interpretSearchTextSmart(sentence, areas);
+  // 업종 말(카페·학원 등)이 있으면 스코어링 업종으로 맞춰 그 업종 점수로 추천순을 보여 준다.
+  const categoryName = detectCategory(sentence);
+  const category = categoryName ? categories.find((item) => item.name === categoryName) : undefined;
+  if (category) {
+    result.chips.unshift(`업종 ${category.name}`);
+    result.notes = result.notes.filter((note) => !note.startsWith("업종은 아직 미확정"));
+    result.found = true;
+  }
   // 대구 밖 지역을 말하면 조건은 하나도 적용하지 않고 안내만 한다. 횟수는 1회 차감한다(11/30 함께 정함).
   if (result.unknownAreas.length > 0) {
     const used = await consumeAi("ai1_search_text");
@@ -46,5 +55,7 @@ export async function convertSearchText(text: string): Promise<SentenceResult> {
   if (!used.ok) {
     return { ok: false, message: "AI 이용 횟수를 모두 썼어요.", remaining: used.remaining };
   }
-  return { ok: true, chips: result.chips, notes: result.notes, href: filtersToQuery(result.filters), remaining: used.remaining, source: result.source };
+  const base = filtersToQuery(result.filters);
+  const href = category ? `${base}${base.includes("?") ? "&" : "?"}category_id=${category.id}` : base;
+  return { ok: true, chips: result.chips, notes: result.notes, href, remaining: used.remaining, source: result.source };
 }
