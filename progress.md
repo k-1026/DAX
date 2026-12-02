@@ -260,3 +260,4 @@
 | 15:05 | 실서비스 알람 목록 확인 | 3개 모두 켜짐(mail-maintenance-hourly, monitor-every-5-minutes, weekly-monday-3am-kst). 다음: 5분 알람 사이트 응답 200 확인 | (이 커밋) |
 | 15:14 | 실서비스 5분 알람 실행 확인 | 알람은 울림(succeeded)인데 사이트 응답 401 '인증에 실패했습니다'(15:05, 15:10) → 금고 cron_secret이 Vercel CRON_SECRET과 다름(빈칸·줄바꿈이 같이 들어갔거나 다른 값 복사). 길이·빈칸 확인 후 금고 값 다시 넣기 | (이 커밋) |
 | 15:15 | 금고 값 길이 확인 | cron_secret 11글자(빈칸 없음), site_url 33글자 정상 → cron_secret에 진짜 값 대신 이름(CRON_SECRET, 11글자)이 들어간 것으로 보임 → Vercel 값으로 다시 넣기 | (이 커밋) |
+| 15:17 | Vercel CRON_SECRET 화면 확인 | 🔒 Sensitive라 값을 다시 볼 수 없는 것으로 보임 → 새 값을 만들어 Vercel(Edit)과 금고에 똑같이 넣고 Redeploy | (이 커밋) |
