@@ -83,7 +83,7 @@ export function ListingCardView({ card, showScore, n, myRating = null, point = n
         {showScore && (
           <div className="flex shrink-0 flex-col items-center gap-0.5">
             <span className="inline-flex h-14 w-14 items-center justify-center rounded-xl bg-zinc-100 text-sm font-medium dark:bg-zinc-800">
-              {card.score === null ? <span className="text-xs font-normal text-zinc-500">미확정</span> : card.score}
+              {card.score === null ? <span className="text-xs font-normal text-zinc-500">미확정</span> : Math.round(card.score)}
             </span>
             <span className="text-xs text-zinc-500">점수</span>
           </div>

@@ -41,7 +41,7 @@ export function RankList({ items, offset, showScore }: { items: ListingCard[]; o
               </span>
               {showScore && (
                 <span className="flex shrink-0 flex-col items-center">
-                  <span className="text-sm font-medium">{card.score ?? <span className="text-[11px] font-normal text-muted">미확정</span>}</span>
+                  <span className="text-sm font-medium">{card.score === null ? <span className="text-[11px] font-normal text-muted">미확정</span> : Math.round(card.score)}</span>
                   <span className="text-[10px] text-faint">점수</span>
                 </span>
               )}

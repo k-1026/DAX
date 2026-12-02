@@ -30,7 +30,9 @@ import { SavedStudio } from "@/app/_components/saved-studio";
 import { getSavedState } from "@/lib/saved/server";
 import { daysSince } from "@/lib/listing/detail";
 import {
+  type Category,
   getAreas,
+  getCategories,
   FLOOR_OPTIONS,
   getMapPoints,
   type ListingCard,
@@ -114,6 +116,7 @@ function Row({ label, wide, note, children }: { label: string; wide?: boolean; n
 
 function SearchForm({
   areas,
+  categories,
   filters,
   sort,
   canSort,
@@ -127,6 +130,7 @@ function SearchForm({
   wide?: boolean;
   bare?: boolean;
   areas: Record<string, string[]>;
+  categories: Category[];
   filters: SearchFilters;
   sort: SortKey;
   canSort: boolean;
@@ -136,6 +140,7 @@ function SearchForm({
     (filters.gu.length > 0 ? 1 : 0) +
     (filters.dong.length > 0 ? 1 : 0) +
     (filters.floors.length > 0 ? 1 : 0) +
+    (filters.category_id !== undefined ? 1 : 0) +
     [filters.rent_max, filters.deposit_max, filters.area_min, filters.area_max].filter((v) => v !== undefined).length;
   // 넓은 화면(왼쪽 칸)에서는 늘 펼친다. 좁은 화면은 처음엔 펼치고, 검색한 뒤에는 결과가 바로 보이게 접는다.
   const open = alwaysOpen || (active === 0 && sort === "recommended");
@@ -149,6 +154,25 @@ function SearchForm({
         <span className="hidden text-zinc-500 group-open:inline">접기</span>
       </summary>
     <AutoApplyForm auto={bare} id={bare ? "search-form" : undefined} className={`flex flex-col ${wide ? "gap-3.5" : "gap-4"} ${bare ? "" : "border-t border-zinc-200 p-4 dark:border-zinc-800"}`}>
+      {categories.length > 0 && (
+        <Row label="업종" wide={wide} note="업종을 고르면 그 업종에 맞는 점수로 추천순을 보여 드려요.">
+          <div className="flex flex-wrap gap-2">
+            {[{ id: 0, name: "선택 안 함" }, ...categories].map((category) => (
+              <label key={category.id} className="cursor-pointer rounded-full border border-line px-3 py-1.5 text-sm hover:bg-soft has-[:checked]:border-transparent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+                <input
+                  type="radio"
+                  name="category_id"
+                  value={category.id === 0 ? "" : category.id}
+                  defaultChecked={(filters.category_id ?? 0) === category.id}
+                  className="sr-only"
+                />
+                {category.name}
+              </label>
+            ))}
+          </div>
+        </Row>
+      )}
+
       <Row label="지역" wide={wide}>
         <RegionList areas={Object.keys(areas)} selected={filters.gu} />
         <details className="mt-2 text-sm" open={filters.dong.length > 0}>
@@ -204,7 +228,9 @@ function SearchForm({
         {!canSort && <span className="ml-2 text-xs text-muted">정렬은 로그인하면 바꿀 수 있어요.</span>}
       </Row>
 
-      <p className="text-xs text-faint">ⓘ 업종 선택과 ‘무엇을 중요하게 볼지’는 점수 기준이 정해지면 열려요.</p>
+      {categories.length === 0 && (
+        <p className="text-xs text-faint">ⓘ 업종 선택과 ‘무엇을 중요하게 볼지’는 점수 기준이 정해지면 열려요.</p>
+      )}
 
       {!bare && (
         <>
@@ -274,7 +300,12 @@ async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["s
   await connection();
   const params = await searchParams;
   const { filters, sort, offset } = parseSearchParams(params);
-  const [result, areas, savedState] = await Promise.all([searchListings(filters, sort, offset), getAreas(), getSavedState()]);
+  const [result, areas, categories, savedState] = await Promise.all([
+    searchListings(filters, sort, offset),
+    getAreas(),
+    getCategories(),
+    getSavedState(),
+  ]);
   const guest = result.tier === "guest";
   const points = result.items.length > 0 ? await getMapPoints(result.items.map((card) => card.id), guest) : [];
   const pins = points ? buildPins(result.items, points, result.offset) : null;
@@ -303,7 +334,7 @@ async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["s
   })();
   const headingLine = conditionLine(filters);
   const aiBox = <SentenceSearch summary={aiStatus} />;
-  const formProps = { areas, filters, sort: result.sort ?? sort, canSort: !guest, prefHref };
+  const formProps = { areas, categories, filters, sort: result.sort ?? sort, canSort: !guest, prefHref };
 
   return (
     <SavedProvider state={savedState}>
@@ -355,7 +386,16 @@ async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["s
       ) : (
         <>
           {!result.has_scores && result.sort === "recommended" && (
-            <p className="shrink-0 text-xs text-muted">점수가 준비되기 전까지 최근 확인순으로 보여 드립니다.</p>
+            <p className="shrink-0 text-xs text-muted">
+              {categories.length > 0
+                ? "업종을 고르면 그 업종의 추천 점수 순으로 보여 드려요. 지금은 최근 확인순이에요."
+                : "점수가 준비되기 전까지 최근 확인순으로 보여 드립니다."}
+            </p>
+          )}
+          {result.has_scores && (
+            <p className="shrink-0 text-xs text-muted">
+              ⓘ 건물 용도 정보가 없어 점수에 넣지 않았어요. 입점 가능 여부는 구청 확인이 필요해요.
+            </p>
           )}
 
           {result.items.length === 0 ? (

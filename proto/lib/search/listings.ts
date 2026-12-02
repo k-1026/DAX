@@ -30,7 +30,11 @@ export type SearchFilters = {
   deposit_max?: number;
   area_min?: number;
   area_max?: number;
+  /** 업종 번호. 고르면 그 업종 점수로 추천순 정렬 */
+  category_id?: number;
 };
+
+export type Category = { id: number; name: string };
 
 export type ListingCard = {
   id: string;
@@ -83,6 +87,11 @@ const amount = (value: string | string[] | undefined) => {
 const below = (value: number | undefined, limit: number) => (value !== undefined && value < limit ? value : undefined);
 const above = (value: number | undefined, limit: number) => (value !== undefined && value > limit ? value : undefined);
 
+const categoryId = (value: string | string[] | undefined) => {
+  const text = Array.isArray(value) ? value[0] : value;
+  return text && /^[1-9][0-9]{0,5}$/.test(text) ? Number(text) : undefined;
+};
+
 // 주소창의 값은 믿지 않고 범위를 확인한 뒤에만 쓴다.
 export function parseSearchParams(params: Record<string, string | string[] | undefined>) {
   const filters: SearchFilters = {
@@ -94,6 +103,7 @@ export function parseSearchParams(params: Record<string, string | string[] | und
     deposit_max: below(amount(params.deposit_max), RANGES.deposit.max),
     area_min: above(amount(params.area_min), RANGES.area.min),
     area_max: below(amount(params.area_max), RANGES.area.max),
+    category_id: categoryId(params.category_id),
   };
   const sortText = Array.isArray(params.sort) ? params.sort[0] : params.sort;
   const sort: SortKey = SORTS.some((option) => option.key === sortText)
@@ -152,6 +162,14 @@ export async function getMapPoints(ids: string[], guest: boolean): Promise<MapPo
   });
   if (error) return null;
   return (data ?? []) as MapPoint[];
+}
+
+// 업종 목록(화면 순서). 업종 표는 관리자만 읽을 수 있어 서버가 읽기 전용 함수로 대신 가져온다.
+export async function getCategories(): Promise<Category[]> {
+  const service = createServiceClient();
+  if (!service) return [];
+  const { data } = await service.rpc("scoring_categories");
+  return Array.isArray(data) ? (data as Category[]) : [];
 }
 
 export async function getAreas(): Promise<Record<string, string[]>> {
