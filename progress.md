@@ -203,8 +203,8 @@
 | 3 | 환경변수: NEXT_PUBLIC_SITE_URL, MAIL_MODE=test, SUPABASE_SERVICE_ROLE_KEY(uvepib), 새 값 4개(INGEST·CRON·UNSUBSCRIBE·IP_HASH) | ☐ |
 | 4 | 팀원 값 넣기: C(메일·VAPID 8개), D(토스 2개), A(GEMINI, KAKAO_MAP_KEY + 허용 도메인) | ☐ |
 | 5 | 스코어링 PR #16 머지 확인 → 시험 DB 확인 → 실서비스 묶음 D | ✅ 실서비스에 스코어링 4개 들어감 |
-| 6 | new → main PR, 승인, 머지 = 배포 (dax-mocha.vercel.app) | ☐ |
-| 7 | 실서비스 매물 넣기 (Aside 파일, --source naver-snapshot-1105, 실서비스 INGEST_SECRET) | ☐ |
+| 6 | new → main PR, 승인, 머지 = 배포 | ✅ PR #25, dax-beta-orcin.vercel.app |
+| 7 | 실서비스 매물 넣기 (Aside 파일, --source naver-snapshot-1105, 실서비스 INGEST_SECRET) | ✅ 3,414건 |
 | 8 | 실서비스 예약 실행 (uvepib 금고에 site_url·cron_secret → cron_jobs.sql) | ☐ |
 | 9 | 실서비스 전체 점검, hbxaem 창고 Pause, 3줄 요약 | ☐ |
 | 09:08 | 12/2 시작: 어제 Vercel 배포 한도 때문에 바꾼 게 있는지 GitHub 배포 기록으로 확인 | 12/1 14:58 jay의 dax-web(시험 사이트)이 '하루 배포 한도' 걸림 → 15:18 내 Vercel(2530)에 dax-test 새로 생김(성공), 15:39 dax-ml8r, 16:56 dax-qw5x도 생김 → 17:03쯤 내 계정도 한도(dax·dax-test·dax-qw5x 모두 rate limited). 18:39 new 커밋에서 dax가 처음 성공 → dax의 Root Directory가 proto로 바뀐 것으로 보임. 지금 저장소에 연결된 Vercel 프로젝트 4개(dax, dax-qw5x, dax-test, dax-web)가 푸시마다 배포 → 한도를 빨리 씀 | (이 커밋) |
@@ -227,3 +227,4 @@
 | 10:31 | 순서 변경: 실서비스 매물 먼저 넣기 | dax-chi.vercel.app/api/ingest, --source naver-snapshot-1105, 실서비스 INGEST_SECRET(Vercel에서 확인) | (이 커밋) |
 | 10:37 | 실서비스 매물 올리기 → Vercel 404 DEPLOYMENT_NOT_FOUND / 브라우저로 dax-chi.vercel.app 열어도 같음 | 창고에는 아무것도 안 들어감. 주소가 지금 배포에 연결 안 됨(프로젝트가 지워졌거나 도메인이 빠짐) → Vercel 프로젝트·도메인 확인 | (이 커밋) |
 | 10:39 | Vercel 프로젝트 dax 확인 | 지금 실서비스 도메인은 **https://dax-beta-orcin.vercel.app** (dax-chi는 더 이상 연결 안 됨). 같은 배포(dax-fqa05ose4-2530, Ready). 이 주소로 매물 올리기, 팀 공지·Supabase 로그인 주소도 이걸로 | (이 커밋) |
+| 10:42 | 🎉 실서비스 매물 넣기 성공 | dax-beta-orcin.vercel.app/api/ingest, 3,414건, status=succeeded, runId 962828b2-a501-4e4e-9cb3-e7dd9cf37ee6. 다음: 단계별 결과(점수 포함) 확인, Supabase 로그인 주소, 예약 실행, 관리자 | (이 커밋) |
