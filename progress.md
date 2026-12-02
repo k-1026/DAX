@@ -270,3 +270,4 @@
 | 15:33 | 결정: 옛 관리자(1to***@daum.net, 카카오)는 B 본인 계정 → 탈퇴, D(rim***@gmail.com)에게 관리자 | 순서: D admin → 옛 계정 user로 내리기 → Supabase Authentication > Users에서 삭제(되돌릴 수 없음, 본인 확인 후) | (이 커밋) |
 | 15:36 | 실서비스 관리자 정리 | D(rim***@gmail.com) role=admin, 옛 B 카카오 계정(1to***@daum.net) role=user → 관리자는 D 한 명 ✅. 옛 계정 삭제(Authentication > Users)는 확인 필요 | (이 커밋) |
 | 15:45 | Vercel dax에 NEXT_PUBLIC_SITE_URL=https://dax-beta-orcin.vercel.app 추가 | 17:30 배포 때 반영 → 그 뒤 점검 failing 비는지 확인 | (이 커밋) |
+| 15:54 | hbxaem 창고(dcmeoh-web's)를 Pause 대신 삭제함 | 실서비스 uvepib(dcmeoh-web's Project)가 그대로인지 확인 필요(이름이 비슷함): 프로젝트 목록 + 실서비스 사이트 + 다음 5분 점검 | (이 커밋) |
