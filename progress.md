@@ -245,3 +245,4 @@
 | 11:35 | Vercel dax Ignored Build Step = Custom [ "$VERCEL_GIT_COMMIT_REF" != "main" ] / 점수 근거 함수(20261202020000) 시험 DB·실서비스 DB 둘 다 적용 | 공사 후 확인: 실서비스(dcmeoh-web's Project) 식음료 97.0, 시험(demo_d:on) 식음료 97.0 ✅. 다음: PR #28 승인·머지 → new→main | (이 커밋) |
 | 11:37 | PR #28 머지(→new). 질문: new에서 승인되면 main에 자동 머지 안 되나? | 자동 동기화는 main 보호(승인 1명)를 우회해야 하고, 시험 없이 실서비스로 바로 가서 비추천. 대신 new→main '상시 PR'을 열어 두고 올릴 때 승인·머지만 → PR 만듦 | (이 커밋) |
 | 11:43 | 결정: 실서비스 반영은 오후에 한 번(최종본 new → main, PR #29 열어 두기) | 매번 두 번 승인받지 않음. 최종 머지 전: new에 새 DB 파일 있으면 실서비스 DB 먼저 적용(적용확인.sql), 시험 사이트 점검 | (이 커밋) |
+| 11:46 | 최종 머지 17:30으로 결정, 17:10에 이 세션으로 알림 예약(trig_019GTVFG1ndV19BvSMpsvUrg) | 시험 사이트 dax-web은 11:37 new(#28 포함) 배포 성공, 내 dax는 'Canceled by Ignored Build Step'(main만 배포 설정 작동) ✅ | (이 커밋) |
