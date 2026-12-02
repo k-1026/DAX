@@ -224,3 +224,4 @@
 | 10:28 | 🎉 Vercel 새 프로젝트(팀 2525, dax) Production 배포 성공 (main·proto, 1분) | 첫 화면 뜸, 매물 0건이라 '조건에 맞는 매물이 없어요'(정상). 다음: 주소 확인 → Supabase Auth 주소 등록 → 실서비스 매물 넣기 → 예약 실행 → 관리자 계정 | (이 커밋) |
 | 10:28 | 실서비스 주소 확인 | **https://dax-chi.vercel.app** (Production, main · Merge PR #25, Ready). 다음: Supabase Auth 주소 등록, 매물 넣기 | (이 커밋) |
 | 10:30 | 팀방에 실서비스 배포·주소 알림 메시지 작성 | 주소 dax-chi.vercel.app, 지금 상태(매물 넣는 중), 부탁(값 DM, 카카오 허용 도메인, 관리자 가입), 규칙(작업은 계속 new, main은 배포 때만) | (이 커밋) |
+| 10:31 | 순서 변경: 실서비스 매물 먼저 넣기 | dax-chi.vercel.app/api/ingest, --source naver-snapshot-1105, 실서비스 INGEST_SECRET(Vercel에서 확인) | (이 커밋) |
