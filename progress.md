@@ -315,3 +315,9 @@
 - #32(new→main) 머지 → 실서비스 `dax` 배포 실패: "Deployment rate limited — retry in 24 hours" (직전 버전으로 정상 작동 중, #30·#31 미반영)
 - #33(디자인1) 머지 → `new` 1a0d63d, 시험 사이트 `dax-web`도 같은 이유로 배포 실패 → 디자인 아직 안 보임
 - 할 일: 한도 풀리면 dax·dax-web 각각 Deployments → 실패한 최신 배포 ⋯ → Redeploy. 그 전까지 push 최소화(이 기록도 로컬 커밋만)
+
+### 18:20 · 실서비스 #32 수동 배포 시도 → 한도로 실패
+- Vercel dax → Deployments → ⋯ → Create Deployment → `main`(ff60f57, #32) → "Resource is limited - try again in 24 hours (more than 100, code: api-deployments-free-per-day)"
+- 원인: 하루 배포 100회 초과(내 progress.md push로 생긴 Preview도 큰 몫)
+- 다음: 한도 풀리면 같은 방법(Create Deployment → main)으로 배포 → 공실이 업종 질문·"카페"→식음료 확인
+- 재발 방지: Settings → Git → Ignored Build Step 저장 여부 확인, 기록 push는 모아서
