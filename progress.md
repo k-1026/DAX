@@ -226,3 +226,4 @@
 | 10:30 | 팀방에 실서비스 배포·주소 알림 메시지 작성 | 주소 dax-chi.vercel.app, 지금 상태(매물 넣는 중), 부탁(값 DM, 카카오 허용 도메인, 관리자 가입), 규칙(작업은 계속 new, main은 배포 때만) | (이 커밋) |
 | 10:31 | 순서 변경: 실서비스 매물 먼저 넣기 | dax-chi.vercel.app/api/ingest, --source naver-snapshot-1105, 실서비스 INGEST_SECRET(Vercel에서 확인) | (이 커밋) |
 | 10:37 | 실서비스 매물 올리기 → Vercel 404 DEPLOYMENT_NOT_FOUND / 브라우저로 dax-chi.vercel.app 열어도 같음 | 창고에는 아무것도 안 들어감. 주소가 지금 배포에 연결 안 됨(프로젝트가 지워졌거나 도메인이 빠짐) → Vercel 프로젝트·도메인 확인 | (이 커밋) |
+| 10:39 | Vercel 프로젝트 dax 확인 | 지금 실서비스 도메인은 **https://dax-beta-orcin.vercel.app** (dax-chi는 더 이상 연결 안 됨). 같은 배포(dax-fqa05ose4-2530, Ready). 이 주소로 매물 올리기, 팀 공지·Supabase 로그인 주소도 이걸로 | (이 커밋) |
