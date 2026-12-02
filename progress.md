@@ -242,3 +242,4 @@
 | 11:12 | 실서비스 확인 | ✅ 업종(사무업무) 고르면 점수 81·76·75로 추천순 정렬됨, ✅ 이메일 가입 됨. 남은 것: 상세 '점수 근거'는 화면이 고정 글자라 안 나옴(미구현, 점수 내역 score_detail은 DB에 있음), 지도는 카카오 지도 키 없어서 안 뜸(A 값 + 허용 도메인 필요) | (이 커밋) |
 | 11:24 | 상세 '점수 근거' 만들기(B안) | DB 함수 listing_score_detail(20261202020000, 지문 cf2cfc8fa1e0, 6aa1a62) + 서버 도우미 + 상세 화면(업종별 총점, 펼치면 항목별 점수). 연습 DB 확인·테스트 154개 통과 → PR 올림. 다음: 시험 DB·실서비스 DB에 함수 적용 → PR 머지 → new→main | (이 커밋) |
 | 11:30 | 질문: proto가 new·main 둘 다 있어서 내 Vercel 한도를 두 배로 쓰나? | 확인: 두 배는 아니지만 **모든 브랜치 푸시마다** 내 dax 프로젝트가 배포함(fix/category-query, new 머지, feat/score-detail, main 머지 모두 'Vercel – dax' 성공 기록). main 하나만 필요 → Ignored Build Step으로 main만 배포하게 설정 권장 | (이 커밋) |
+| 11:35 | Vercel dax Ignored Build Step = Custom [ "$VERCEL_GIT_COMMIT_REF" != "main" ] / 점수 근거 함수(20261202020000) 시험 DB·실서비스 DB 둘 다 적용 | 공사 후 확인: 실서비스(dcmeoh-web's Project) 식음료 97.0, 시험(demo_d:on) 식음료 97.0 ✅. 다음: PR #28 승인·머지 → new→main | (이 커밋) |
