@@ -272,3 +272,4 @@
 | 15:45 | Vercel dax에 NEXT_PUBLIC_SITE_URL=https://dax-beta-orcin.vercel.app 추가 | 17:30 배포 때 반영 → 그 뒤 점검 failing 비는지 확인 | (이 커밋) |
 | 15:54 | hbxaem 창고(dcmeoh-web's)를 Pause 대신 삭제함 | 실서비스 uvepib(dcmeoh-web's Project)가 그대로인지 확인 필요(이름이 비슷함): 프로젝트 목록 + 실서비스 사이트 + 다음 5분 점검 | (이 커밋) |
 | 15:59 | 실서비스 사이트 정상(창고 uvepib 멀쩡) 확인. 팀원 값 받음 | Vercel Production에 넣기 안내(공개 값=Config, 비밀=Sensitive). 배포는 17:30 최종 머지 때 같이 | (이 커밋) |
+| 16:00 | C 답: MAIL_TEST_TO는 비워 둬도 됨(시험 모드면 GMAIL_USER로 감), MONITOR_ALERT_TO=팀 공용 메일 | MAIL_TEST_TO 안 넣음 → Vercel 환경변수 목표 20개 | (이 커밋) |
