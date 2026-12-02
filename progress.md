@@ -252,3 +252,4 @@
 | 12:04 | Vercel dax 환경변수 9개 확인 | NEXT_PUBLIC_KAKAO_MAP_KEY(Config, <> 표시) 추가됨 + 기존 8개(자물쇠=비밀). 다음: Redeploy(캐시 없이) → 실서비스 지도 확인 | (이 커밋) |
 | 12:20 | 🎉 실서비스 카카오 지도 뜸 | 카카오 JavaScript SDK 도메인에 https://dax-beta-orcin.vercel.app(끝 / 없이) 등록 + Vercel NEXT_PUBLIC_KAKAO_MAP_KEY(Config) + Redeploy. 지도 핀·매물 팝업·AI 분석 요약(3,414곳) 나옴 | (이 커밋) |
 | 13:59 | localhost:3000에서도 카카오 지도 보고 싶음 → 내 컴퓨터엔 저장소 없음(A 컴퓨터에 있음) | 방법: ① A 컴퓨터 .env.local에 키 넣고 재시작 + 카카오에 http://localhost:3000 등록 ② 내 컴퓨터에 저장소 받기(clone·npm install·.env.local) ③ 로컬 대신 시험 사이트(dax-web-xi) 쓰기 | (이 커밋) |
+| 14:04 | 질문: A·B·C·D가 각자 로컬에서 다른 화면을 보나? | 화면(코드)은 각자 브랜치·마지막 pull에 따라 다를 수 있음, 데이터는 모두 같은 시험 DB(.env.local). 같은 화면 기준은 시험 사이트(new 최신)와 실서비스(main) | (이 커밋) |
