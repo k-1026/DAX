@@ -332,3 +332,9 @@
 - 오늘 한 것: 실서비스 DB에 DB 변경 파일 37개 적용·매물 3,414건·점수 27,312건, 실서비스(dax-beta-orcin) 첫 배포·지도·로그인·예약 실행 3개 정상, 점수 근거(#28)·공실이 업종(#30)·카페 인식(#31) 머지, D의 디자인1(#33) 검토·머지
 - 남은 것: 12/3 아침 Vercel Create Deployment(main, #32) 후 공실이 업종·카페 점검, 채은에게 시험 사이트 Redeploy 부탁, 테스트 구독 삭제, 적용기록.md에 실서비스 기록, 결제 완료·메일·브라우저 알림 확인(D)
 - 막힌 것: Vercel 무료 하루 배포 100회 한도 초과(기록 push가 큰 몫) → 기록 브랜치 배포 끔, 내일 한도 풀리면 배포
+
+### 저녁 · 내 컴퓨터에서 new(1a0d63d, 디자인1 포함) 실행
+- clone → `new` → `proto/.env.local`(A에게 받음) → `npm install` → `npm run dev`
+- 빨간 창 1: `cz-shortcut-listen` = 크롬 확장 ColorZilla 탓(우리 코드 문제 아님, 시크릿 창으로 피함)
+- 빨간 창 2: Supabase 주소·키 없음 = `.env.local`을 넣기 전에 실행을 시작해서 → 파일 위치 확인 후 실행 다시 켜기
+- 채은/B Vercel·GitHub·Supabase 연결 표와 최종 단계 정리(내일: main 배포 → 시험 사이트 Redeploy → 디자인 점검 → new→main → 마무리)
