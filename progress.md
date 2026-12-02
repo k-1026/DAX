@@ -254,3 +254,4 @@
 | 13:59 | localhost:3000에서도 카카오 지도 보고 싶음 → 내 컴퓨터엔 저장소 없음(A 컴퓨터에 있음) | 방법: ① A 컴퓨터 .env.local에 키 넣고 재시작 + 카카오에 http://localhost:3000 등록 ② 내 컴퓨터에 저장소 받기(clone·npm install·.env.local) ③ 로컬 대신 시험 사이트(dax-web-xi) 쓰기 | (이 커밋) |
 | 14:04 | 질문: A·B·C·D가 각자 로컬에서 다른 화면을 보나? | 화면(코드)은 각자 브랜치·마지막 pull에 따라 다를 수 있음, 데이터는 모두 같은 시험 DB(.env.local). 같은 화면 기준은 시험 사이트(new 최신)와 실서비스(main) | (이 커밋) |
 | 14:47 | 실서비스 예약 실행 등록 시작 | 순서: 공사 전 확인(실서비스 구분·도구) → 금고(site_url=https://dax-beta-orcin.vercel.app, cron_secret=Vercel dax의 CRON_SECRET) → cron_jobs.sql → 확인 | (이 커밋) |
+| 14:59 | 실서비스 예약 실행 공사 전 확인 | 화면 왼쪽 위 dcmeoh-web's Project(조직 D:ON), 사라진 매물 0(실서비스 맞음), 시계 쓸 수 있음, 아직 꺼짐, 금고 이름 0 → 금고 넣기 | (이 커밋) |
