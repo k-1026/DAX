@@ -217,3 +217,4 @@
 | 09:59 | 실서비스 묶음 D 실행 → 오류 'function scoring_interp already exists' | 묶음 전체가 취소돼서 이번 실행으로 바뀐 것은 없음. 스코어링 첫 파일(scoring_v1)이 이미 실서비스에 들어가 있다는 뜻 → 누가/언제 넣었는지, 4개 중 어디까지 들어갔는지 확인 | (이 커밋) |
 | 10:00 | 실서비스 스코어링 상태 확인 | 4개 파일 함수 모두 있음, 점수 버전 v1-1201 active, 업종 8개 → **실서비스 DB 스코어링 적용 완료**(두 번째 Run이 '이미 있음'으로 취소된 것). 실서비스 DB 36개 완료 | (이 커밋) |
 | 10:02 | Vercel 가져오기 화면에서 main에 proto가 없어 Root Directory를 못 고름 → 순서 변경: new→main 먼저 | PR #23(new→main) 만듦, 연습 머지 충돌 0. 승인·머지 후 Vercel 새 프로젝트(Root proto) 만들기 | (이 커밋) |
+| 10:05 | 요청: main의 옛 web/·web_log.md 삭제 | main은 보호돼 직접 못 지움 → release/1202 브랜치(main + new 합치기 + web 삭제, proto는 new와 같음) 만들어 PR #25로 올리고 PR #23은 닫음. 승인 1명 후 머지 | (이 커밋) |
