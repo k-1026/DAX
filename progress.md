@@ -262,3 +262,4 @@
 | 15:15 | 금고 값 길이 확인 | cron_secret 11글자(빈칸 없음), site_url 33글자 정상 → cron_secret에 진짜 값 대신 이름(CRON_SECRET, 11글자)이 들어간 것으로 보임 → Vercel 값으로 다시 넣기 | (이 커밋) |
 | 15:17 | Vercel CRON_SECRET 화면 확인 | 🔒 Sensitive라 값을 다시 볼 수 없는 것으로 보임 → 새 값을 만들어 Vercel(Edit)과 금고에 똑같이 넣고 Redeploy | (이 커밋) |
 | 15:18 | 사용자가 따로 적어 둔 CRON_SECRET 값으로 금고만 고치기로 함 | Vercel은 그대로라 Redeploy 불필요. 다음 5분 알람에서 200 확인, 그래도 401이면 새 값으로 양쪽 교체 | (이 커밋) |
+| 15:20 | 금고 cron_secret을 적어 둔 값으로 고침 | 글자수 36(전엔 11). 다음 5분 알람에서 사이트 응답 200 확인 | (이 커밋) |
