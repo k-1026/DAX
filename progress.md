@@ -269,3 +269,4 @@
 | 15:32 | 실서비스 가입자 목록 | 5명: rim***@gmail.com(email, 12/2 15:27 KST 가입=D, 방금 가입), dcm***@gmail.com(email, 12/2 10:43=B), kakao 3명(11/18~19 옛 로그인 앱 시절, 그중 1to***@daum.net은 이미 admin). → D 계정 admin으로 진행, 옛 admin은 누구 것인지 팀 확인 | (이 커밋) |
 | 15:33 | 결정: 옛 관리자(1to***@daum.net, 카카오)는 B 본인 계정 → 탈퇴, D(rim***@gmail.com)에게 관리자 | 순서: D admin → 옛 계정 user로 내리기 → Supabase Authentication > Users에서 삭제(되돌릴 수 없음, 본인 확인 후) | (이 커밋) |
 | 15:36 | 실서비스 관리자 정리 | D(rim***@gmail.com) role=admin, 옛 B 카카오 계정(1to***@daum.net) role=user → 관리자는 D 한 명 ✅. 옛 계정 삭제(Authentication > Users)는 확인 필요 | (이 커밋) |
+| 15:45 | Vercel dax에 NEXT_PUBLIC_SITE_URL=https://dax-beta-orcin.vercel.app 추가 | 17:30 배포 때 반영 → 그 뒤 점검 failing 비는지 확인 | (이 커밋) |
