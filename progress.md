@@ -321,3 +321,9 @@
 - 원인: 하루 배포 100회 초과(내 progress.md push로 생긴 Preview도 큰 몫)
 - 다음: 한도 풀리면 같은 방법(Create Deployment → main)으로 배포 → 공실이 업종 질문·"카페"→식음료 확인
 - 재발 방지: Settings → Git → Ignored Build Step 저장 여부 확인, 기록 push는 모아서
+
+### 18:35 · 기록 push가 Vercel 한도를 쓴 이유와 막는 방법
+- B의 `dax`: 오늘 기록 push 81번 중 약 20번은 "main만 짓기" 설정 전(10:14~11:35)에 실제로 지어짐, 그 뒤 34번+는 "Canceled by Ignored Build Step"
+- Ignored Build Step은 짓기만 건너뛸 뿐 **배포 기록 1건은 만들어짐** → 하루 100회 한도에 같이 세어진 것으로 보임
+- 채은의 `dax-web`: 설정이 없어 기록 push 49번을 실제로 지음
+- 막는 방법: 이 기록 브랜치에만 `proto/vercel.json`(`git.deploymentEnabled: false`) 추가 → 두 Vercel 모두 이 브랜치는 배포 자체를 만들지 않음. 이 브랜치는 머지하지 않으므로 다른 브랜치에는 영향 없음
