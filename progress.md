@@ -220,3 +220,4 @@
 | 10:05 | 요청: main의 옛 web/·web_log.md 삭제 | main은 보호돼 직접 못 지움 → release/1202 브랜치(main + new 합치기 + web 삭제, proto는 new와 같음) 만들어 PR #25로 올리고 PR #23은 닫음. 승인 1명 후 머지 | (이 커밋) |
 | 10:07 | PR #25 머지됨 (C 승인) | main에 proto 생김, web·web_log.md 없음, main의 proto = new의 proto. 다음: Vercel 새 프로젝트(Root proto) | (이 커밋) |
 | 10:09 | Vercel 새 프로젝트 설정 화면 | 팀 2525(Hobby), 이름 dax, main·proto·Next.js 모두 맞음. 환경변수 넣고 Create Project 안내 | (이 커밋) |
+| 10:14 | Vercel 'Optional Integrations: Supabase Add' 화면 | Add 누르지 않기(새 Supabase를 만들거나 다른 이름의 환경변수를 끼워 넣을 수 있음). 환경변수 8개 넣었으면 Deploy | (이 커밋) |
