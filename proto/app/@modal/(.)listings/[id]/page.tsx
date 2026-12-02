@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import { DetailSection } from "@/app/listings/[id]/detail-section";
 import { ListingModal } from "@/app/_components/listing-modal";
+import { categoryFromParam } from "@/lib/scoring/context";
 
 export default function ListingModalPage(props: PageProps<"/listings/[id]">) {
   return (
@@ -18,6 +19,6 @@ export default function ListingModalPage(props: PageProps<"/listings/[id]">) {
 
 async function ModalDetail({ params, searchParams }: PageProps<"/listings/[id]">) {
   const { id } = await params;
-  const { t } = await searchParams;
-  return <DetailSection id={id} token={typeof t === "string" ? t : undefined} />;
+  const { t, category_id } = await searchParams;
+  return <DetailSection id={id} token={typeof t === "string" ? t : undefined} categoryId={categoryFromParam(category_id)} />;
 }

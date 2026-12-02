@@ -6,10 +6,10 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 type Side = "left" | "right";
 type Layout = { left: number; right: number; leftOff: boolean; rightOff: boolean };
 
-const DEFAULT: Layout = { left: 320, right: 360, leftOff: false, rightOff: false };
+const DEFAULT: Layout = { left: 320, right: 300, leftOff: false, rightOff: false };
 const LIMITS: Record<Side, [number, number]> = { left: [240, 520], right: [280, 560] };
 const CENTER_MIN = 440;
-const GAP = 16;
+const GAP = 12;
 const COLLAPSED = 48;
 const KEY = "dax.panel-layout.v1";
 
@@ -81,12 +81,24 @@ export function PanelLayout({ children, withLeft = true }: { children: React.Rea
   );
 
   const left = layout.leftOff ? COLLAPSED : layout.left;
+  useEffect(()=>{
+    const open = () => {
+      setLayout(current=>{
+        const next = {...current,rightOff:false};
+        save(next);
+        return next;
+      });
+      requestAnimationFrame(()=>document.getElementById("saved-studio")?.scrollIntoView({block:"nearest",behavior:"smooth"}));
+    };
+    window.addEventListener("dax:open-studio",open);
+    return ()=>window.removeEventListener("dax:open-studio",open);
+  },[save]);
   const right = layout.rightOff ? COLLAPSED : layout.right;
   return (
     <LayoutContext value={{ layout, setSide, toggle, reset, grid }}>
       <div
         ref={grid}
-        className="grid min-h-0 min-w-0 gap-4 lg:h-full lg:[grid-template-columns:var(--cols)]"
+        className="grid min-h-0 min-w-0 gap-3 lg:h-full lg:grid-rows-[minmax(0,1fr)] lg:overflow-clip lg:[grid-template-columns:var(--cols)]"
         style={{ ["--cols" as string]: withLeft ? `${left}px minmax(0,1fr) ${right}px` : `minmax(0,1fr) ${right}px` }}
       >
         {children}
@@ -183,7 +195,7 @@ export function Slot({ side, label, children, mobileHidden = false }: { side: Si
               event.preventDefault();
             }}
             title="끌어서 너비 조절 · 두 번 누르면 처음 크기"
-            className={`absolute inset-y-0 z-20 hidden w-4 cursor-col-resize items-center justify-center lg:flex ${side === "left" ? "-right-4" : "-left-4"} group touch-none outline-none`}
+            className={`absolute inset-y-0 z-20 hidden w-3 cursor-col-resize items-center justify-center lg:flex ${side === "left" ? "-right-3" : "-left-3"} group touch-none outline-none`}
           >
             <span className={`h-14 w-1 rounded-full transition-colors ${active ? "bg-accent" : "bg-line group-hover:bg-faint group-focus-visible:bg-accent"}`} />
           </div>

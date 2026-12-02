@@ -53,7 +53,7 @@ function OutIcon() {
 }
 
 // 점수 근거: 업종별 총점(높은 순)과 항목별 점수. 화면 구성은 디자인 담당이 다듬을 예정이라 기본 모양만 둔다.
-function ScoreReasons({ score }: { score: ScoreDetail | null }) {
+function ScoreReasons({ score, categoryId }: { score: ScoreDetail | null; categoryId?: number | null }) {
   if (!score || score.items.length === 0) {
     return <p className="text-sm text-zinc-500">아직 이 매물의 점수가 없어요.</p>;
   }
@@ -62,9 +62,9 @@ function ScoreReasons({ score }: { score: ScoreDetail | null }) {
     <div className="flex flex-col gap-2">
       <p className="text-xs text-muted">업종마다 중요하게 보는 항목과 비중이 달라요. 항목 점수(0~100)를 비중대로 합친 값이 총점이에요.</p>
       {score.items.map((item) => (
-        <details key={item.category_id} className="rounded-lg border border-line px-3 py-2">
+        <details open={item.category_id === categoryId} key={item.category_id} className="rounded-lg border border-line px-3 py-2">
           <summary className="flex cursor-pointer items-center justify-between text-sm">
-            <span className="font-medium">{item.category}</span>
+            <span className="font-medium">{item.category}{item.category_id === categoryId && <span className="ml-2 text-xs text-accent">선택 업종</span>}</span>
             <span>{item.total === null ? <span className="text-xs text-muted">점수 없음</span> : `${item.total}점`}</span>
           </summary>
           {item.excluded ? (
@@ -91,7 +91,7 @@ function ScoreReasons({ score }: { score: ScoreDetail | null }) {
   );
 }
 
-function DetailView({ item, point, score }: { item: ListingDetail; point: { lat: number; lng: number } | null; score: ScoreDetail | null }) {
+function DetailView({ item, point, score, categoryId }: { item: ListingDetail; point: { lat: number; lng: number } | null; score: ScoreDetail | null; categoryId?: number | null }) {
   const d = item.data;
   const guest = item.tier === "guest";
   const confirmedDays = daysSince(d.confirmed_at);
@@ -221,7 +221,7 @@ function DetailView({ item, point, score }: { item: ListingDetail; point: { lat:
       </Section>
 
       <Section title="점수 근거">
-        <ScoreReasons score={score} />
+        <ScoreReasons score={score} categoryId={categoryId} />
       </Section>
 
       <Section title="이 매물 평가하기">
@@ -261,7 +261,7 @@ function DetailView({ item, point, score }: { item: ListingDetail; point: { lat:
   );
 }
 
-export async function DetailSection({ id, token }: { id: string; token?: string }) {
+export async function DetailSection({ id, token, categoryId }: { id: string; token?: string; categoryId?: number | null }) {
   await connection();
   const [result, savedState] = await Promise.all([getListingDetail(id, token), getSavedState()]);
 
@@ -283,6 +283,6 @@ export async function DetailSection({ id, token }: { id: string; token?: string 
     );
   }
   const [points, score] = await Promise.all([getMapPoints([result.id], result.tier === "guest"), getScoreDetail(result.id)]);
-  return <SavedProvider state={savedState}><DetailView item={result} point={points?.[0] ?? null} score={score} /></SavedProvider>;
+  return <SavedProvider state={savedState}><DetailView item={result} point={points?.[0] ?? null} score={score} categoryId={categoryId} /></SavedProvider>;
 }
 

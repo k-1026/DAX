@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SiteLogo } from "@/app/_components/site-logo";
 import { DetailSection } from "./detail-section";
+import { categoryFromParam } from "@/lib/scoring/context";
 
 export default function ListingPage(props: PageProps<"/listings/[id]">) {
   return (
@@ -22,6 +23,6 @@ export default function ListingPage(props: PageProps<"/listings/[id]">) {
 
 async function DetailFromProps({ params, searchParams }: PageProps<"/listings/[id]">) {
   const { id } = await params;
-  const { t } = await searchParams;
-  return <DetailSection id={id} token={typeof t === "string" ? t : undefined} />;
+  const { t, category_id } = await searchParams;
+  return <DetailSection id={id} token={typeof t === "string" ? t : undefined} categoryId={categoryFromParam(category_id)} />;
 }

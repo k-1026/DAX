@@ -7,6 +7,8 @@ const ALL_GU = 8;
 export function queryFromForm(form: HTMLFormElement): string {
   const data = new FormData(form);
   const query = new URLSearchParams();
+  const category = String(data.get("category_id") ?? "");
+  if (/^[1-9][0-9]{0,5}$/.test(category)) query.set("category_id", category);
   const gu = data.getAll("gu").map(String);
   if (gu.length > 0 && gu.length < ALL_GU) gu.forEach((value) => query.append("gu", value));
   data.getAll("dong").forEach((value) => query.append("dong", String(value)));
@@ -23,9 +25,6 @@ export function queryFromForm(form: HTMLFormElement): string {
   if (areaMax !== null && areaMax < RANGES.area.max) query.set("area_max", String(areaMax));
   if (deposit !== null && deposit < RANGES.deposit.max) query.set("deposit_max", String(deposit));
   if (rent !== null && rent < RANGES.rent.max) query.set("rent_max", String(rent));
-  // 업종(점수 기준). 비어 있으면 "선택 안 함"이라 싣지 않는다.
-  const category = data.get("category_id");
-  if (category !== null && category !== "") query.set("category_id", String(category));
   const sort = data.get("sort");
   if (sort && sort !== "recommended") query.set("sort", String(sort));
   const text = query.toString();

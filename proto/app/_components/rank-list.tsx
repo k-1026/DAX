@@ -4,15 +4,16 @@ import type { ListingCard } from "@/lib/search/listings";
 import { meaningful, won } from "./listing-card";
 import { RankLink } from "./rank-link";
 import { SavedButton } from "./saved-button";
+import { listingHref } from "@/lib/scoring/context";
 
-export function RankList({ items, offset, showScore }: { items: ListingCard[]; offset: number; showScore: boolean }) {
+export function RankList({ items, offset, showScore, categoryId }: { items: ListingCard[]; offset: number; showScore: boolean; categoryId?: number }) {
   return (
     <ol className="flex flex-col gap-2" aria-label="추천 순위">
       {items.map((card, index) => {
         const n = offset + index + 1;
         const floor = [card.floor, card.total_floors && `/${card.total_floors}`].filter(Boolean).join("");
         const pyeong = card.area_m2 === null ? null : Math.round(card.area_m2 / 3.3058);
-        const href = `/listings/${card.id}${card.detail_token ? `?t=${card.detail_token}` : ""}`;
+        const href = listingHref(card.id, categoryId, card.detail_token);
         const fee = card.maintenance_fee === null ? "관리비 안 적힘" : `관리비 ${won(card.maintenance_fee)}만`;
         const use = meaningful(card.recommended_use);
         return (

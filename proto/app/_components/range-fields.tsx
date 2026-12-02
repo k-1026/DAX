@@ -7,7 +7,7 @@ import { RANGES, SQM_PER_PYEONG } from "@/lib/search/ranges";
 const pyeong = (sqm: number) => Math.round(sqm / SQM_PER_PYEONG);
 const sqm = (py: number) => Math.round(py * SQM_PER_PYEONG);
 const CHIP =
-  "rounded-full border border-line px-3 py-1.5 text-sm hover:bg-soft aria-pressed:border-transparent aria-pressed:bg-accent-soft aria-pressed:text-accent";
+  "inline-flex min-h-10 items-center justify-center rounded-full border border-line px-3.5 py-2 text-sm transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:border-accent/30 aria-pressed:bg-accent-soft aria-pressed:text-accent";
 
 // 값을 바꾼 뒤 폼에 'change'를 알려 자동 반영되게 한다(처음 그릴 때는 알리지 않음).
 function useNotifyChange<T>(value: T, el: React.RefObject<HTMLInputElement | null>) {
@@ -92,7 +92,7 @@ export function MoneyField({ name, kind, value }: { name: string; kind: "deposit
         </button>
       ))}
       <button type="button" aria-pressed={v >= range.max} onClick={() => pick(range.max)} className={CHIP}>제한 없음</button>
-      <span className="flex items-center gap-2">
+      <span className="flex min-h-10 flex-wrap items-center gap-3 rounded-xl bg-soft px-3 py-2">
         <input
           ref={ref}
           type="range"
@@ -103,7 +103,7 @@ export function MoneyField({ name, kind, value }: { name: string; kind: "deposit
           step={range.step}
           value={v}
           onChange={(event) => setV(Number(event.target.value))}
-          className="w-36 accent-[var(--accent)]"
+          className="w-32 accent-[var(--accent)] xl:w-36"
         />
         <span className="w-24 text-xs text-muted">{v >= range.max ? "제한 없음" : `${v.toLocaleString("ko-KR")}만원 이하`}</span>
       </span>
