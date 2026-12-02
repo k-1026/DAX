@@ -256,3 +256,4 @@
 | 14:47 | 실서비스 예약 실행 등록 시작 | 순서: 공사 전 확인(실서비스 구분·도구) → 금고(site_url=https://dax-beta-orcin.vercel.app, cron_secret=Vercel dax의 CRON_SECRET) → cron_jobs.sql → 확인 | (이 커밋) |
 | 14:59 | 실서비스 예약 실행 공사 전 확인 | 화면 왼쪽 위 dcmeoh-web's Project(조직 D:ON), 사라진 매물 0(실서비스 맞음), 시계 쓸 수 있음, 아직 꺼짐, 금고 이름 0 → 금고 넣기 | (이 커밋) |
 | 15:03 | 실서비스 금고(Vault)에 cron_secret·site_url 넣음 | vault.secrets 2줄 확인(값은 안 봄). 다음: cron_jobs.sql 실행 | (이 커밋) |
+| 15:03 | 실서비스 cron_jobs.sql 실행 (f5f80f1 고정 링크) | 결과 schedule 3 → 알람 3개 등록 성공. 다음: 알람 목록·첫 5분 실행(사이트 응답 200) 확인 | (이 커밋) |
