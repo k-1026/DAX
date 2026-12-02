@@ -228,3 +228,4 @@
 | 10:37 | 실서비스 매물 올리기 → Vercel 404 DEPLOYMENT_NOT_FOUND / 브라우저로 dax-chi.vercel.app 열어도 같음 | 창고에는 아무것도 안 들어감. 주소가 지금 배포에 연결 안 됨(프로젝트가 지워졌거나 도메인이 빠짐) → Vercel 프로젝트·도메인 확인 | (이 커밋) |
 | 10:39 | Vercel 프로젝트 dax 확인 | 지금 실서비스 도메인은 **https://dax-beta-orcin.vercel.app** (dax-chi는 더 이상 연결 안 됨). 같은 배포(dax-fqa05ose4-2530, Ready). 이 주소로 매물 올리기, 팀 공지·Supabase 로그인 주소도 이걸로 | (이 커밋) |
 | 10:42 | 🎉 실서비스 매물 넣기 성공 | dax-beta-orcin.vercel.app/api/ingest, 3,414건, status=succeeded, runId 962828b2-a501-4e4e-9cb3-e7dd9cf37ee6. 다음: 단계별 결과(점수 포함) 확인, Supabase 로그인 주소, 예약 실행, 관리자 | (이 커밋) |
+| 10:45 | 실서비스 사이트에서 매물 보임 확인 | 순위 카드(북구 복현동, 달서구 감삼동…), '신규'·'확인 필요' 표시 나옴. 점수는 '미확정' → 업종을 안 골라서(점수는 업종별) — 업종 고르면 나오는지 확인 | (이 커밋) |
