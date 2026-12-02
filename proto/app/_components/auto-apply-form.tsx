@@ -1,45 +1,58 @@
 "use client";
-// 조건 상자 폼: 값을 바꾸면(슬라이더는 손을 뗄 때) 잠시 뒤 추천에 바로 반영한다. [추천 받기]를 눌러도 같다.
+// 조건 상자 폼: 조건을 고른 뒤 검색 버튼으로 반영한다. 같은 조건도 다시 조회한다.
 // 페이지를 새로 불러오지 않고 주소만 바꿔서 지도·순위·요약이 함께 바뀐다.
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { queryFromForm } from "@/lib/search/query";
+import { navigateSearch } from "@/lib/search/navigation";
 
 export const APPLY_EVENT = "dax:conditions-applying";
 
-export function AutoApplyForm({ id, className, auto, children }: { id?: string; className?: string; auto: boolean; children: React.ReactNode }) {
+type ApplyingState = { formId: string; pending: boolean };
+
+export function useSearchApplying(formId: string) {
+  const [applying, setApplying] = useState(false);
+  useEffect(() => {
+    const onApplying = (event: Event) => {
+      const detail = (event as CustomEvent<ApplyingState>).detail;
+      if (detail?.formId === formId) setApplying(detail.pending);
+    };
+    window.addEventListener(APPLY_EVENT, onApplying);
+    return () => window.removeEventListener(APPLY_EVENT, onApplying);
+  }, [formId]);
+  return applying;
+}
+
+export function SearchSubmitButton({ formId, children, className = "" }: { formId: string; children: React.ReactNode; className?: string }) {
+  const applying = useSearchApplying(formId);
+  return <button type="submit" form={formId} disabled={applying} aria-busy={applying} className={`inline-flex min-h-10 items-center justify-center gap-2 transition-colors disabled:cursor-wait disabled:opacity-70 ${className}`}>
+    {applying && <span aria-hidden="true" className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent" />}
+    {applying ? "검색 중…" : children}
+  </button>;
+}
+
+export function AutoApplyForm({ id, className, children }: { id: string; className?: string; children: React.ReactNode }) {
   const router = useRouter();
   const ref = useRef<HTMLFormElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const inFlight = useRef(false);
   const [pending, startTransition] = useTransition();
 
   // 반영 중인지 조건 상자 머리에 알려 준다.
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent(APPLY_EVENT, { detail: pending }));
-  }, [pending]);
+    window.dispatchEvent(new CustomEvent<ApplyingState>(APPLY_EVENT, { detail: { formId: id, pending } }));
+    if (!pending) inFlight.current = false;
+  }, [id, pending]);
+  useEffect(() => () => {
+    window.dispatchEvent(new CustomEvent<ApplyingState>(APPLY_EVENT, { detail: { formId: id, pending: false } }));
+  }, [id]);
 
   function apply() {
-    if (!ref.current) return;
+    if (!ref.current || inFlight.current) return;
     const href = queryFromForm(ref.current);
-    if (href === `${window.location.pathname}${window.location.search}` || (href === "/" && window.location.search === "")) return;
-    startTransition(() => router.replace(href, { scroll: false }));
+    inFlight.current = true;
+    window.dispatchEvent(new CustomEvent<ApplyingState>(APPLY_EVENT, { detail: { formId: id, pending: true } }));
+    startTransition(() => navigateSearch(router, href, `${window.location.pathname}${window.location.search}`));
   }
-
-  useEffect(() => {
-    const form = ref.current;
-    if (!form || !auto) return;
-    // 'change'는 슬라이더를 놓을 때·체크를 바꿀 때·정렬을 고를 때 한 번 생긴다.
-    const onChange = () => {
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(apply, 250);
-    };
-    form.addEventListener("change", onChange);
-    return () => {
-      form.removeEventListener("change", onChange);
-      if (timer.current) clearTimeout(timer.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- apply는 매번 최신 폼 값을 읽는다
-  }, [auto]);
 
   return (
     <form
@@ -47,6 +60,7 @@ export function AutoApplyForm({ id, className, auto, children }: { id?: string; 
       id={id}
       action="/"
       method="get"
+      aria-busy={pending}
       className={className}
       onSubmit={(event) => {
         event.preventDefault();
@@ -54,6 +68,7 @@ export function AutoApplyForm({ id, className, auto, children }: { id?: string; 
       }}
     >
       {children}
+      <p role="status" aria-live="polite" className={pending ? "text-xs text-accent" : "sr-only"}>{pending ? "조건에 맞는 매물을 불러오고 있어요. 잠시만 기다려 주세요." : ""}</p>
     </form>
   );
 }

@@ -92,6 +92,7 @@ export function ListingMap({ pins, missing, fill = false }: { pins: MapPin[]; mi
           bounds.extend(position);
           const el = document.createElement("button");
           el.type = "button";
+          el.dataset.tourListing = pin.id;
           el.className = PIN_CLASS;
           el.textContent = String(pin.n);
           el.setAttribute("aria-label", `${pin.n}번 ${pin.title}`);

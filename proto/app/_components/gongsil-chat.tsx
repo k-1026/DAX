@@ -2,6 +2,8 @@
 // AI 상담견 공실이(발표 데모와 같은 단계 대화, 경상도 말투). 업종 → 월세 → 동네 → 넓이를 물어 검색 조건으로 바꾼다.
 // 업종을 고르면 그 업종 점수로 추천순을 보여 준다(업종 목록이 없으면 업종은 묻지 않는다).
 // 직접 입력은 "문장으로 찾기"와 같은 규칙 기반 풀이(횟수 차감)를 쓴다.
+import Image from "next/image";
+import { JjiksLauncher } from "./jjiks-launcher";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { gongsilFind, gongsilStart, type GongsilChoice } from "./gongsil-actions";
@@ -11,7 +13,6 @@ import { mergeQuery } from "@/lib/search/query";
 type Option = { label: string; value: string };
 type Msg = { id: number; from: "bot" | "me"; text: string; options?: Option[]; step?: string; link?: { href: string; label: string } };
 
-const BUBBLE_KEY = "dax.gongsil.bubble-closed";
 const GU = ["중구", "동구", "서구", "남구", "북구", "수성구", "달서구", "달성군"];
 const RENTS: Option[] = [100, 200, 300, 500].map((n) => ({ label: `${n}만원까지`, value: String(n) })).concat({ label: "상관없어예", value: "any" });
 const AREAS: Option[] = [
@@ -23,27 +24,7 @@ const AREAS: Option[] = [
 ];
 
 export function GongsilDog({ size = 44 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M50 50 q10 -4 9 -14" stroke="#E0A92E" strokeWidth="5" strokeLinecap="round" fill="none" />
-      <ellipse cx="13" cy="26" rx="7" ry="13" fill="#C98A2B" transform="rotate(20 13 26)" />
-      <ellipse cx="51" cy="26" rx="7" ry="13" fill="#C98A2B" transform="rotate(-20 51 26)" />
-      <circle cx="32" cy="33" r="21" fill="#FFD449" />
-      <ellipse cx="32" cy="41" rx="11" ry="8.5" fill="#FFF2C6" />
-      <circle cx="19" cy="40" r="3.2" fill="#FF9AA8" opacity="0.55" />
-      <circle cx="45" cy="40" r="3.2" fill="#FF9AA8" opacity="0.55" />
-      <circle cx="24.5" cy="31" r="3.1" fill="#2B1D0E" />
-      <circle cx="39.5" cy="31" r="3.1" fill="#2B1D0E" />
-      <circle cx="25.6" cy="29.9" r="1" fill="#fff" />
-      <circle cx="40.6" cy="29.9" r="1" fill="#fff" />
-      <ellipse cx="32" cy="37.5" rx="3.2" ry="2.3" fill="#3A2614" />
-      <path d="M32 39.8 v2.2 M32 42 q-3 3 -5.5 0.5 M32 42 q3 3 5.5 0.5" stroke="#3A2614" strokeWidth="1.3" fill="none" strokeLinecap="round" />
-      <path d="M30.3 43.6 q1.7 3.6 3.4 0" fill="#FF7E8F" />
-      <path d="M17 50 q15 8 30 0" stroke="#E5484D" strokeWidth="3.4" fill="none" strokeLinecap="round" />
-      <circle cx="32" cy="55" r="5" fill="#FFFFFF" stroke="#E5484D" strokeWidth="1.2" />
-      <text x="32" y="57.2" textAnchor="middle" fontSize="5.6" fontWeight="700" fill="#E5484D" fontFamily="sans-serif">AI</text>
-    </svg>
-  );
+  return <Image src="/characters/jjiks.png" alt="" width={size} height={size} unoptimized className="object-contain" />;
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -52,7 +33,6 @@ const man = (value: number | null) => (value === null ? "미기재" : `${value.t
 export function GongsilChat() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [bubble, setBubble] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
@@ -61,15 +41,6 @@ export function GongsilChat() {
   const choice = useRef<GongsilChoice>({ category: null, rent: null, gu: null, area: null });
   const categoryNames = useRef<Record<string, string>>({});
   const endRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- 저장된 말풍선 닫힘 상태를 처음 한 번만 읽는다
-      setBubble(window.sessionStorage.getItem(BUBBLE_KEY) !== "1");
-    } catch {
-      setBubble(true);
-    }
-  }, []);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
@@ -90,7 +61,7 @@ export function GongsilChat() {
 
   const start = useCallback(async () => {
     choice.current = { category: null, rent: null, gu: null, area: null };
-    await say({ text: "어서 오이소! 저는 AI 상담견 공실이라예 🐶 대구 빈 상가 중에 딱 맞는 자리 찾아드릴게예." });
+    await say({ text: "어서 오이소! 저는 AI 상담사 찍스라예 🐭 대구 빈 상가 중에 딱 맞는 자리 찾아드릴게예." });
     // 횟수를 다 썼으면 대화를 시작하기 전에 알려 준다.
     const status = await gongsilStart().catch(() => null);
     if (status && (!status.ok || (status.remaining !== null && status.remaining <= 0))) {
@@ -123,15 +94,6 @@ export function GongsilChat() {
       void start();
     }
   }, [open, start]);
-
-  function closeBubble() {
-    setBubble(false);
-    try {
-      window.sessionStorage.setItem(BUBBLE_KEY, "1");
-    } catch {
-      /* 저장소를 못 쓰면 이번 화면에서만 닫혀요 */
-    }
-  }
 
   function lock(step: string) {
     // 고른 단계의 선택지는 더 누르지 못하게 지운다.
@@ -229,32 +191,15 @@ export function GongsilChat() {
 
   return (
     <>
-      {!open && bubble && (
-        <div className="fixed bottom-24 right-4 z-40 flex max-w-[15rem] items-start gap-2 rounded-2xl border border-line bg-panel px-3.5 py-2.5 text-xs shadow-lg">
-          <button type="button" onClick={() => { setOpen(true); closeBubble(); }} className="text-left">
-            <span className="block font-medium">자리있능교? 🏠</span>
-            <span className="text-muted">AI 공실이가 찾아드려요</span>
-          </button>
-          <button type="button" onClick={closeBubble} aria-label="말풍선 닫기" className="text-faint hover:text-ink">×</button>
-        </div>
-      )}
-      <button
-        type="button"
-        onClick={() => { setOpen((value) => !value); closeBubble(); }}
-        aria-label={open ? "공실이 대화창 닫기" : "AI 상담견 공실이와 대화하기"}
-        aria-expanded={open}
-        className="fixed bottom-4 right-4 z-40 inline-flex size-16 items-center justify-center rounded-full border border-line bg-tile-yellow shadow-lg hover:scale-105"
-      >
-        <GongsilDog size={44} />
-      </button>
+      <JjiksLauncher open={open} onToggle={() => setOpen(value => !value)} onHide={() => setOpen(false)} />
 
       {open && (
-        <section role="dialog" aria-label="AI 상담견 공실이" className="fixed bottom-24 right-4 z-50 flex h-[min(34rem,calc(100dvh-8rem))] w-[min(23.5rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-line bg-panel shadow-2xl">
+        <section role="dialog" aria-label="AI 상담사 찍스" className="fixed bottom-24 right-4 z-50 flex h-[min(34rem,calc(100dvh-8rem))] w-[min(23.5rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-3xl border border-line bg-panel shadow-2xl">
           <header className="flex items-center gap-3 bg-tile-yellow px-4 py-3">
             <GongsilDog size={40} />
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">공실이</p>
-              <p className="text-[11px] text-muted">AI 상담견 · 대구 공실 {busy ? "생각 중…" : "대기 중"}</p>
+              <p className="text-sm font-medium">찍스</p>
+              <p className="text-[11px] text-muted">AI 상담사 · 대구 공실 {busy ? "생각 중…" : "대기 중"}</p>
             </div>
             <button type="button" onClick={() => setOpen(false)} aria-label="대화창 닫기" className="rounded-full px-2 py-1 text-lg leading-none hover:bg-panel/60">×</button>
           </header>
@@ -282,13 +227,13 @@ export function GongsilChat() {
             {busy && (
               <div className="flex items-center gap-2">
                 <GongsilDog size={28} />
-                <span className="rounded-2xl bg-soft px-3.5 py-2.5 text-sm text-muted" aria-label="공실이가 답을 쓰는 중">···</span>
+                <span className="rounded-2xl bg-soft px-3.5 py-2.5 text-sm text-muted" aria-label="찍스가 답을 쓰는 중">···</span>
               </div>
             )}
             <div ref={endRef} />
           </div>
           <form onSubmit={sendFree} className="flex items-center gap-2 border-t border-line px-3 py-3">
-            <input value={text} onChange={(event) => setText(event.target.value)} maxLength={200} placeholder="공실이한테 물어보이소" aria-label="공실이에게 직접 말하기" className="min-w-0 flex-1 rounded-full bg-soft px-4 py-2.5 text-sm outline-none placeholder:text-faint" />
+            <input value={text} onChange={(event) => setText(event.target.value)} maxLength={200} placeholder="찍스에게 물어보세요" aria-label="찍스에게 직접 말하기" className="min-w-0 flex-1 rounded-full bg-soft px-4 py-2.5 text-sm outline-none placeholder:text-faint" />
             <button type="submit" disabled={busy || !text.trim()} aria-label="보내기" className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-tile-yellow disabled:opacity-40">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14 M13 6l6 6-6 6" /></svg>
             </button>

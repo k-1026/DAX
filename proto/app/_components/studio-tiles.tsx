@@ -19,20 +19,22 @@ function Icon({ name }: { name: keyof typeof icons }) {
   );
 }
 
-const base = "relative flex min-h-[88px] flex-col items-start gap-1 rounded-2xl p-4 text-left";
+const base = "relative grid min-h-16 grid-cols-[32px_minmax(0,1fr)] items-center gap-3 rounded-xl px-3 py-2.5 text-left";
 
 function Body({ icon, title, desc, badge }: { icon: keyof typeof icons; title: string; desc: string; badge?: React.ReactNode }) {
   return (
     <>
-      <Icon name={icon} />
-      <span className="mt-1 text-sm font-medium">{title}</span>
-      <span className="text-xs text-muted">{desc}</span>
+      <span className="inline-flex size-8 items-center justify-center rounded-lg bg-panel/50"><Icon name={icon} /></span>
+      <span className="flex min-w-0 flex-col gap-1 pr-7">
+        <span className="text-sm font-medium">{title}</span>
+        <span className="text-xs leading-4 text-muted">{desc}</span>
+      </span>
       {badge}
     </>
   );
 }
 
-const pill = "absolute right-3 top-3 rounded-full bg-panel/70 px-2 py-0.5 text-[10px] text-muted";
+const pill = "absolute right-2 top-2 rounded-full bg-panel/70 px-1.5 py-0.5 text-[10px] text-muted";
 
 export function StudioTiles({
   guest,
@@ -50,7 +52,7 @@ export function StudioTiles({
   onOpen: (view: "simulator" | "checklist" | "mail") => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 gap-2">
       <div aria-disabled="true" className={`${base} bg-tile-blue`}>
         <Body icon="report" title="상권 리포트" desc="1위 매물 주변 상권 요약" badge={<span className={pill}>미확정</span>} />
       </div>
