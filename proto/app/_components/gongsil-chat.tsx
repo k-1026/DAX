@@ -1,6 +1,7 @@
 "use client";
-// AI 상담견 공실이(발표 데모와 같은 단계 대화, 경상도 말투). 월세 → 동네 → 넓이를 물어 검색 조건으로 바꾼다.
-// 업종과 점수는 5단계 전이라 묻지 않고 말하지 않는다. 직접 입력은 "문장으로 찾기"와 같은 규칙 기반 풀이(횟수 차감)를 쓴다.
+// AI 상담견 공실이(발표 데모와 같은 단계 대화, 경상도 말투). 업종 → 월세 → 동네 → 넓이를 물어 검색 조건으로 바꾼다.
+// 업종을 고르면 그 업종 점수로 추천순을 보여 준다(업종 목록이 없으면 업종은 묻지 않는다).
+// 직접 입력은 "문장으로 찾기"와 같은 규칙 기반 풀이(횟수 차감)를 쓴다.
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { gongsilFind, gongsilStart, type GongsilChoice } from "./gongsil-actions";
@@ -57,7 +58,8 @@ export function GongsilChat() {
   const [text, setText] = useState("");
   const idRef = useRef(0);
   const started = useRef(false);
-  const choice = useRef<GongsilChoice>({ rent: null, gu: null, area: null });
+  const choice = useRef<GongsilChoice>({ category: null, rent: null, gu: null, area: null });
+  const categoryNames = useRef<Record<string, string>>({});
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -87,7 +89,7 @@ export function GongsilChat() {
   }, [say]);
 
   const start = useCallback(async () => {
-    choice.current = { rent: null, gu: null, area: null };
+    choice.current = { category: null, rent: null, gu: null, area: null };
     await say({ text: "어서 오이소! 저는 AI 상담견 공실이라예 🐶 대구 빈 상가 중에 딱 맞는 자리 찾아드릴게예." });
     // 횟수를 다 썼으면 대화를 시작하기 전에 알려 준다.
     const status = await gongsilStart().catch(() => null);
@@ -102,8 +104,17 @@ export function GongsilChat() {
       });
       return;
     }
-    await say({ text: "업종별 점수는 아직 준비 중이라예. 먼저 월세부터 여쭤볼게예." });
-    await askRent();
+    const categories = status?.categories ?? [];
+    if (categories.length === 0) {
+      await askRent();
+      return;
+    }
+    categoryNames.current = Object.fromEntries(categories.map((category) => [String(category.id), category.name]));
+    await say({
+      text: "어떤 가게 하실라꼬예? 업종을 고르시면 그 업종에 맞는 점수로 순위를 매겨 드릴게예.",
+      options: [...categories.map((category) => ({ label: category.name, value: String(category.id) })), { label: "아직 안 정했어예", value: "any" }],
+      step: "category",
+    });
   }, [say, askRent]);
 
   useEffect(() => {
@@ -146,7 +157,9 @@ export function GongsilChat() {
       await say({ text: "조건에 딱 맞는 상가가 없어예 😢 월세나 넓이를 조금 넓혀서 다시 해 보시겠능교?", options: [{ label: "처음부터 다시", value: "restart" }], step: "end" });
       return;
     }
-    const first = result.first ? ` 1번은 ${result.first.place}, 보증금 ${man(result.first.deposit)}에 월세 ${man(result.first.rent)}이라예.` : "";
+    const categoryName = choice.current.category ? categoryNames.current[String(choice.current.category)] : undefined;
+    const scoreText = categoryName && result.first && result.first.score !== null ? ` ${categoryName} 점수는 ${result.first.score}점이라예.` : "";
+    const first = result.first ? ` 1번은 ${result.first.place}, 보증금 ${man(result.first.deposit)}에 월세 ${man(result.first.rent)}이라예.${scoreText}` : "";
     const applied = apply(result.href, ["floors", "deposit_max", "sort"]);
     await say({
       text: `알겠심더! 조건에 맞는 빈 상가가 ${result.total.toLocaleString("ko-KR")}곳 있어예 🔍 뒤에 조건하고 지도·순위에 바로 반영해 놨어예.${keptText ? ` (먼저 골라 두신 ${keptText} 조건도 그대로 넣었어예.)` : ""}${first}${result.remaining === null ? "" : ` (AI 횟수 ${result.remaining}회 남았어예)`}`,
@@ -160,7 +173,10 @@ export function GongsilChat() {
     if (busy) return;
     lock(step);
     await say({ text: option.label }, "me");
-    if (step === "rent") {
+    if (step === "category") {
+      choice.current.category = option.value === "any" ? null : Number(option.value);
+      await askRent();
+    } else if (step === "rent") {
       choice.current.rent = option.value === "any" ? null : Number(option.value);
       await say({ text: "좋네예! 어느 동네가 좋능교? 하나 골라 주이소.", options: [...GU.map((gu) => ({ label: gu, value: gu })), { label: "대구 어디든 괜찮아예", value: "any" }], step: "gu" });
     } else if (step === "gu") {
@@ -190,7 +206,7 @@ export function GongsilChat() {
     if (!result) await say({ text: "지금은 잘 못 알아들었어예. 잠시 후 다시 말씀해 주이소." });
     else if (!result.ok) await say({ text: result.message });
     else {
-      const applied = apply(result.href, ["sort"]);
+      const applied = apply(result.href, ["sort", "category_id"]);
       await say({
         text: `이렇게 알아들었심더: ${result.chips.join(", ")}${result.notes.length ? ` (${result.notes.join(" ")})` : ""}. 뒤에 바로 반영해 놨어예.`,
         link: { href: applied, label: "창 닫고 지도·순위 보기" },

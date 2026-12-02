@@ -26,7 +26,7 @@ export function SentenceSearch({ summary }: { summary: AiSummary }) {
       setResult(next);
       if (next.remaining !== null) setRemaining(next.remaining);
       // 알아들은 조건을 바로 추천에 반영한다(지금 정렬은 그대로).
-      if (next.ok) router.replace(mergeQuery(window.location.search, next.href, ["sort"]), { scroll: false });
+      if (next.ok) router.replace(mergeQuery(window.location.search, next.href, ["sort", "category_id"]), { scroll: false });
     });
   }
 
