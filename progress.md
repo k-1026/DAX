@@ -208,3 +208,4 @@
 | 8 | 실서비스 예약 실행 (uvepib 금고에 site_url·cron_secret → cron_jobs.sql) | ☐ |
 | 9 | 실서비스 전체 점검, hbxaem 창고 Pause, 3줄 요약 | ☐ |
 | 09:08 | 12/2 시작: 어제 Vercel 배포 한도 때문에 바꾼 게 있는지 GitHub 배포 기록으로 확인 | 12/1 14:58 jay의 dax-web(시험 사이트)이 '하루 배포 한도' 걸림 → 15:18 내 Vercel(2530)에 dax-test 새로 생김(성공), 15:39 dax-ml8r, 16:56 dax-qw5x도 생김 → 17:03쯤 내 계정도 한도(dax·dax-test·dax-qw5x 모두 rate limited). 18:39 new 커밋에서 dax가 처음 성공 → dax의 Root Directory가 proto로 바뀐 것으로 보임. 지금 저장소에 연결된 Vercel 프로젝트 4개(dax, dax-qw5x, dax-test, dax-web)가 푸시마다 배포 → 한도를 빨리 씀 | (이 커밋) |
+| 09:32 | 사용자가 본인 Vercel에 연결된 프로젝트를 모두 삭제함. 목표: 오늘 11시 전 배포 | 실서비스 프로젝트 dax(dax-mocha 주소, 환경변수 2개 포함)도 지워졌다면 → 새 Vercel 프로젝트 만들기(main, Root proto)·환경변수 전부·새 주소를 Supabase 로그인 주소·카카오에 등록해야 함. 스코어링 PR #16은 아직 머지 전 | (이 커밋) |
