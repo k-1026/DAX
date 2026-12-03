@@ -33,3 +33,15 @@ node scripts/admin-sim/simulate.mjs 10 60   # 10번 돌리기, 한 번에 고객
 
 화면 계산은 관리자 화면 코드(`lib/admin/billing.ts`)를 그대로 불러서 확인합니다. 화면 자체(버튼 모양·배치)는
 시험 사이트에서 따로 봅니다.
+
+## 대량 시험 (`scale.mjs`)
+고객이 1천·5천·1만 명으로 늘었을 때 관리자 화면 DB 읽기 시간과 **Supabase "한 번에 최대 1,000줄" 제한**에 걸리는 곳을 찾습니다.
+
+```bash
+node scripts/admin-sim/scale.mjs                 # 1,000 / 5,000 / 10,000명
+node scripts/admin-sim/scale.mjs 2000,20000      # 원하는 고객 수
+node scripts/admin-sim/scale.mjs --index         # 후보 색인을 연습 DB에만 추가하고 다시 재기
+```
+
+- 연습 DB(PGlite)는 실제 서버보다 느립니다. 절대 시간보다 **고객 수에 따라 얼마나 늘어나는지**를 보세요.
+- "⚠️ N줄 중 1,000줄만 옴"은 그 화면 숫자가 실제보다 작게 나온다는 뜻입니다(Supabase 대시보드 → Settings → API → Max rows 기본값 1,000 기준).
