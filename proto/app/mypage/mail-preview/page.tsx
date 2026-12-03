@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { SiteLogo } from "@/app/_components/site-logo";
 import { buildFirstMail, type FirstRecipient } from "@/lib/mail/batch";
+import { previewHtml } from "@/lib/mail/preview";
 import { createMailDeps } from "@/lib/mail/runtime";
 import { createClient } from "@/lib/supabase/server";
 
@@ -72,7 +73,9 @@ async function PreviewContent() {
         {message ? (
           <>
             <p className="text-xs text-muted">제목: {message.subject}</p>
-            <iframe title="첫 추천 메일 미리보기" sandbox="" srcDoc={message.html} className="h-[640px] w-full rounded-xl border border-line bg-white" />
+            <p className="text-xs text-muted">메일 안의 링크를 누르면 새 탭에서 열려요.</p>
+            {/* 잠금(sandbox)은 유지하고 새 탭 열기만 허용: 메일 안 코드는 사이트를 건드리지 못하고, 링크는 로그인된 새 탭에서 열린다. */}
+            <iframe title="첫 추천 메일 미리보기" sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={previewHtml(message.html)} className="h-[640px] w-full rounded-xl border border-line bg-white" />
           </>
         ) : (
           <p className="text-sm text-muted">
