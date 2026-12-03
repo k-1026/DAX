@@ -1,9 +1,8 @@
 "use client";
-// 스튜디오 타일 6개 (발표 데모 모양). 점수·새 기능에 달린 타일은 "미확정" 자리만 둔다.
+// 스튜디오에서 사용할 수 있는 기능 타일.
 import Link from "next/link";
 
 const icons: Record<string, string> = {
-  report: "M7 3h7l5 5v13H7z M14 3v5h5 M10 13h6 M10 17h6",
   table: "M3 5h18v14H3z M3 10h18 M9 5v14",
   calc: "M6 3h12v18H6z M9 7h6 M9 12h.01 M12 12h.01 M15 12h.01 M9 16h.01 M12 16h.01 M15 16h.01",
   list: "M9 6h11 M9 12h11 M9 18h11 M4 6h.01 M4 12h.01 M4 18h.01",
@@ -53,9 +52,6 @@ export function StudioTiles({
 }) {
   return (
     <div className="grid grid-cols-1 gap-2">
-      <div aria-disabled="true" className={`${base} bg-tile-blue`}>
-        <Body icon="report" title="상권 리포트" desc="1위 매물 주변 상권 요약" badge={<span className={pill}>미확정</span>} />
-      </div>
       {guest ? (
         <Link href="/login" className={`${base} bg-tile-green`}>
           <Body icon="table" title="매물 비교표" desc="로그인하면 나란히 비교해요" />
@@ -66,7 +62,7 @@ export function StudioTiles({
         </button>
       )}
       <button type="button" onClick={() => onOpen("simulator")} className={`${base} bg-tile-yellow`}>
-        <Body icon="calc" title="임대료 시뮬레이터" desc="예상 매출 대비 임대료 비율" />
+        <Body icon="calc" title="임대료 비율 계산기" desc="직접 정한 매출로 월세·관리비 비율 계산" />
       </button>
       <button type="button" onClick={() => onOpen("checklist")} className={`${base} bg-tile-teal`}>
         <Body icon="list" title="현장 체크리스트" desc="방문 전 확인할 것" />

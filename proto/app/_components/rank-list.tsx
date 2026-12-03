@@ -5,6 +5,7 @@ import { meaningful, won } from "./listing-card";
 import { RankLink } from "./rank-link";
 import { SavedButton } from "./saved-button";
 import { listingHref } from "@/lib/scoring/context";
+import { ScoreRing } from "./score-ring";
 
 export function RankList({ items, offset, showScore, categoryId }: { items: ListingCard[]; offset: number; showScore: boolean; categoryId?: number }) {
   return (
@@ -18,16 +19,17 @@ export function RankList({ items, offset, showScore, categoryId }: { items: List
         const use = meaningful(card.recommended_use);
         return (
           <li key={card.id} className="card-in flex items-stretch gap-1 rounded-2xl border border-line bg-panel hover:border-accent" style={{ animationDelay: `${Math.min(index, 12) * 60 + 200}ms` }}>
-            <RankLink href={href} listingId={card.id} className="flex min-w-0 flex-1 items-start gap-3 rounded-2xl p-3 text-left">
+            <RankLink href={href} listingId={card.id} className="flex min-w-0 flex-1 items-start gap-2 rounded-2xl p-3 text-left">
               <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-soft text-sm font-medium">{n}</span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate text-sm font-medium">
+                <span className="break-words text-sm font-medium">
                   {card.gu} {card.dong}
                   {floor && <span className="font-normal text-muted"> · {floor}</span>}
                 </span>
                 {card.building_name && <span className="truncate text-xs text-muted">{card.building_name}</span>}
-                <span className="whitespace-nowrap text-sm">
-                  보증금 {card.deposit === null ? "-" : `${won(card.deposit)}만`} · 월세 {card.rent === null ? "-" : `${won(card.rent)}만`}
+                <span className="flex min-w-0 flex-wrap gap-x-2 gap-y-0.5 text-sm">
+                  <span className="max-w-full">보증금 <span className="whitespace-nowrap">{card.deposit === null ? "-" : `${won(card.deposit)}만`}</span></span>
+                  <span className="max-w-full">월세 <span className="whitespace-nowrap">{card.rent === null ? "-" : `${won(card.rent)}만`}</span></span>
                 </span>
                 <span className="truncate text-xs text-faint">
                   {[pyeong !== null ? `${pyeong}평` : null, fee, use && `추천 ${use}`].filter(Boolean).join(" · ")}
@@ -40,12 +42,7 @@ export function RankList({ items, offset, showScore, categoryId }: { items: List
                   </span>
                 )}
               </span>
-              {showScore && (
-                <span className="flex shrink-0 flex-col items-center">
-                  <span className="text-sm font-medium">{card.score === null ? <span className="text-[11px] font-normal text-muted">미확정</span> : Math.round(card.score)}</span>
-                  <span className="text-[10px] text-faint">점수</span>
-                </span>
-              )}
+              {showScore && <ScoreRing score={card.score} />}
             </RankLink>
             <div className="flex shrink-0 items-center pr-1.5">
               <SavedButton listingId={card.id} variant="icon" />
