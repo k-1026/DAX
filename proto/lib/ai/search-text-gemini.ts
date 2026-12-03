@@ -3,6 +3,7 @@
 import "server-only";
 import { RANGES, SQM_PER_PYEONG } from "@/lib/search/ranges";
 import { askGeminiJson } from "./gemini";
+import { maskPersonalInfo } from "./mask";
 import { interpretSearchText, type Interpretation } from "./search-text";
 import { buildSearchTextSystem, SEARCH_TEXT_SCHEMA, toInterpretation, type SearchLimits } from "./search-text-ai";
 
@@ -22,7 +23,8 @@ export async function interpretSearchTextSmart(text: string, areas: Record<strin
 
   const answer = await askGeminiJson({
     system: buildSearchTextSystem(areas),
-    user: input,
+    // 사용자가 적은 이메일·전화번호는 가리고 보낸다(검색 조건에는 필요 없는 정보).
+    user: maskPersonalInfo(input),
     schema: SEARCH_TEXT_SCHEMA as unknown as Record<string, unknown>,
   });
   if (!answer.ok) return rule();

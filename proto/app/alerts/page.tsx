@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { SiteLogo } from "@/app/_components/site-logo";
 import { won } from "@/app/_components/listing-card";
+import { changedFieldNames } from "@/lib/alerts/changed-fields";
 import { createClient } from "@/lib/supabase/server";
 import { markAllRead } from "./actions";
 
@@ -19,7 +20,8 @@ type ListingData = {
   rent?: number | string | null;
   area_m2?: number | string | null;
 };
-type Item = { listing_id: string; data: ListingData; fields?: string[] | null };
+// fields: DB의 changed_fields 그대로라 {"rent": {before, after}} 같은 객체로 온다(예전 모양인 배열도 받아 준다).
+type Item = { listing_id: string; data: ListingData; fields?: Record<string, unknown> | string[] | null };
 type Notification = {
   id: string;
   week_start: string;
@@ -122,7 +124,7 @@ async function AlertsContent() {
               title="담은 매물 변경"
               items={p.changed}
               render={(item) => {
-                const names = (item.fields ?? []).map((f) => FIELD_LABELS[f] ?? f);
+                const names = changedFieldNames(item.fields).map((f) => FIELD_LABELS[f] ?? f);
                 return names.length > 0 ? `${names.join("·")} 변경` : "정보 변경";
               }}
             />
