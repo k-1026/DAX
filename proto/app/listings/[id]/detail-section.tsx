@@ -227,7 +227,9 @@ function DetailView({ item, point, score, categoryId }: { item: ListingDetail; p
 
 export async function DetailSection({ id, token, categoryId }: { id: string; token?: string; categoryId?: number | null }) {
   await connection();
-  const [result, savedState] = await Promise.all([getListingDetail(id, token), getSavedState()]);
+  // 점수 근거는 매물 번호만 있으면 되므로 상세·담기 상태와 함께 보낸다(차례로 보내면 왕복 시간이 쌓인다).
+  // 볼 수 없는 매물이면 받아 온 점수는 쓰지 않고 버린다.
+  const [result, savedState, score] = await Promise.all([getListingDetail(id, token), getSavedState(), getScoreDetail(id)]);
 
   if (!result.found) {
     if (result.reason === "login_required") {
@@ -246,7 +248,7 @@ export async function DetailSection({ id, token, categoryId }: { id: string; tok
       </p>
     );
   }
-  const [points, score] = await Promise.all([getMapPoints([result.id], result.tier === "guest"), getScoreDetail(result.id)]);
+  const points = await getMapPoints([result.id], result.tier === "guest");
   return <SavedProvider state={savedState}><DetailView item={result} point={points?.[0] ?? null} score={score} categoryId={categoryId} /></SavedProvider>;
 }
 
