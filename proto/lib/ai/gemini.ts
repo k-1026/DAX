@@ -2,7 +2,9 @@
 // GEMINI_API_KEY가 비어 있으면 null을 돌려준다. 부르는 쪽은 null이면 기존 규칙 방식으로 대신 처리한다.
 import "server-only";
 import { GoogleGenAI } from "@google/genai";
+import { logAiCall } from "./cost-log";
 import { isRetryableStatus, retryDelayMs } from "./retry";
+import { tokenCounts, type AiPurpose } from "./token-usage";
 
 /** 문장으로 찾기, 리뷰 분류 1차, 개선 후보 묶기에 쓰는 모델 (무료 구간). 환경변수 GEMINI_MODEL로 코드 수정 없이 바꿀 수 있다. */
 export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
@@ -33,6 +35,8 @@ type AskParams = {
   timeoutMs?: number;
   /** 실패했을 때 바로 다시 묻는 횟수. 기본 0번. 주 1회 작업은 1번. 11/30 함께 정함. */
   retries?: number;
+  /** 비용 기록(관리자 "AI 사용량" 화면)에 남길 목적. */
+  purpose?: AiPurpose;
 };
 
 /**
@@ -58,10 +62,12 @@ export async function askGeminiJson(params: AskParams): Promise<GeminiJsonResult
 }
 
 async function askOnce(client: GoogleGenAI, params: AskParams): Promise<GeminiJsonResult> {
+  const model = params.model ?? GEMINI_MODEL;
+  const purpose = params.purpose ?? "other";
   try {
     const interaction = await client.interactions.create(
       {
-        model: params.model ?? GEMINI_MODEL,
+        model,
         system_instruction: params.system,
         input: params.user,
         response_format: { type: "text", mime_type: "application/json", schema: params.schema },
@@ -73,7 +79,10 @@ async function askOnce(client: GoogleGenAI, params: AskParams): Promise<GeminiJs
       // 다시 묻기는 위의 askGeminiJson이 정해진 횟수만큼 직접 한다(부품 자체의 자동 재시도는 끔).
       { timeout_ms: params.timeoutMs ?? 10_000, retries: { strategy: "none" } },
     );
-    if (interaction.status && interaction.status !== "completed") return { ok: false, reason: "not_completed", retryable: true };
+    // 다시 묻기 포함 호출마다 토큰 수를 남긴다(비용 확인용).
+    const completed = !interaction.status || interaction.status === "completed";
+    logAiCall({ purpose, model, ok: completed && Boolean(interaction.output_text), tokens: tokenCounts(interaction.usage) });
+    if (!completed) return { ok: false, reason: "not_completed", retryable: true };
     const text = interaction.output_text;
     if (!text) return { ok: false, reason: "bad_json" };
     try {
@@ -84,6 +93,7 @@ async function askOnce(client: GoogleGenAI, params: AskParams): Promise<GeminiJs
   } catch (error) {
     // 키 값이 로그에 남지 않도록 오류 종류만 남긴다.
     const status = typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : undefined;
+    logAiCall({ purpose, model, ok: false, tokens: tokenCounts(null) });
     console.error(`[ai] Gemini 호출 실패 (${error instanceof Error ? error.name : "unknown"}${status ? ` ${status}` : ""})`);
     return { ok: false, reason: "error", retryable: isRetryableStatus(status) };
   }
