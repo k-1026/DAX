@@ -333,6 +333,8 @@ async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["s
     tutorialUserId = member.userId;
     const saved = member.prefs;
     const query = new URLSearchParams();
+    const savedCategory = categories.find((category) => category.name === saved.category);
+    if (savedCategory) query.set("category_id", String(savedCategory.id));
     for (const gu of Array.isArray(saved.gu) ? saved.gu : []) query.append("gu", String(gu));
     for (const key of ["rent_max", "deposit_max", "area_min", "area_max"]) {
       if (typeof saved[key] === "number") query.set(key, String(saved[key]));

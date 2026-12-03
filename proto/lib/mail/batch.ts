@@ -27,6 +27,8 @@ type ListingCard = {
   listing_id: string;
   data: Record<string, unknown>;
   fields?: Record<string, { before: unknown; after: unknown }>;
+  // 선호 조건에 업종이 있을 때 그 업종의 추천 점수(없으면 null)
+  score?: number | null;
 };
 
 export type BatchRecipient = {
@@ -231,6 +233,8 @@ export type FirstRecipient = {
   filters: Record<string, unknown>;
   total: number;
   items: ListingCard[];
+  // 선호 조건의 업종 번호(검색 화면 링크용). 업종을 고르지 않았으면 null
+  category_id?: number | null;
 };
 
 const num = (value: unknown) => (typeof value === "number" ? value : null);
@@ -240,6 +244,7 @@ const wonText = (value: unknown) => (typeof value === "number" ? `${value.toLoca
 export function firstMailConditionLine(filters: Record<string, unknown>) {
   const parts: string[] = [];
   const list = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
+  if (typeof filters.category === "string" && filters.category) parts.push(`${filters.category} 업종`);
   if (list(filters.gu).length) parts.push(list(filters.gu).join("·"));
   if (list(filters.dong).length) parts.push(list(filters.dong).join("·"));
   const areaMin = num(filters.area_min);
@@ -253,8 +258,9 @@ export function firstMailConditionLine(filters: Record<string, unknown>) {
   return parts.join(" · ") || "저장한 선호 조건";
 }
 
-function firstQuery(filters: Record<string, unknown>) {
+function firstQuery(filters: Record<string, unknown>, categoryId?: number | null) {
   const query = new URLSearchParams();
+  if (typeof categoryId === "number") query.set("category_id", String(categoryId));
   const list = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
   for (const gu of list(filters.gu)) query.append("gu", gu);
   for (const dong of list(filters.dong)) query.append("dong", dong);
@@ -266,12 +272,17 @@ function firstQuery(filters: Record<string, unknown>) {
   return text ? `?${text}` : "";
 }
 
-// 첫 추천 메일: 선호 조건에 맞는 매물 상위 5곳(점수 연결 전에는 최근 확인순). 제목 (광고) 표시와 수신 거부 링크를 넣는다.
+// 첫 추천 메일: 선호 조건에 맞는 매물 상위 5곳(업종을 골랐으면 그 업종 점수순, 아니면 최근 확인순). 제목 (광고) 표시와 수신 거부 링크를 넣는다.
 export function buildFirstMail(recipient: FirstRecipient, deps: MailDeps): MailMessage {
   const end = footer(deps, recipient.user_id);
   const condition = firstMailConditionLine(recipient.filters);
   const moreCount = Math.max(recipient.total - recipient.items.length, 0);
-  const searchUrl = `${deps.siteUrl}/${firstQuery(recipient.filters)}`;
+  const searchUrl = `${deps.siteUrl}/${firstQuery(recipient.filters, recipient.category_id)}`;
+  const category = typeof recipient.filters.category === "string" ? recipient.filters.category : "";
+  const scoreText = (card: ListingCard) =>
+    category && typeof card.score === "number" ? `${category} 추천 점수 ${card.score.toLocaleString("ko-KR")}점` : "";
+  const listingUrl = (card: ListingCard) =>
+    `${deps.siteUrl}/listings/${card.listing_id}${typeof recipient.category_id === "number" ? `?category_id=${recipient.category_id}` : ""}`;
   const settings = `${deps.siteUrl}/mypage`;
 
   const rows = recipient.items
@@ -281,14 +292,15 @@ export function buildFirstMail(recipient: FirstRecipient, deps: MailDeps): MailM
       const area = typeof d.area_m2 === "number" ? ` · 전용 ${d.area_m2}㎡(약 ${Math.round(d.area_m2 / 3.3058)}평)` : "";
       const price = `보증금 ${escapeHtml(wonText(d.deposit))} / 월세 ${escapeHtml(wonText(d.rent))}${area}`;
       return `<li style="margin:0 0 10px;padding:12px 14px;background:#f3f6fb;border-radius:12px;list-style:none">
-<a href="${escapeHtml(`${deps.siteUrl}/listings/${card.listing_id}`)}" style="color:#0b57d0;font-weight:500;text-decoration:none">${title}</a>
+<a href="${escapeHtml(listingUrl(card))}" style="color:#0b57d0;font-weight:500;text-decoration:none">${title}</a>
+${scoreText(card) ? `<div style="font-size:13px;color:#0b57d0;margin-top:4px">${escapeHtml(scoreText(card))}</div>` : ""}
 <div style="font-size:13px;color:#5f6368;margin-top:4px">${price}</div></li>`;
     })
     .join("");
   const textRows = recipient.items
     .map((card) => {
       const d = card.data;
-      return `- ${[d.gu, d.dong, d.floor].filter(Boolean).join(" ")} · 보증금 ${wonText(d.deposit)} / 월세 ${wonText(d.rent)}\n  ${deps.siteUrl}/listings/${card.listing_id}`;
+      return `- ${[d.gu, d.dong, d.floor].filter(Boolean).join(" ")}${scoreText(card) ? ` · ${scoreText(card)}` : ""} · 보증금 ${wonText(d.deposit)} / 월세 ${wonText(d.rent)}\n  ${listingUrl(card)}`;
     })
     .join("\n");
 
