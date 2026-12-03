@@ -177,6 +177,10 @@ export async function getAreas(): Promise<Record<string, string[]>> {
   if (!service) return {};
   const { data } = await service.rpc("search_areas");
   const areas = (data ?? {}) as Record<string, string[]>;
-  for (const gu of Object.keys(areas)) areas[gu] = [...areas[gu]].sort((a, b) => a.localeCompare(b, "ko"));
+  // 동이 빈 매물이 있으면 목록에 null이 섞여 정렬하다 화면 전체가 멈추므로 글자만 남긴다.
+  for (const gu of Object.keys(areas)) {
+    const dongs: unknown[] = Array.isArray(areas[gu]) ? areas[gu] : [];
+    areas[gu] = dongs.filter((dong): dong is string => typeof dong === "string" && dong !== "").sort((a, b) => a.localeCompare(b, "ko"));
+  }
   return areas;
 }

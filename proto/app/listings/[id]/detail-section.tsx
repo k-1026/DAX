@@ -13,13 +13,15 @@ import { getMapPoints } from "@/lib/search/listings";
 import { PlaceLinks } from "@/app/_components/place-links";
 import { ACTION_BUTTON } from "@/app/_components/action-styles";
 import { DetailMemo } from "@/app/_components/detail-memo";
-import { EXCLUDED_LABELS, NOTE_LABELS, getScoreDetail, type ScoreDetail } from "@/lib/listing/score";
+import { getScoreDetail, type ScoreDetail } from "@/lib/listing/score";
+import { ListingScoreReasons, selectScoreCategory } from "@/app/_components/listing-score-reasons";
+import { ScoreRing } from "@/app/_components/score-ring";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-3 py-1.5 text-sm">
       <dt className="w-24 shrink-0 text-zinc-500">{label}</dt>
-      <dd>{children}</dd>
+      <dd className="min-w-0 flex-1 break-words">{children}</dd>
     </div>
   );
 }
@@ -52,48 +54,10 @@ function OutIcon() {
   );
 }
 
-// 점수 근거: 업종별 총점(높은 순)과 항목별 점수. 화면 구성은 디자인 담당이 다듬을 예정이라 기본 모양만 둔다.
-function ScoreReasons({ score }: { score: ScoreDetail | null }) {
-  if (!score || score.items.length === 0) {
-    return <p className="text-sm text-zinc-500">아직 이 매물의 점수가 없어요.</p>;
-  }
-  const label = (key: string) => score.labels[key] ?? key;
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="text-xs text-muted">업종마다 중요하게 보는 항목과 비중이 달라요. 항목 점수(0~100)를 비중대로 합친 값이 총점이에요.</p>
-      {score.items.map((item) => (
-        <details key={item.category_id} className="rounded-lg border border-line px-3 py-2">
-          <summary className="flex cursor-pointer items-center justify-between text-sm">
-            <span className="font-medium">{item.category}</span>
-            <span>{item.total === null ? <span className="text-xs text-muted">점수 없음</span> : `${item.total}점`}</span>
-          </summary>
-          {item.excluded ? (
-            <p className="mt-2 text-xs text-muted">{EXCLUDED_LABELS[item.excluded] ?? item.excluded}</p>
-          ) : (
-            <dl className="mt-2 grid grid-cols-[auto_1fr_auto] gap-x-3 gap-y-1 text-xs">
-              {Object.entries(item.factors)
-                .sort(([, a], [, b]) => b.weight - a.weight)
-                .map(([key, factor]) => (
-                  <div key={key} className="contents">
-                    <dt className="text-muted">{label(key)}</dt>
-                    <dd className="text-muted">비중 {factor.weight}%</dd>
-                    <dd className="text-right">{factor.score === null ? "정보 없음" : `${factor.score}점`}</dd>
-                  </div>
-                ))}
-            </dl>
-          )}
-          {item.notes.map((note) => (
-            <p key={note} className="mt-1 text-xs text-muted">{NOTE_LABELS[note] ?? note}</p>
-          ))}
-        </details>
-      ))}
-    </div>
-  );
-}
-
-function DetailView({ item, point, score }: { item: ListingDetail; point: { lat: number; lng: number } | null; score: ScoreDetail | null }) {
+function DetailView({ item, point, score, categoryId }: { item: ListingDetail; point: { lat: number; lng: number } | null; score: ScoreDetail | null; categoryId?: number | null }) {
   const d = item.data;
   const guest = item.tier === "guest";
+  const highlightedScore = selectScoreCategory(score, categoryId);
   const confirmedDays = daysSince(d.confirmed_at);
   const stale = confirmedDays !== null && confirmedDays > item.stale_days;
   const pyeong = d.area_m2 === null ? null : Math.round((d.area_m2 / 3.3058) * 10) / 10;
@@ -128,21 +92,29 @@ function DetailView({ item, point, score }: { item: ListingDetail; point: { lat:
 
       {/* 머리: 신뢰 배지 → 위치 → 가격 4칸 → 행동 버튼 줄 */}
       <header className="card flex flex-col gap-4 p-5">
-        <div className="flex flex-wrap gap-1.5 text-xs">
-          {(d.subtype ?? d.property_type) && <span className="rounded-full bg-soft px-3 py-1 text-muted">{d.subtype ?? d.property_type}</span>}
-          <span className={`rounded-full px-3 py-1 ${stale ? "bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200" : "bg-ok-soft text-ok"}`}>
-            {confirmedDays === null ? "중개사 확인일 없음" : `중개사 확인 ${confirmedDays}일 전`}
-          </span>
-          {cautions.length > 0 && (
-            <a href="#cautions" className="rounded-full bg-amber-50 px-3 py-1 text-amber-900 dark:bg-amber-950 dark:text-amber-200">확인할 점 {cautions.length}개</a>
-          )}
-        </div>
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-medium">
-            {d.gu} {d.dong}
-            {floor && <span className="font-normal"> · {floor}</span>}
-          </h1>
-          {d.building_name && <p className="text-sm text-muted">{d.building_name}</p>}
+        <div className="flex items-start justify-between gap-3 sm:gap-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
+            <div className="flex flex-wrap gap-1.5 text-xs">
+              {(d.subtype ?? d.property_type) && <span className="rounded-full bg-soft px-3 py-1 text-muted">{d.subtype ?? d.property_type}</span>}
+              <span className={`rounded-full px-3 py-1 ${stale ? "bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200" : "bg-ok-soft text-ok"}`}>
+                {confirmedDays === null ? "중개사 확인일 없음" : `중개사 확인 ${confirmedDays}일 전`}
+              </span>
+              {cautions.length > 0 && (
+                <a href="#cautions" className="rounded-full bg-amber-50 px-3 py-1 text-amber-900 dark:bg-amber-950 dark:text-amber-200">확인할 점 {cautions.length}개</a>
+              )}
+            </div>
+            <div className="flex flex-col gap-1">
+              <h1 className="break-words text-xl font-medium">
+                {d.gu} {d.dong}
+                {floor && <span className="font-normal"> · {floor}</span>}
+              </h1>
+              {d.building_name && <p className="break-words text-sm text-muted">{d.building_name}</p>}
+            </div>
+          </div>
+          <aside aria-label="업종별 추천 점수" className="flex shrink-0 flex-col items-center gap-1.5 rounded-2xl border border-line bg-soft px-3 py-2">
+            <ScoreRing score={highlightedScore?.total ?? null} />
+            <span className="max-w-20 break-words text-center text-[10px] text-muted">{highlightedScore ? `${categoryId == null ? "최고 업종 · " : ""}${highlightedScore.category} 기준` : "점수 미확정"}</span>
+          </aside>
         </div>
         <dl className="grid grid-cols-2 gap-x-3 gap-y-3 rounded-2xl bg-soft p-4 sm:grid-cols-4">
           {[
@@ -166,6 +138,26 @@ function DetailView({ item, point, score }: { item: ListingDetail; point: { lat:
         <DetailMemo listingId={item.id} />
       </header>
 
+      <Section title="매물 정보">
+        <dl className="divide-y divide-zinc-100 dark:divide-zinc-900">
+          <Row label="주소">대구 {d.gu} {d.dong}{d.building_name && ` · ${d.building_name}`}</Row>
+          <Row label="가까운 역">{d.station_distance_m !== null ? `약 ${won(d.station_distance_m)}m` : "정보 없음"}</Row>
+          <Row label="가까운 정류장">{d.bus_stop_distance_m !== null ? `약 ${won(d.bus_stop_distance_m)}m` : "정보 없음"}</Row>
+          <Row label="전용면적">
+            {d.area_m2 ?? "-"}㎡{pyeong !== null && ` (약 ${pyeong}평)`}
+            {d.supply_area_m2 !== null && d.supply_area_m2 !== d.area_m2 && ` · 공급 ${d.supply_area_m2}㎡`}
+          </Row>
+          {d.current_use && <Row label="현재 용도">{d.current_use}</Row>}
+          {recommended && <Row label="추천 용도">{recommended}</Row>}
+          {d.approval_date && <Row label="사용승인일">{d.approval_date}</Row>}
+          {meaningful(d.features) && <Row label="특징">{d.features}</Row>}
+        </dl>
+      </Section>
+
+      <Section title="점수 근거">
+        <ListingScoreReasons score={score} categoryId={categoryId} />
+      </Section>
+
       {cautions.length > 0 && (
         <Section title={`확인할 점 ${cautions.length}개`} id="cautions">
           <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
@@ -177,30 +169,6 @@ function DetailView({ item, point, score }: { item: ListingDetail; point: { lat:
           </p>
         </Section>
       )}
-
-      <Section title="위치">
-        <dl className="divide-y divide-zinc-100 dark:divide-zinc-900">
-          <Row label="주소">대구 {d.gu} {d.dong}{d.building_name && ` · ${d.building_name}`}</Row>
-          <Row label="가까운 역">{d.station_distance_m !== null ? `약 ${won(d.station_distance_m)}m` : "정보 없음"}</Row>
-          <Row label="가까운 정류장">{d.bus_stop_distance_m !== null ? `약 ${won(d.bus_stop_distance_m)}m` : "정보 없음"}</Row>
-        </dl>
-        <div className="flex flex-wrap gap-2">
-          <PlaceLinks lat={point?.lat} lng={point?.lng} gu={d.gu} dong={d.dong} building={d.building_name} variant="buttons" />
-        </div>
-      </Section>
-
-      <Section title="매물 정보">
-        <dl className="divide-y divide-zinc-100 dark:divide-zinc-900">
-          <Row label="전용면적">
-            {d.area_m2 ?? "-"}㎡{pyeong !== null && ` (약 ${pyeong}평)`}
-            {d.supply_area_m2 !== null && d.supply_area_m2 !== d.area_m2 && ` · 공급 ${d.supply_area_m2}㎡`}
-          </Row>
-          {d.current_use && <Row label="현재 용도">{d.current_use}</Row>}
-          {recommended && <Row label="추천 용도">{recommended}</Row>}
-          {d.approval_date && <Row label="사용승인일">{d.approval_date}</Row>}
-          {meaningful(d.features) && <Row label="특징">{d.features}</Row>}
-        </dl>
-      </Section>
 
       <Section title="문의 준비">
         {guest ? (
@@ -218,10 +186,6 @@ function DetailView({ item, point, score }: { item: ListingDetail; point: { lat:
             </div>
           </>
         )}
-      </Section>
-
-      <Section title="점수 근거">
-        <ScoreReasons score={score} />
       </Section>
 
       <Section title="이 매물 평가하기">
@@ -261,9 +225,11 @@ function DetailView({ item, point, score }: { item: ListingDetail; point: { lat:
   );
 }
 
-export async function DetailSection({ id, token }: { id: string; token?: string }) {
+export async function DetailSection({ id, token, categoryId }: { id: string; token?: string; categoryId?: number | null }) {
   await connection();
-  const [result, savedState] = await Promise.all([getListingDetail(id, token), getSavedState()]);
+  // 점수 근거는 매물 번호만 있으면 되므로 상세·담기 상태와 함께 보낸다(차례로 보내면 왕복 시간이 쌓인다).
+  // 볼 수 없는 매물이면 받아 온 점수는 쓰지 않고 버린다.
+  const [result, savedState, score] = await Promise.all([getListingDetail(id, token), getSavedState(), getScoreDetail(id)]);
 
   if (!result.found) {
     if (result.reason === "login_required") {
@@ -282,7 +248,7 @@ export async function DetailSection({ id, token }: { id: string; token?: string 
       </p>
     );
   }
-  const [points, score] = await Promise.all([getMapPoints([result.id], result.tier === "guest"), getScoreDetail(result.id)]);
-  return <SavedProvider state={savedState}><DetailView item={result} point={points?.[0] ?? null} score={score} /></SavedProvider>;
+  const points = await getMapPoints([result.id], result.tier === "guest");
+  return <SavedProvider state={savedState}><DetailView item={result} point={points?.[0] ?? null} score={score} categoryId={categoryId} /></SavedProvider>;
 }
 

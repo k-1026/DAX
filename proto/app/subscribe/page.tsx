@@ -9,6 +9,7 @@ import { getAccess } from "@/lib/auth/access";
 import { monthlyPrice, paymentReady, tossClientKey } from "@/lib/payment/toss";
 import { createClient } from "@/lib/supabase/server";
 import { cancelSubscription } from "./actions";
+import { CancelButton } from "./cancel-button";
 import { CheckoutButton } from "./checkout-button";
 
 export const metadata: Metadata = { title: "구독 | DːON" };
@@ -74,12 +75,7 @@ async function SubscribeContent() {
               : `이용 중 · ${formatDay(sub.current_period_end)}까지`}
           </p>
           {sub.status !== "canceled" && (
-            <form action={cancelSubscription}>
-              <button type="submit" className="text-sm text-red-700 underline dark:text-red-400">
-                구독 해지하기
-              </button>
-              <p className="mt-1 text-xs text-muted">해지해도 이미 결제한 기간이 끝날 때까지 계속 쓸 수 있어요.</p>
-            </form>
+            <CancelButton action={cancelSubscription} until={formatDay(sub.current_period_end)} />
           )}
           <p className="text-xs text-muted">아래에서 결제하면 끝나는 날부터 1개월이 늘어나요.</p>
         </section>

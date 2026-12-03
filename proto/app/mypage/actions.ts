@@ -113,7 +113,7 @@ export async function changeOptionalConsent(
   return { message: "동의했습니다." };
 }
 
-// 선호 조건 1세트 저장 (지역, 금액, 면적). 비워 둔 칸은 조건 없음.
+// 선호 조건 1세트 저장 (업종, 지역, 금액, 면적). 비워 둔 칸은 조건 없음.
 export async function savePreferences(
   _prev: MypageState,
   formData: FormData,
@@ -121,6 +121,8 @@ export async function savePreferences(
   const filters: Record<string, unknown> = {
     gu: formData.getAll("gu").map(String).filter(Boolean).slice(0, 20),
   };
+  const category = String(formData.get("category") ?? "").trim();
+  if (category) filters.category = category.slice(0, 20);
   for (const key of ["rent_max", "deposit_max", "area_min", "area_max"]) {
     const text = String(formData.get(key) ?? "").trim();
     if (!text) continue;

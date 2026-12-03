@@ -4,27 +4,29 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { AlertsBell } from "@/app/_components/alerts-bell";
 import { Avatar } from "@/app/_components/avatar";
-import { FontSizeControl } from "@/app/_components/font-size-control";
 import { date, won } from "@/app/_components/listing-card";
 import { RankList } from "@/app/_components/rank-list";
 import { ConditionBar } from "@/app/_components/condition-bar";
-import { AutoApplyForm } from "@/app/_components/auto-apply-form";
+import { AutoApplyForm, SearchSubmitButton } from "@/app/_components/auto-apply-form";
 import { ListingMap, type MapPin } from "@/app/_components/listing-map";
 import { Panel } from "@/app/_components/panel";
 import { SiteLogo } from "@/app/_components/site-logo";
+import { MainNavigation } from "@/app/_components/main-navigation";
 import { AreaButtons, MoneyField } from "@/app/_components/range-fields";
 import { RegionList } from "@/app/_components/region-list";
-import { SentenceSearch } from "@/app/_components/sentence-search";
 import { SummaryChips } from "@/app/_components/summary-chips";
 import { PrefNote } from "@/app/_components/pref-note";
-import { AiSummary } from "@/app/_components/typed-text";
+import { RecommendationSummary } from "@/app/_components/recommendation-summary";
 import { GongsilChat } from "@/app/_components/gongsil-chat";
+import { JjiksRestoreButton, JjiksVisibilityProvider } from "@/app/_components/jjiks-visibility";
 import { PanelLayout, Slot } from "@/app/_components/panel-layout";
 import { RecommendLoading } from "@/app/_components/recommend-loading";
-import { conditionLine, summaryText } from "@/lib/ai/summary-text";
+import { RecommendTransition } from "@/app/_components/recommend-transition";
+import { SearchTutorial, TutorialRestartButton } from "@/app/_components/search-tutorial";
+import { conditionLine } from "@/lib/ai/summary-text";
+import { listingHref } from "@/lib/scoring/context";
 import { getSearchSummary } from "@/lib/search/summary";
 import { getAiStatus } from "@/lib/ai/usage";
-import { ShareButton } from "@/app/_components/share-button";
 import { SavedProvider } from "@/app/_components/saved-provider";
 import { SavedStudio } from "@/app/_components/saved-studio";
 import { getSavedState } from "@/lib/saved/server";
@@ -80,12 +82,13 @@ async function UserStatus() {
     "회원";
 
   return (
-    <div className="flex items-center gap-3 text-sm">
+    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2.5 text-sm">
+      <TutorialRestartButton />
       <AlertsBell />
       <Link href="/mypage" aria-label="마이페이지로 이동" title="마이페이지">
         <Avatar url={profile?.avatar_url} name={name} size={36} />
       </Link>
-      <span className="hidden sm:inline">{name} 님</span>
+      <span className="hidden max-w-44 truncate sm:inline" title={`${name} 님`}>{name} 님</span>
       <Link href="/mypage" className="underline">
         마이페이지
       </Link>
@@ -99,16 +102,16 @@ async function UserStatus() {
 }
 
 const inputClass =
-  "w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 text-sm dark:border-zinc-700";
+  "min-h-10 w-full rounded-xl border border-zinc-300 bg-panel px-3.5 py-2.5 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft dark:border-zinc-700";
 
-// 조건 상자 한 줄: 넓은 화면은 "이름 | 버튼들"로 나란히, 좁은 화면은 위아래로.
+// 지도 위 조건 패널은 각 그룹의 이름을 선택지 위에 두고 조밀하게 배치한다.
 function Row({ label, wide, note, children }: { label: string; wide?: boolean; note?: string; children: React.ReactNode }) {
   return (
-    <div className={wide ? "flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-4" : "flex flex-col gap-1.5"}>
-      <span className={`shrink-0 text-sm font-medium ${wide ? "sm:w-24 sm:pt-1.5" : ""}`}>{label}</span>
+    <div data-tour={label === "업종" ? "category" : undefined} className={wide ? "min-w-0 flex flex-col gap-1.5 border-b border-line pb-2.5" : "flex flex-col gap-2"}>
+      <span className="shrink-0 text-sm font-medium">{label}</span>
       <div className="min-w-0 flex-1">
         {children}
-        {note && <p className="mt-1 text-xs text-faint">{note}</p>}
+        {note && <p className={`${wide ? "mt-1.5 leading-4" : "mt-2 leading-5"} text-xs text-muted`}>{note}</p>}
       </div>
     </div>
   );
@@ -153,12 +156,12 @@ function SearchForm({
         <span className="text-zinc-500 group-open:hidden">펼치기</span>
         <span className="hidden text-zinc-500 group-open:inline">접기</span>
       </summary>
-    <AutoApplyForm auto={bare} id={bare ? "search-form" : undefined} className={`flex flex-col ${wide ? "gap-3.5" : "gap-4"} ${bare ? "" : "border-t border-zinc-200 p-4 dark:border-zinc-800"}`}>
+    <AutoApplyForm id={bare ? "search-form" : "search-form-mobile"} className={wide ? "grid grid-cols-1 items-start gap-y-2.5 [&_:is(label,button).rounded-full]:min-h-7 [&_:is(label,button).rounded-full]:px-2.5 [&_:is(label,button).rounded-full]:py-0.5 [&_:is(label,button).rounded-full]:text-xs [&_div.flex-wrap]:gap-1 [&_span.bg-soft]:min-h-7 [&_span.bg-soft]:py-0.5" : `flex flex-col gap-3.5 [&_:is(label,button).rounded-full]:min-h-9 [&_:is(label,button).rounded-full]:px-3 [&_:is(label,button).rounded-full]:py-1.5 [&_div.flex-wrap]:gap-1.5 ${bare ? "" : "border-t border-zinc-200 p-4 dark:border-zinc-800"}`}>
       {categories.length > 0 && (
         <Row label="업종" wide={wide} note="업종을 고르면 그 업종에 맞는 점수로 추천순을 보여 드려요.">
           <div className="flex flex-wrap gap-2">
             {[{ id: 0, name: "선택 안 함" }, ...categories].map((category) => (
-              <label key={category.id} className="cursor-pointer rounded-full border border-line px-3 py-1.5 text-sm hover:bg-soft has-[:checked]:border-transparent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+              <label key={category.id} className="inline-flex min-h-10 cursor-pointer items-center rounded-full border border-line px-3.5 py-2 text-sm transition-colors hover:bg-soft has-[:checked]:border-accent/30 has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
                 <input
                   type="radio"
                   name="category_id"
@@ -209,7 +212,7 @@ function SearchForm({
       <Row label="층" wide={wide}>
         <div className="flex flex-wrap gap-2">
           {FLOOR_OPTIONS.map((option) => (
-            <label key={option.key} className="cursor-pointer rounded-full border border-line px-3 py-1.5 text-sm hover:bg-soft has-[:checked]:border-transparent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+            <label key={option.key} className="inline-flex min-h-10 cursor-pointer items-center rounded-full border border-line px-3.5 py-2 text-sm transition-colors hover:bg-soft has-[:checked]:border-accent/30 has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
               <input type="checkbox" name="floors" value={option.key} defaultChecked={filters.floors.includes(option.key)} className="sr-only" />
               {option.label}
             </label>
@@ -235,9 +238,9 @@ function SearchForm({
       {!bare && (
         <>
           <div className="flex gap-2">
-            <button type="submit" className="flex-1 rounded-full bg-brand py-2.5 text-sm font-medium text-brand-ink">
-              검색
-            </button>
+            <SearchSubmitButton formId="search-form-mobile" className="flex-1 rounded-full bg-brand px-5 py-3 text-sm font-medium text-brand-ink hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              추천 받기
+            </SearchSubmitButton>
             <Link href="/" className="rounded-full border border-line px-4 py-2.5 text-sm">
               초기화
             </Link>
@@ -268,7 +271,7 @@ function pageLink(params: Record<string, string | string[] | undefined>, offset:
 // 01 문서 기준값 listing.stale_days(30일)와 같게 맞춘다.
 const STALE_DAYS = 30;
 
-function buildPins(items: ListingCard[], points: { id: string; lat: number; lng: number }[], offset: number): MapPin[] {
+function buildPins(items: ListingCard[], points: { id: string; lat: number; lng: number }[], offset: number, categoryId?: number): MapPin[] {
   const byId = new Map(points.map((point) => [point.id, point]));
   return items.flatMap((card, index) => {
     const point = byId.get(card.id);
@@ -279,7 +282,7 @@ function buildPins(items: ListingCard[], points: { id: string; lat: number; lng:
       {
         n: offset + index + 1,
         id: card.id,
-        href: `/listings/${card.id}${card.detail_token ? `?t=${card.detail_token}` : ""}`,
+        href: listingHref(card.id, categoryId, card.detail_token),
         lat: point.lat,
         lng: point.lng,
         title: `${card.gu} ${card.dong}${floor}`,
@@ -295,35 +298,49 @@ function buildPins(items: ListingCard[], points: { id: string; lat: number; lng:
   });
 }
 
+/** 로그인한 회원이면 회원 번호와 저장한 선호 조건을 돌려준다(비회원은 null). */
+async function getMemberPrefs(): Promise<{ userId: string | undefined; prefs: Record<string, unknown> } | null> {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) return null;
+  const { data: prefs } = await supabase.rpc("my_preferences");
+  return { userId: auth.claims.sub, prefs: (prefs ?? {}) as Record<string, unknown> };
+}
+
 async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   // 검색 결과는 요청할 때마다 만든다(로그인 확인에 현재 시각을 쓰기 때문).
   await connection();
   const params = await searchParams;
   const { filters, sort, offset } = parseSearchParams(params);
-  const [result, areas, categories, savedState] = await Promise.all([
+  // 서로 기다릴 필요가 없는 조회는 한꺼번에 보낸다(차례로 보내면 왕복 시간이 쌓여 화면이 늦게 뜬다).
+  // 지도 좌표만 검색 결과(매물 번호)가 있어야 해서 그다음에 가져온다.
+  const [result, areas, categories, savedState, member, aiStatus, { summary }] = await Promise.all([
     searchListings(filters, sort, offset),
     getAreas(),
     getCategories(),
     getSavedState(),
+    getMemberPrefs(),
+    getAiStatus(),
+    getSearchSummary(filters),
   ]);
   const guest = result.tier === "guest";
   const points = result.items.length > 0 ? await getMapPoints(result.items.map((card) => card.id), guest) : [];
-  const pins = points ? buildPins(result.items, points, result.offset) : null;
+  const pins = points ? buildPins(result.items, points, result.offset, filters.category_id) : null;
   // 회원이 선호 조건을 저장해 뒀으면 "내 선호 조건으로 검색" 링크를 만든다.
   let prefHref: string | undefined;
-  if (!guest) {
-    const supabase = await createClient();
-    const { data: prefs } = await supabase.rpc("my_preferences");
-    const saved = (prefs ?? {}) as Record<string, unknown>;
+  let tutorialUserId: string | undefined;
+  if (!guest && member) {
+    tutorialUserId = member.userId;
+    const saved = member.prefs;
     const query = new URLSearchParams();
+    const savedCategory = categories.find((category) => category.name === saved.category);
+    if (savedCategory) query.set("category_id", String(savedCategory.id));
     for (const gu of Array.isArray(saved.gu) ? saved.gu : []) query.append("gu", String(gu));
     for (const key of ["rent_max", "deposit_max", "area_min", "area_max"]) {
       if (typeof saved[key] === "number") query.set(key, String(saved[key]));
     }
     if (query.size > 0) prefHref = `/?${query.toString()}`;
   }
-  const aiStatus = await getAiStatus();
-  const { summary } = await getSearchSummary(filters);
   const searchString = (() => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
@@ -333,51 +350,49 @@ async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["s
     return query.toString();
   })();
   const headingLine = conditionLine(filters);
-  const aiBox = <SentenceSearch summary={aiStatus} />;
   const formProps = { areas, categories, filters, sort: result.sort ?? sort, canSort: !guest, prefHref };
 
   return (
     <SavedProvider state={savedState}>
     <PanelLayout withLeft={false}>
       <div className="flex flex-col gap-4 lg:hidden">
-        {aiBox}
         <SearchForm key={searchString} {...formProps} />
       </div>
 
       <Slot side="center">
-      <div className="flex min-h-0 min-w-0 flex-col gap-4 lg:overflow-y-auto">
+      <div className="relative flex min-h-0 min-w-0 flex-col lg:h-full">
       <ConditionBar
         summary={headingLine}
         defaultOpen={false}
         actions={
-          <div className="flex shrink-0 items-center gap-3">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <Link href="/" className="text-xs underline">초기화</Link>
             {prefHref && <Link href={prefHref} className="text-xs underline">내 선호 조건</Link>}
-            <button type="submit" form="search-form" className="rounded-full bg-brand px-5 py-2 text-sm font-medium text-brand-ink">
+            <SearchSubmitButton formId="search-form" className="min-w-40 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-brand-ink hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               이 조건으로 추천 받기
-            </button>
+            </SearchSubmitButton>
           </div>
         }
       >
         <div className="flex flex-col gap-5">
-          {aiBox}
           <SearchForm key={searchString} {...formProps} alwaysOpen bare wide />
           <PrefNote />
         </div>
       </ConditionBar>
 
+      <RecommendTransition>
       <Panel
         title="추천"
-        className="lg:min-h-[640px] lg:flex-1 lg:shrink-0"
-        bodyClassName="flex flex-col gap-4 lg:overflow-y-auto"
-        right={<span className="text-xs text-muted">조건에 맞는 매물 {(result.total ?? 0).toLocaleString("ko-KR")}곳</span>}
+        className="lg:min-h-0 lg:flex-1"
+        bodyClassName="flex flex-col !p-0 lg:overflow-hidden"
+        header={<></>}
       >
       {result.error ? (
-        <p role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
+        <p role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-800 lg:pt-20 dark:bg-red-950 dark:text-red-200">
           매물을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.
         </p>
       ) : result.rate_limited ? (
-        <div role="alert" className="flex flex-col gap-3 rounded-lg bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+        <div role="alert" className="flex flex-col gap-3 rounded-lg bg-amber-50 p-4 text-sm text-amber-900 lg:pt-20 dark:bg-amber-950 dark:text-amber-200">
           <p>짧은 시간에 검색이 많아 잠시 멈췄습니다. 1시간 뒤에 다시 시도하거나 로그인해 주세요.</p>
           <Link href="/login" className="self-start rounded-lg bg-zinc-900 px-4 py-2 text-white">
             로그인하기
@@ -385,28 +400,16 @@ async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["s
         </div>
       ) : (
         <>
-          {!result.has_scores && result.sort === "recommended" && (
-            <p className="shrink-0 text-xs text-muted">
-              {categories.length > 0
-                ? "업종을 고르면 그 업종의 추천 점수 순으로 보여 드려요. 지금은 최근 확인순이에요."
-                : "점수가 준비되기 전까지 최근 확인순으로 보여 드립니다."}
-            </p>
-          )}
-          {result.has_scores && (
-            <p className="shrink-0 text-xs text-muted">
-              ⓘ 건물 용도 정보가 없어 점수에 넣지 않았어요. 입점 가능 여부는 구청 확인이 필요해요.
-            </p>
-          )}
 
           {result.items.length === 0 ? (
-            <p className="rounded-lg bg-zinc-50 p-6 text-center text-sm text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
+            <p className="rounded-lg bg-zinc-50 p-6 text-center text-sm text-zinc-600 lg:pt-20 dark:bg-zinc-900 dark:text-zinc-400">
               조건에 맞는 매물이 없습니다. 지역을 넓히거나 금액 조건을 조금 올려 보세요.
             </p>
           ) : (
-            <section aria-label="검색 결과" className="flex min-h-0 shrink-0 flex-col gap-4 lg:h-[560px] lg:flex-row">
+            <section aria-label="검색 결과" className="flex min-h-0 shrink-0 flex-col gap-3 lg:flex-1 lg:flex-row">
               <div className="flex min-h-0 min-w-0 flex-col lg:flex-1">
                 {pins === null ? (
-                  <p className="rounded-lg bg-zinc-50 p-4 text-sm text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
+                  <p className="rounded-lg bg-zinc-50 p-4 text-sm text-zinc-600 lg:pt-20 dark:bg-zinc-900 dark:text-zinc-400">
                     지도를 불러오지 못했습니다. 오른쪽 목록에서 매물을 볼 수 있어요.
                   </p>
                 ) : (
@@ -415,8 +418,12 @@ async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["s
               </div>
 
               <div className="flex min-h-0 flex-col gap-3 lg:w-[380px] lg:shrink-0 lg:overflow-y-auto lg:pr-1">
+                {summary && <RecommendationSummary key={searchString} summary={summary}>
+                  {summary.total > 0 && <SummaryChips search={searchString} guest={guest} remaining={aiStatus.remaining} />}
+                </RecommendationSummary>}
+                <p className="shrink-0 text-xs text-muted">{result.has_scores ? "ⓘ 건물 용도 정보가 없어 점수에 넣지 않았어요. 입점 가능 여부는 구청 확인이 필요해요." : "업종을 고르면 그 업종의 추천 점수 순으로 보여 드려요."}</p>
                 <p className="text-xs text-muted">순위를 누르면 자세한 정보 창이 열려요.</p>
-                <RankList items={result.items} offset={result.offset} showScore={!guest} />
+                <RankList items={result.items} offset={result.offset} showScore={!guest} categoryId={filters.category_id} />
 
                 {guest && (result.total ?? 0) > result.items.length && (
                   <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-zinc-300 p-4 text-center dark:border-zinc-700">
@@ -460,15 +467,10 @@ async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["s
             </section>
           )}
 
-          {summary && (
-            <div className="flex shrink-0 flex-col gap-2 border-t border-line pt-4">
-              {summary && <AiSummary text={summaryText(summary)} />}
-              {summary && summary.total > 0 && <SummaryChips search={searchString} guest={guest} remaining={aiStatus.remaining} />}
-            </div>
-          )}
         </>
       )}
       </Panel>
+      </RecommendTransition>
       </div>
       </Slot>
       <Slot side="right" label="스튜디오">
@@ -477,18 +479,20 @@ async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["s
       </Panel>
       </Slot>
     </PanelLayout>
+    {tutorialUserId && categories.length > 0 && <SearchTutorial userId={tutorialUserId} />}
     </SavedProvider>
   );
 }
 
 export default function Home(props: PageProps<"/">) {
   return (
-    <main data-fullscreen className="flex w-full flex-1 flex-col gap-3 px-4 py-3 lg:h-dvh lg:flex-none lg:overflow-hidden">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <SiteLogo />
-        <div className="flex flex-wrap items-center gap-3">
-          <ShareButton />
-          <FontSizeControl />
+    <JjiksVisibilityProvider>
+    <main data-fullscreen className="flex w-full flex-1 flex-col gap-2 px-2 py-1 lg:h-dvh lg:flex-none lg:overflow-hidden">
+      <header className="-mx-2 -mt-1 flex min-h-14 shrink-0 flex-wrap items-center justify-start gap-x-6 gap-y-2 border-b border-line bg-panel px-5 py-2">
+        <div className="flex shrink-0 items-center gap-3 [&>a]:gap-2 [&>a>span:first-child]:size-9 [&>a>span:last-child]:font-semibold"><SiteLogo /><span className="text-xs text-muted">대구 공실 AI 추천</span></div>
+        <MainNavigation />
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&_button]:min-h-8 [&_button]:py-1">
+          <JjiksRestoreButton />
           <Suspense fallback={null}>
             <UserStatus />
           </Suspense>
@@ -502,5 +506,6 @@ export default function Home(props: PageProps<"/">) {
       </div>
       <GongsilChat />
     </main>
+    </JjiksVisibilityProvider>
   );
 }

@@ -7,6 +7,7 @@ export function RankLink({ href, listingId, className, children }: { href: strin
   return (
     <Link
       href={href}
+      data-tour-listing={listingId}
       scroll={false}
       onClick={() => window.dispatchEvent(new CustomEvent(FOCUS_EVENT, { detail: { id: listingId } }))}
       className={className}

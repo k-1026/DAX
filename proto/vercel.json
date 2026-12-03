@@ -1,0 +1,9 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "new": true,
+      "main": true
+    }
+  }
+}

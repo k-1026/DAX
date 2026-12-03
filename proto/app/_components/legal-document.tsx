@@ -142,7 +142,7 @@ export function LegalDocument({ source }: { source: string }) {
           role="note"
           className="rounded-xl bg-warn-soft px-4 py-3 font-medium text-warn"
         >
-          임시 문구입니다. 법률 검토를 마친 뒤 정식 문구로 교체합니다.
+          교육 과정에서 만든 시범 서비스의 문서입니다. 정식 법률 검토 전 문구이며, 검토 후 바뀔 수 있습니다.
         </p>
         {parse(source).map(renderBlock)}
       </article>

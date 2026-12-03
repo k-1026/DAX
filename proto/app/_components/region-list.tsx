@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const CHIP =
-  "cursor-pointer rounded-full border border-line px-3 py-1.5 text-sm hover:bg-soft has-[:checked]:border-transparent has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent";
+  "inline-flex min-h-10 cursor-pointer items-center rounded-full border border-line px-3.5 py-2 text-sm transition-colors hover:bg-soft has-[:checked]:border-accent/30 has-[:checked]:bg-accent-soft has-[:checked]:text-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent";
 
 export function RegionList({ areas, selected }: { areas: string[]; selected: string[] }) {
   // 예전 주소처럼 모든 구가 다 들어 있으면 "전체"로 본다.
@@ -25,7 +25,7 @@ export function RegionList({ areas, selected }: { areas: string[]; selected: str
         type="button"
         aria-pressed={checked.length === 0}
         onClick={() => { cleared.current = checked.length > 0; setChecked([]); }}
-        className="rounded-full border border-line px-3 py-1.5 text-sm hover:bg-soft aria-pressed:border-transparent aria-pressed:bg-accent-soft aria-pressed:text-accent"
+        className="inline-flex min-h-10 items-center rounded-full border border-line px-3.5 py-2 text-sm transition-colors hover:bg-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:border-accent/30 aria-pressed:bg-accent-soft aria-pressed:text-accent"
       >
         전체
       </button>

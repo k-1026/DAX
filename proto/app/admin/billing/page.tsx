@@ -30,7 +30,7 @@ const pct = (part: number, whole: number) => (whole > 0 ? Math.min(100, Math.rou
 
 function Tile({ label, value, hint, tone = "", dot }: { label: string; value: string; hint?: string; tone?: Tone; dot?: string }) {
   return (
-    <div className="rounded-xl bg-soft px-3 py-2.5">
+    <div className="admin-metric">
       <p className="text-xs text-muted">
         {dot && <i className="mr-1 inline-block size-2 rounded-sm align-[1px]" style={{ background: dot }} aria-hidden="true" />}
         {label}
@@ -97,7 +97,7 @@ const td = "whitespace-nowrap border-b border-line px-2.5 py-2 tabular-nums";
 /** ② 막대 한 줄. muted이면 회색(1개월째: ③ 표와 겹치는 정보라 맥락용). */
 function MonthBar({ label, sub, value, whole, muted = false }: { label: string; sub?: string; value: number; whole: number; muted?: boolean }) {
   return (
-    <div className="flex items-center gap-2 text-[0.8125rem]">
+    <div className="admin-horizontal-row">
       <span className={`w-28 shrink-0 leading-tight ${muted ? "text-muted" : ""}`}>
         {label}
         {sub && <span className="block text-xs text-faint">{sub}</span>}
@@ -197,16 +197,16 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
       </p>
     </section>
 
-    <section className="card p-4">
+    <section data-admin-width="half" className="card p-4">
       <Heading title="구독 현황" know="오늘 기준으로 구독 중인 사람, 곧 끝나거나 해지한 사람" />
       <Divider />
       {inputs.failed ? (
         <p className="text-sm text-bad">구독 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
       ) : (
         <>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2.5">
-            <Tile label="구독 중" value={`${n(s.subscribers)}명`} hint={s.members > 0 ? `회원의 ${pct(s.subscribers, s.members)}%` : ""} />
-            <Tile label="장기 고객 (3개월 이상)" value={`${n(s.longTerm)}명`} hint={s.subscribers > 0 ? `구독자의 ${pct(s.longTerm, s.subscribers)}%` : ""} tone="ok" />
+          <div data-admin-metrics className="grid gap-3">
+            <Tile label="구독 회원" value={`${n(s.subscribers)}명`} hint={s.members > 0 ? `회원의 ${pct(s.subscribers, s.members)}%` : ""} />
+            <Tile label="장기 고객 (3개월 이상)" value={`${n(s.longTerm)}명`} hint={s.subscribers > 0 ? `구독 회원의 ${pct(s.longTerm, s.subscribers)}%` : ""} tone="ok" />
             <Tile label="재결제 안내 대상" value={`${n(s.endingSoon)}명`} hint="7일 안 만료" dot={ORANGE} />
             <Tile label="해지 의사" value={`${n(s.cancelReserved)}명`} dot={PURPLE} />
           </div>
@@ -237,8 +237,8 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
       )}
     </section>
 
-    <section className="card p-4">
-      <Heading title="구독 유지 기간" know="장기 고객(3개월 이상 이어서 구독)이 몇 명인지, 구독자가 몇 개월째 이어서 구독 중인지" />
+    <section data-admin-width="half" className="card p-4">
+      <Heading title="구독 유지 기간" know="장기 고객(3개월 이상 이어서 구독)이 몇 명인지, 구독 회원이 몇 개월째 이어서 구독 중인지" />
       <Divider />
       {inputs.failed ? (
         <p className="text-sm text-bad">구독 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
@@ -277,6 +277,16 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
         <p className="text-sm text-muted">아직 결제 기록이 없어요.</p>
       ) : (
         <>
+        <div className="mb-5">
+          <p className="mb-3 text-xs text-muted">월별 결제 건수</p>
+          <div className="admin-month-chart" role="img" aria-label="월별 결제 건수. 정확한 수익과 환불 내역은 아래 표에서 확인할 수 있어요.">
+            {[...monthly.rows].reverse().map(row => <div key={row.key} className="admin-month-column" title={`${row.key} · 결제 ${n(row.payments)}건 · 순수익 ${won(row.net)}`}>
+              <span className="text-xs tabular-nums text-muted">{n(row.payments)}건</span>
+              <div className="admin-month-track"><div className={row.current ? "bg-accent" : "bg-accent-soft"} style={{ height: `${row.payments / Math.max(1, ...monthly.rows.map(item => item.payments)) * 100}%` }} /></div>
+              <span className="text-xs text-muted">{monthYearLabel(row.key, nowKey)}</span>
+            </div>)}
+          </div>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-[0.8125rem]">
             <thead>
@@ -348,12 +358,13 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
         <p className="text-sm text-muted">이 기간에 결제 기록이 없어요.</p>
       ) : (
         <>
+          <p className="mb-1.5 text-xs text-faint sm:hidden">표를 옆으로 밀면 결제 수단·사유가 보여요. 주문 번호는 넓은 화면에서 보여요.</p>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-[0.8125rem]">
               <thead>
                 <tr>
                   <th className={th}>시각</th>
-                  <th className={th}>주문 번호</th>
+                  <th className={`${th} hidden sm:table-cell`}>주문 번호</th>
                   <th className={th}>결제자</th>
                   <th className={`${th} ${r}`}>금액</th>
                   <th className={th}>상태</th>
@@ -368,7 +379,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
                   return (
                     <tr key={row.order_id}>
                       <td className={td}>{shortTime(row.created_at)}</td>
-                      <td className={`${td} text-muted`}>{orderTail(row.order_id)}</td>
+                      <td className={`${td} hidden text-muted sm:table-cell`}>{orderTail(row.order_id)}</td>
                       <td className={td}>{payerLabel(row)}</td>
                       <td className={`${td} ${r} ${amountClass}`}>{view.amountStyle === "negative" ? `−${won(row.amount)}` : won(row.amount)}</td>
                       <td className={td}>

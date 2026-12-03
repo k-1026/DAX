@@ -2,24 +2,15 @@
 // 스튜디오 타일을 누르면 열리는 상세 화면들: 임대료 시뮬레이터, 현장 체크리스트, 추천 메일 받기.
 // 점수와 상관없는 기능만 둔다. 점수가 필요한 항목은 5단계에서 연결한다.
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AiWorking } from "./ai-working";
+import { useEffect, useMemo, useState } from "react";
 import { getMailStatus, type MailStatus } from "./mail-status-actions";
 
 export type Candidate = { id: string; title: string; place: string; rent: number | null; fee: number | null };
 export type StudioView = "simulator" | "checklist" | "mail";
 
-const TITLES: Record<StudioView, string> = { simulator: "임대료 시뮬레이터", checklist: "현장 체크리스트", mail: "추천 메일 받기" };
-
-const WORK_STEPS: Record<StudioView, string[]> = {
-  simulator: ["AI가 기준 매물을 확인하는 중", "월세와 관리비를 계산하는 중", "결과를 정리하는 중"],
-  checklist: ["AI가 현장에서 볼 항목을 고르는 중", "확인 순서를 정리하는 중"],
-  mail: ["AI가 내 메일 설정을 확인하는 중", "보낼 조건이 갖춰졌는지 점검하는 중", "결과를 정리하는 중"],
-};
+const TITLES: Record<StudioView, string> = { simulator: "임대료 비율 계산기", checklist: "현장 체크리스트", mail: "추천 메일 받기" };
 
 export function StudioDetail({ view, onBack, candidates, guest }: { view: StudioView; onBack: () => void; candidates: Candidate[]; guest: boolean }) {
-  const [ready, setReady] = useState(false);
-  const done = useCallback(() => setReady(true), []);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
@@ -28,22 +19,14 @@ export function StudioDetail({ view, onBack, candidates, guest }: { view: Studio
           ← 돌아가기
         </button>
       </div>
-      {!ready && <AiWorking steps={WORK_STEPS[view]} onDone={done} />}
-      {ready && view === "simulator" && <RentSimulator candidates={candidates} />}
-      {ready && view === "checklist" && <FieldChecklist />}
-      {ready && view === "mail" && <MailPanel guest={guest} />}
+      {view === "simulator" && <RentSimulator candidates={candidates} />}
+      {view === "checklist" && <FieldChecklist />}
+      {view === "mail" && <MailPanel guest={guest} />}
     </div>
   );
 }
 
 // ---- 임대료 시뮬레이터 ------------------------------------------------------------
-const verdict = (ratio: number) =>
-  ratio <= 10
-    ? { text: "안정적이에요", tone: "text-ok", box: "bg-ok-soft" }
-    : ratio <= 15
-      ? { text: "조금 부담돼요", tone: "text-warn", box: "bg-warn-soft" }
-      : { text: "위험 신호예요. 매출을 더 잡을 수 있는지, 더 저렴한 곳은 없는지 살펴보세요", tone: "text-bad", box: "bg-bad-soft" };
-
 function RentSimulator({ candidates }: { candidates: Candidate[] }) {
   const [id, setId] = useState(candidates[0]?.id ?? "");
   const [sales, setSales] = useState(2500);
@@ -54,13 +37,13 @@ function RentSimulator({ candidates }: { candidates: Candidate[] }) {
   }
   const total = target.rent === null ? null : target.rent + (target.fee ?? 0);
   const ratio = total === null || sales <= 0 ? null : (total / sales) * 100;
-  const result = ratio === null ? null : verdict(ratio);
 
   return (
-    <div className="reveal-seq flex flex-col gap-4 text-sm">
+    <div className="flex flex-col gap-4 text-sm">
       <p className="text-xs text-muted">
-        보통 매출 대비 임대료가 10% 이하면 안정적, 15%를 넘으면 위험 신호로 봐요. 아래 매출은 직접 정하는 예시 값이고, 실제 매출을 보장하지 않아요.
+        매물의 월세·관리비와 직접 정한 예상 월 매출로 비율을 구하는 단순 계산기예요. 예상 매출은 예시 값이며 실제 매출을 보장하지 않아요.
       </p>
+      <p className="rounded-lg bg-soft px-3 py-2 text-xs text-muted">계산식: (월세 + 관리비) ÷ 예상 월 매출 × 100</p>
       <label className="flex flex-col gap-1">
         <span className="text-xs font-medium text-muted">기준 매물</span>
         <select value={target.id} onChange={(event) => setId(event.target.value)} className="rounded-xl border border-line bg-panel px-3 py-2">
@@ -85,10 +68,9 @@ function RentSimulator({ candidates }: { candidates: Candidate[] }) {
           {total === null ? "월세가 적혀 있지 않아요" : `${total.toLocaleString("ko-KR")}만원`}
           {total !== null && target.fee === null && <span className="ml-1.5 text-xs font-normal text-warn">관리비 미기재</span>}
         </p>
-        <p className="mt-3 text-xs text-muted">매출 대비 임대료</p>
+        <p className="mt-3 text-xs text-muted">예상 매출 대비 월세·관리비 비율</p>
         <p className="mt-0.5 text-2xl font-medium tabular-nums">{ratio === null ? "—" : `${ratio < 10 ? ratio.toFixed(1) : Math.round(ratio)}%`}</p>
       </div>
-      {result && <p className={`rounded-xl px-4 py-3 font-medium ${result.box} ${result.tone}`}>{result.text}</p>}
       {total !== null && target.fee === null && <p className="text-xs text-faint">관리비가 적혀 있지 않아 월세만으로 계산했어요. 중개사에게 관리비를 꼭 물어보세요.</p>}
     </div>
   );
@@ -132,9 +114,9 @@ function FieldChecklist() {
 
   const count = done.filter(Boolean).length;
   return (
-    <div className="reveal-seq flex flex-col gap-3 text-sm">
-      <p className="text-xs text-muted">현장에 가기 전에 하나씩 확인해 보세요. 체크는 이 기기에만 저장돼요.</p>
-      <ul className="reveal-seq flex flex-col gap-2">
+    <div className="flex flex-col gap-3 text-sm">
+      <p className="text-xs text-muted">현장 방문 전 확인할 공통 항목이에요. 체크는 이 기기에만 저장돼요.</p>
+      <ul className="flex flex-col gap-2">
         {CHECKS.map((text, index) => (
           <li key={text}>
             <label className={`flex cursor-pointer items-start gap-3 rounded-xl border border-line px-3.5 py-3 ${done[index] ? "bg-soft text-muted" : "bg-panel"}`}>
@@ -198,7 +180,7 @@ function MailPanel({ guest }: { guest: boolean }) {
     );
   }
   return (
-    <div className="reveal-seq flex flex-col gap-4 text-sm">
+    <div className="flex flex-col gap-4 text-sm">
       <div className="rounded-xl bg-soft p-4 text-xs leading-relaxed text-muted">
         <p className="font-medium text-ink">이렇게 보내요</p>
         <ul className="mt-1.5 list-disc pl-4">
@@ -208,7 +190,7 @@ function MailPanel({ guest }: { guest: boolean }) {
         </ul>
       </div>
       {status === null ? (
-        <p className="text-muted">내 상태를 확인하는 중…</p>
+        <p role="status" className="text-muted">메일 수신 설정을 불러오는 중…</p>
       ) : !status.ok ? (
         <p role="alert" className="text-bad">상태를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>
       ) : (

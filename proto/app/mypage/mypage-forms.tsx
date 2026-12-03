@@ -92,11 +92,11 @@ export function OptionalConsentRow({
   const agreed = agreedAt !== null;
 
   return (
-    <form action={action} className="flex flex-col gap-2 py-3">
+    <form action={action} className="flex min-w-0 flex-col gap-2 py-2">
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="agree" value={agreed ? "false" : "true"} />
-      <div className="flex items-center justify-between gap-3">
-        <div className="text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 basis-36 text-sm">
           <p className="font-medium">[선택] {label}</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400">
             {agreed ? `${agreedAt} 동의` : "동의하지 않음"}
@@ -105,7 +105,7 @@ export function OptionalConsentRow({
         <button
           type="submit"
           disabled={pending}
-          className="shrink-0 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm disabled:opacity-50 dark:border-zinc-700"
+          className="shrink-0 rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs disabled:opacity-50 dark:border-zinc-700"
         >
           {agreed ? "동의 철회" : "동의하기"}
         </button>
@@ -116,6 +116,7 @@ export function OptionalConsentRow({
 }
 
 export type Preferences = {
+  category?: string;
   gu?: string[];
   rent_max?: number;
   deposit_max?: number;
@@ -130,12 +131,28 @@ const PREF_FIELDS = [
   { name: "area_max", label: "전용면적 최대", unit: "㎡" },
 ] as const;
 
-export function PreferencesForm({ areas, saved }: { areas: string[]; saved: Preferences }) {
+export function PreferencesForm({ areas, categories, saved }: { areas: string[]; categories: string[]; saved: Preferences }) {
   const [state, action, pending] = useActionState<MypageState, FormData>(savePreferences, {});
   const input = "w-full rounded-lg border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700";
 
   return (
     <form action={action} className="flex flex-col gap-3">
+      {categories.length > 0 && (
+        <label className="flex flex-col gap-1 text-sm">
+          업종
+          <select name="category" defaultValue={saved.category ?? ""} className={input}>
+            <option value="">선택 안 함</option>
+            {categories.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-zinc-600 dark:text-zinc-400">
+            업종을 고르면 첫 추천 메일에 그 업종 점수가 높은 매물부터 담아요.
+          </span>
+        </label>
+      )}
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm">지역 (여러 곳 선택 가능)</legend>
         <div className="flex flex-wrap gap-2">

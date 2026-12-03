@@ -58,7 +58,7 @@ function Heading({ title, know }: { title: string; know: string }) {
 
 function Tile({ label, value, hint, tone = "" }: { label: string; value: string; hint?: string; tone?: "bad" | "warn" | "" }) {
   return (
-    <div className="rounded-xl bg-soft px-3 py-2.5">
+    <div className="admin-metric">
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-0.5">
         <span className="text-xl font-medium">{value}</span>
@@ -110,7 +110,7 @@ async function AdminQualityContent() {
 
       <section className="card p-4">
         <Heading title="한눈에" know="이번 주 문제가 있는 지표가 몇 개인지, 처리할 후보가 얼마나 쌓였는지" />
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2.5">
+        <div data-admin-metrics className="grid gap-3">
           <Tile label="최근 리포트" value={latest ? fmtDate(latest.created_at) : "없음"} />
           <Tile label="주의 지표" value={`${warns}건`} tone={warns > 0 ? "warn" : ""} hint={latest ? `전체 ${metrics.length}개` : ""} />
           <Tile label="판단 보류·측정 전" value={`${pending}건`} />
@@ -175,7 +175,7 @@ async function AdminQualityContent() {
         )}
       </section>
 
-      <section className="card p-4">
+      <section data-admin-width="narrow" className="card p-4">
         <Heading title="지난 리포트" know="주의 항목이 늘고 있는지, 줄고 있는지 (최근 8번)" />
         {reports.length === 0 ? (
           <p className="text-sm text-muted">아직 기록이 없어요.</p>
@@ -192,7 +192,7 @@ async function AdminQualityContent() {
         )}
       </section>
 
-      <section className="card p-4">
+      <section data-admin-width="wide" className="card p-4">
         <Heading title="개선 후보" know="무엇을 먼저 고치면 좋은지(긴급이 맨 위), 몇 명이 같은 요청을 했는지, 어떤 근거가 모였는지" />
         {open.length === 0 ? (
           <p className="text-sm text-muted">열려 있는 개선 후보가 없어요.</p>
@@ -215,7 +215,7 @@ async function AdminQualityContent() {
         )}
         <p className="mt-2.5 text-xs text-faint">
           채택은 이번에 고치기로 한 것, 보류는 나중에 다시 볼 것, 반려는 하지 않기로 한 것(이유 필수)이에요. 누가·언제 처리했는지 기록돼요. 리뷰 원문은 보여 주지 않고 근거 개수만 보여 줘요.
-          {testCount > 0 && ` 시험용(가짜 묶기) 후보 ${testCount}건은 목록에서 뺐어요.`}
+          {testCount > 0 && ` 연습 데이터로 만든 후보 ${testCount}건은 목록에서 뺐어요.`}
         </p>
       </section>
     </>

@@ -7,13 +7,13 @@ export function AttentionBox({ groups }: { groups: AttentionGroup[] }) {
   const soon = groups.filter((group) => group.soon.length > 0);
 
   return (
-    <section className={`card p-4 ${nowItems.length > 0 ? "border-bad" : ""}`} aria-label="현재 관리자 확인 필요 사항">
+    <section className={`admin-attention card p-4 ${nowItems.length > 0 ? "border-bad" : ""}`} aria-label="현재 관리자 확인 필요 사항">
       <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="text-[0.9375rem] font-medium">현재 관리자 확인 필요 사항</h2>
           <p className="text-xs text-muted">매물 갱신, 에이전트 실행, 메일 발송, 품질·개선 제안, 가중치 보정안, 사용자 현황, AI 사용량 화면의 &quot;지금 확인&quot; 제안을 모았어요.</p>
         </div>
-        <span className="rounded-full bg-soft px-2.5 py-1 text-[11px] text-muted">자동 해석 · 규칙 기반 시험용</span>
+        <span className="rounded-full bg-soft px-2.5 py-1 text-[11px] text-muted">자동 해석 · 규칙 기반</span>
       </div>
 
       {nowItems.length === 0 ? (

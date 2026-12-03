@@ -29,7 +29,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "
 
 function Tile({ label, value, hint, tone = "" }: { label: string; value: string; hint?: string; tone?: Tone }) {
   return (
-    <div className="rounded-xl bg-soft px-3 py-2.5">
+    <div className="admin-metric">
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-0.5">
         <span className="text-xl font-medium">{value}</span>
@@ -101,9 +101,9 @@ async function AdminMailContent() {
 
       <AdviceBox advice={advice} errors={adviceErrors} scope="발송 숫자를 풀어서, 관리자가 지금 할 일을 정리했어요." />
 
-      <section className="card p-4">
+      <section className="admin-metric-panel card p-4">
         <h2 className="mb-2.5 text-[0.9375rem] font-medium">이번 달 한눈에</h2>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2.5">
+        <div data-admin-metrics className="grid gap-3">
           <Tile label="발송 성공" value={`${monthSent.toLocaleString("ko-KR")}통`} />
           <Tile label="성공률 (이번 달)" value={monthRate === null ? "—" : `${monthRate}%`} tone={monthRate !== null && monthRate < limit ? "bad" : "ok"} hint={monthRate === null ? "발송 없음" : ""} />
           <Tile label="성공률 (최근 24시간)" value={dayRate === null ? "—" : `${dayRate}%`} tone={dayRate !== null && dayRate < limit ? "bad" : "ok"} hint={dayRate === null ? "발송 없음" : `기준 ${limit}%`} />
@@ -115,7 +115,7 @@ async function AdminMailContent() {
         <p className="mt-2.5 text-xs text-faint">성공률 = 발송 ÷ (발송 + 실패). 미룸·대기·보내지 않음은 계산에서 빠져요. 시험 모드 발송도 &quot;발송&quot;으로 세어져요.</p>
       </section>
 
-      <section className="card p-4">
+      <section data-admin-width="half" className="card p-4">
         <h2 className="mb-2.5 text-[0.9375rem] font-medium">종류별 (이번 달)</h2>
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-[0.8125rem]">
@@ -140,9 +140,9 @@ async function AdminMailContent() {
         </div>
       </section>
 
-      <section className="card p-4">
+      <section data-admin-width="half" className="card p-4">
         <h2 className="mb-2.5 text-[0.9375rem] font-medium">최근 14일 발송</h2>
-        <div className="flex h-28 items-end gap-1.5" role="img" aria-label={`최근 14일 발송 수. 가장 많은 날 ${maxBar}통`}>
+        <div className="admin-chart flex items-end" role="img" aria-label={`최근 14일 발송 수. 가장 많은 날 ${maxBar}통`}>
           {bars.map((bar) => (
             <div key={bar.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${bar.label} 발송 ${bar.sent}, 실패 ${bar.failed}`}>
               <div className="flex w-full flex-col justify-end" style={{ height: `${((bar.sent + bar.failed) / maxBar) * 100}%` }}>

@@ -1,15 +1,16 @@
 // 관리자 "설정값" 화면용 쉬운 말 표. DB의 설명 문장(app_settings.description)을 기준으로 묶음·쉬운 이름·단위를 붙인다.
 // 표에 없는 새 설정값은 "기타"에 DB 설명 그대로 보여 준다.
 
-export type SettingGroup = "한도" | "매물 표시" | "평가·보정안·개선 제안" | "AI 분류 점검" | "데이터 품질" | "시스템 점검·경보" | "메일·결제" | "기타";
+export type SettingGroup = "한도" | "매물 표시" | "평가·보정안·개선 제안" | "AI 분류 점검" | "AI 요금" | "데이터 품질" | "시스템 점검·경보" | "메일·결제" | "기타";
 
-export const GROUP_ORDER: SettingGroup[] = ["한도", "매물 표시", "평가·보정안·개선 제안", "AI 분류 점검", "데이터 품질", "시스템 점검·경보", "메일·결제", "기타"];
+export const GROUP_ORDER: SettingGroup[] = ["한도", "매물 표시", "평가·보정안·개선 제안", "AI 분류 점검", "AI 요금", "데이터 품질", "시스템 점검·경보", "메일·결제", "기타"];
 
 export const GROUP_HINT: Record<SettingGroup, string> = {
   한도: "등급별로 얼마나 쓸 수 있는지",
   "매물 표시": "매물 카드에 붙는 표시의 기준",
   "평가·보정안·개선 제안": "사용자 평가를 모아 가중치 보정안과 개선 제안을 만드는 기준",
   "AI 분류 점검": "AI가 리뷰를 분류한 결과를 믿어도 되는지 확인하는 기준",
+  "AI 요금": "AI 사용량 화면의 예상 비용 계산에 쓰는 요금표와 환율",
   "데이터 품질": "새로 들어온 매물 데이터가 이상한지 보는 기준",
   "시스템 점검·경보": "사이트·갱신이 이상하면 알려 주는 기준",
   "메일·결제": "메일 수신 거부와 결제 실패 처리 기준",
@@ -21,6 +22,11 @@ type Item = { group: SettingGroup; label: string; unit?: string; note?: string; 
 const I = (group: SettingGroup, label: string, unit?: string, extra: Partial<Item> = {}): Item => ({ group, label, unit, ...extra });
 
 export const SETTING_LABELS: Record<string, Item> = {
+  "AI 요금: gemini-3.5-flash-lite 입력 (달러/100만 토큰)": I("AI 요금", "gemini-3.5-flash-lite 입력", "달러/100만 토큰"),
+  "AI 요금: gemini-3.5-flash-lite 출력·생각 (달러/100만 토큰)": I("AI 요금", "gemini-3.5-flash-lite 출력·생각", "달러/100만 토큰"),
+  "AI 요금: gemini-3.6-flash 입력 (달러/100만 토큰)": I("AI 요금", "gemini-3.6-flash 입력", "달러/100만 토큰"),
+  "AI 요금: gemini-3.6-flash 출력·생각 (달러/100만 토큰)": I("AI 요금", "gemini-3.6-flash 출력·생각", "달러/100만 토큰"),
+  "AI 요금: 원/달러 환율": I("AI 요금", "원/달러 환율", "원"),
   "비로그인 공개 매물 수": I("한도", "비회원이 볼 수 있는 매물", "곳"),
   "비로그인 AI 이용 횟수 (브라우저당 전체)": I("한도", "비회원 AI 사용 (전체)", "회"),
   "비로그인 AI 전체 일일 상한": I("한도", "비회원 전체가 하루에 쓸 수 있는 AI 총합", "회"),
