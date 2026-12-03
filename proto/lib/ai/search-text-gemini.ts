@@ -26,6 +26,7 @@ export async function interpretSearchTextSmart(text: string, areas: Record<strin
     // 사용자가 적은 이메일·전화번호는 가리고 보낸다(검색 조건에는 필요 없는 정보).
     user: maskPersonalInfo(input),
     schema: SEARCH_TEXT_SCHEMA as unknown as Record<string, unknown>,
+    purpose: "search_text",
   });
   if (!answer.ok) return rule();
 

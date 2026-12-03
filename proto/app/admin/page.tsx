@@ -77,7 +77,6 @@ async function AdminOverviewContent() {
           <Tile label="이번 달 메일" value={`${total}건`} hint={failed > 0 ? `실패 ${failed}건` : rate} tone={failed > 0 ? "warn" : "ok"} />
           <Tile label="새 개선 제안" value={`${candidates.count ?? 0}건`} hint={(urgent.count ?? 0) > 0 ? `긴급 ${urgent.count}건` : ""} tone={(urgent.count ?? 0) > 0 ? "bad" : ""} />
         </div>
-        <p className="mt-2.5 text-xs text-faint">AI 사용량은 &quot;AI 사용량&quot; 화면을 만들 때 함께 연결해요.</p>
       </section>
     </>
   );

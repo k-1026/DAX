@@ -205,8 +205,8 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
       ) : (
         <>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2.5">
-            <Tile label="구독 중" value={`${n(s.subscribers)}명`} hint={s.members > 0 ? `회원의 ${pct(s.subscribers, s.members)}%` : ""} />
-            <Tile label="장기 고객 (3개월 이상)" value={`${n(s.longTerm)}명`} hint={s.subscribers > 0 ? `구독자의 ${pct(s.longTerm, s.subscribers)}%` : ""} tone="ok" />
+            <Tile label="구독 회원" value={`${n(s.subscribers)}명`} hint={s.members > 0 ? `회원의 ${pct(s.subscribers, s.members)}%` : ""} />
+            <Tile label="장기 고객 (3개월 이상)" value={`${n(s.longTerm)}명`} hint={s.subscribers > 0 ? `구독 회원의 ${pct(s.longTerm, s.subscribers)}%` : ""} tone="ok" />
             <Tile label="재결제 안내 대상" value={`${n(s.endingSoon)}명`} hint="7일 안 만료" dot={ORANGE} />
             <Tile label="해지 의사" value={`${n(s.cancelReserved)}명`} dot={PURPLE} />
           </div>
@@ -238,7 +238,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
     </section>
 
     <section className="card p-4">
-      <Heading title="구독 유지 기간" know="장기 고객(3개월 이상 이어서 구독)이 몇 명인지, 구독자가 몇 개월째 이어서 구독 중인지" />
+      <Heading title="구독 유지 기간" know="장기 고객(3개월 이상 이어서 구독)이 몇 명인지, 구독 회원이 몇 개월째 이어서 구독 중인지" />
       <Divider />
       {inputs.failed ? (
         <p className="text-sm text-bad">구독 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>
@@ -348,12 +348,13 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
         <p className="text-sm text-muted">이 기간에 결제 기록이 없어요.</p>
       ) : (
         <>
+          <p className="mb-1.5 text-xs text-faint sm:hidden">표를 옆으로 밀면 결제 수단·사유가 보여요. 주문 번호는 넓은 화면에서 보여요.</p>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-[0.8125rem]">
               <thead>
                 <tr>
                   <th className={th}>시각</th>
-                  <th className={th}>주문 번호</th>
+                  <th className={`${th} hidden sm:table-cell`}>주문 번호</th>
                   <th className={th}>결제자</th>
                   <th className={`${th} ${r}`}>금액</th>
                   <th className={th}>상태</th>
@@ -368,7 +369,7 @@ async function AdminBillingContent({ searchParams }: { searchParams: SearchParam
                   return (
                     <tr key={row.order_id}>
                       <td className={td}>{shortTime(row.created_at)}</td>
-                      <td className={`${td} text-muted`}>{orderTail(row.order_id)}</td>
+                      <td className={`${td} hidden text-muted sm:table-cell`}>{orderTail(row.order_id)}</td>
                       <td className={td}>{payerLabel(row)}</td>
                       <td className={`${td} ${r} ${amountClass}`}>{view.amountStyle === "negative" ? `−${won(row.amount)}` : won(row.amount)}</td>
                       <td className={td}>

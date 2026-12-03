@@ -41,7 +41,7 @@ const FEATURES = [
 ] as const;
 const TIERS = [
   { key: "guest", name: "비회원", color: "#B4B2A9" },
-  { key: "member", name: "로그인 회원", color: "#378ADD" },
+  { key: "member", name: "일반 회원", color: "#378ADD" },
   { key: "subscriber", name: "구독 회원", color: "#2e9e5b" },
   { key: "admin", name: "관리자", color: "#7F77DD" },
   { key: "withdrawn", name: "탈퇴 회원(등급 모름)", color: "#d6d3cc" },
@@ -173,7 +173,7 @@ async function AdminAiContent({ searchParams }: { searchParams: Promise<Record<s
       )}
       {((memberNear !== null && memberNear >= 30) || (subscriberNear !== null && subscriberNear >= 30)) && (
         <div className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-sm text-warn" role="alert">
-          회원 중 한도의 60% 넘게 쓰는 날이 {memberNear !== null && memberNear >= 30 ? `로그인 회원 ${memberNear}%` : `구독 회원 ${subscriberNear}%`}예요. 한도가 낮아서 불편할 수 있어요.
+          회원 중 한도의 60% 넘게 쓰는 날이 {memberNear !== null && memberNear >= 30 ? `일반 회원 ${memberNear}%` : `구독 회원 ${subscriberNear}%`}예요. 한도가 낮아서 불편할 수 있어요.
         </div>
       )}
       {reachedToday > 0 && (
@@ -211,7 +211,7 @@ async function AdminAiContent({ searchParams }: { searchParams: Promise<Record<s
           <Tile label="오늘 사용" value={`${n(usage.today)}회`} hint={spike === null ? "평소 기록 없음" : `평소의 ${spike.toFixed(1)}배`} tone={spikeBad ? "bad" : ""} />
           <Tile label={`최근 ${usage.days}일 사용`} value={`${n(usage.period)}회`} hint={change === null ? "비교할 지난 기록 없음" : `지난 ${usage.days}일 대비 ${change >= 0 ? "+" : ""}${change}%`} tone={growthBad ? "warn" : ""} />
           <Tile label="이번 달 사용" value={`${n(usage.month)}회`} />
-          <Tile label="오늘 쓴 로그인 회원" value={`${n(loggedPeople)}명`} />
+          <Tile label="오늘 AI 쓴 회원" value={`${n(loggedPeople)}명`} hint="일반·구독·관리자" />
           <Tile label="오늘 한도를 다 쓴 회원" value={`${n(reachedToday)}명`} tone={reachedToday > 0 ? "warn" : ""} />
           <Tile label="비회원 한도 소진 (누적)" value={`${n(usage.reached.guest_total)}곳`} hint="로그인 전환 대상" />
           <Tile label="비회원 오늘 사용" value={`${n(usage.guest_today)}회`} hint={`상한 ${n(cap)}`} tone={capRatio >= 1 ? "bad" : capRatio >= 0.8 ? "warn" : ""} />
@@ -257,7 +257,7 @@ async function AdminAiContent({ searchParams }: { searchParams: Promise<Record<s
       <section className="card p-4">
         <Heading title={`한도 대비 사용 (최근 ${usage.days}일)`} know="한도가 너무 낮아서 불편한지, 너무 넉넉해서 의미가 없는지 (사람이 하루에 한도의 몇 %를 쓰는지)" />
         <div className="flex flex-col gap-4">
-          {([["로그인 회원", usage.limits.member, dm], ["구독 회원", usage.limits.subscriber, ds]] as const).map(([name, limit, d]) => (
+          {([["일반 회원", usage.limits.member, dm], ["구독 회원", usage.limits.subscriber, ds]] as const).map(([name, limit, d]) => (
             <div key={name}>
               <p className="mb-1.5 text-sm">
                 {name} <span className="text-xs text-muted">· 하루 한도 {limit}회 · {n(d.total)}명·일</span>
@@ -357,11 +357,105 @@ async function AdminAiContent({ searchParams }: { searchParams: Promise<Record<s
         <p className="mt-2.5 text-xs text-faint">등급은 지금 기준이에요. 구독을 해지한 사람의 옛 사용은 현재 등급으로 세어져요. 탈퇴한 회원의 기록은 등급을 알 수 없어서 따로 모아요. 비회원은 접속 하나당 전체 한도라서 오늘이 아니라 지금까지 다 쓴 접속 수를 세요.</p>
       </section>
 
+      <Suspense fallback={<section className="card p-4 text-sm text-muted">비용을 불러오는 중…</section>}>
+        <AiCostSection days={days} />
+      </Suspense>
+    </>
+  );
+}
+
+type CostRow = { purpose: string; model: string; calls: number; input: number; output: number; thought: number; cost: number | null };
+type Cost = {
+  days: number;
+  krw_per_usd: number;
+  today: { calls: number; cost: number };
+  month: { calls: number; cost: number };
+  period: { calls: number; cost: number; tokens: number; failed: number };
+  breakdown: CostRow[];
+  unpriced_models: string[];
+  series: { day: string; cost: number; calls: number }[];
+};
+const PURPOSE_NAME: Record<string, string> = {
+  search_text: "문장으로 찾기·공실이",
+  review_classify: "리뷰 분류 (주 1회)",
+  review_check: "리뷰 분류 2차 확인 (주 1회)",
+  improvement_group: "개선 후보 묶기 (주 1회)",
+  other: "기타",
+};
+const won = (value: number | null | undefined) => `${Math.round(value ?? 0).toLocaleString("ko-KR")}원`;
+
+// 비용·토큰: AI를 부를 때마다 남긴 토큰 수에 설정값의 요금표를 곱한 예상 금액(원).
+async function AiCostSection({ days }: { days: number }) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_ai_cost", { p_days: days });
+  if (error || !data) {
+    return (
       <section className="card p-4">
         <h2 className="mb-1 text-[0.9375rem] font-medium">비용·토큰</h2>
-        <p className="text-sm text-muted">미연결 — 실제 AI를 연결하면 제공사, 모델, 토큰, 비용이 여기에 나오고, 위 막대가 &quot;횟수&quot;에서 &quot;비용(원)&quot;으로 바뀌어요. 지금은 규칙 기반 시험용이라 비용이 들지 않아요.</p>
+        <p className="text-sm text-muted">비용 기록을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>
       </section>
-    </>
+    );
+  }
+  const cost = data as Cost;
+  const maxCost = Math.max(1, ...cost.series.map((day) => day.cost));
+  const labelEvery = cost.series.length > 31 ? 7 : cost.series.length > 14 ? 3 : 1;
+  return (
+    <section className="card p-4">
+      <Heading title="비용·토큰 (예상)" know="AI에 돈이 얼마나 나가는지, 어떤 기능이 비용을 많이 쓰는지" />
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Tile label="오늘" value={won(cost.today.cost)} hint={`${n(cost.today.calls)}번 호출`} />
+        <Tile label="이번 달" value={won(cost.month.cost)} hint={`${n(cost.month.calls)}번 호출`} />
+        <Tile label={`최근 ${cost.days}일`} value={won(cost.period.cost)} hint={`토큰 ${n(cost.period.tokens)}`} />
+        <Tile label={`최근 ${cost.days}일 실패`} value={`${n(cost.period.failed)}번`} hint="실패도 기록" tone={cost.period.failed > 0 ? "warn" : ""} />
+      </div>
+
+      {cost.series.some((day) => day.calls > 0) && (
+        <div className="mt-3">
+          <div className="flex h-24 items-end gap-px" role="img" aria-label="하루 예상 비용 막대그래프">
+            {cost.series.map((day) => (
+              <div key={day.day} className="flex-1 rounded-t-sm bg-[#E07B39]" style={{ height: `${(day.cost / maxCost) * 100}%`, minHeight: day.calls > 0 ? 2 : 0 }} title={`${day.day} · ${won(day.cost)} · ${day.calls}번`} />
+            ))}
+          </div>
+          <div className="mt-1 flex gap-px text-[0.625rem] text-faint">
+            {cost.series.map((day, i) => <span key={day.day} className="flex-1 text-center">{i % labelEvery === 0 ? day.day : ""}</span>)}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full border-collapse text-left text-[0.8125rem]">
+          <thead>
+            <tr className="text-faint">
+              {["쓰는 곳", "모델", "호출", "입력 토큰", "출력+생각 토큰", "예상 비용"].map((head) => (
+                <th key={head} scope="col" className="border-b border-line px-1.5 py-1.5 font-normal">{head}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {cost.breakdown.length === 0 && (
+              <tr><td colSpan={6} className="px-1.5 py-3 text-muted">이 기간에 AI를 부른 기록이 없어요. AI를 쓰면 여기에 기록돼요.</td></tr>
+            )}
+            {cost.breakdown.map((row) => (
+              <tr key={`${row.purpose}-${row.model}`}>
+                <td className="border-b border-line px-1.5 py-2">{PURPOSE_NAME[row.purpose] ?? row.purpose}</td>
+                <td className="border-b border-line px-1.5 py-2 text-muted">{row.model}</td>
+                <td className="border-b border-line px-1.5 py-2 tabular-nums">{n(row.calls)}</td>
+                <td className="border-b border-line px-1.5 py-2 tabular-nums">{n(row.input)}</td>
+                <td className="border-b border-line px-1.5 py-2 tabular-nums">{n(row.output + row.thought)}</td>
+                <td className="border-b border-line px-1.5 py-2 tabular-nums">{row.cost === null ? "요금 미설정" : won(row.cost)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {cost.unpriced_models.length > 0 && (
+        <p className="mt-2 text-xs text-warn">요금표에 없는 모델: {cost.unpriced_models.join(", ")} — 설정값에 요금을 넣으면 금액이 계산돼요.</p>
+      )}
+      <p className="mt-2.5 text-xs text-faint">
+        유료 요금표(100만 토큰당 달러) × 환율 {n(cost.krw_per_usd)}원으로 계산한 예상 비용이에요. 요금과 환율은 <Link href="/admin/settings" className="underline">설정값</Link>에서 확인할 수 있어요.
+        실제 청구 금액은 Google 결제 화면을 기준으로 해요. 다시 시도한 호출과 주간 자동 작업도 포함해요.
+      </p>
+    </section>
   );
 }
 

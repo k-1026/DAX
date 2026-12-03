@@ -110,7 +110,7 @@ async function AdminWeightsContent() {
       <section className="card p-4">
         <Heading title="보정안이 나오려면" know="왜 아직 보정안이 없는지, 무엇이 갖춰져야 하는지" />
         <ul className="flex flex-col gap-1.5 text-sm">
-          <CheckLine ok={parts.categoryCount > 0} title={`업종 목록 ${parts.categoryCount}개`} hint={parts.categoryCount > 0 ? "" : "미확정 · 5단계에서 정해져요"} />
+          <CheckLine ok={parts.categoryCount > 0} title={`업종 목록 ${parts.categoryCount}개`} hint={parts.categoryCount > 0 ? "" : "아직 정해지지 않았어요"} />
           <CheckLine ok={parts.activeVersions > 0} title={`켜진 점수 버전 ${parts.activeVersions}개`} hint={parts.activeVersions > 0 ? "" : "미확정 · 점수 엔진 연결 후"} />
           <CheckLine ok={thresholdSet} title={`보정안 기준 비율 ${thresholdSet ? `${String(parts.threshold)}%` : "미확정"}`} hint={thresholdSet ? "" : "스코어링 확정 때 정해요(설정값 화면)"} />
           <CheckLine ok={parts.withReason >= parts.minSamples} title={`평가 표본 ${parts.withReason}건`} hint={`보정안은 사유를 고른 싫어요 ${parts.minSamples}건·${parts.minUsers}명부터`} />

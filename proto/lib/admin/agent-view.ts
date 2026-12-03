@@ -106,7 +106,7 @@ export async function loadAgentView(supabase: Supabase, selected: AgentKey, runI
     runCard("weekly", weekly, limit.weeklyDays * DAY),
     monitorCard,
     mailCard,
-    { key: "weights", name: NAMES.weights, light: "idle", text: "꺼짐 · 5단계 후 시작" },
+    { key: "weights", name: NAMES.weights, light: "idle", text: "꺼짐 · 보정안 기준이 정해지면 시작" },
   ];
   const anyRunning = cards.some((card) => card.light === "run");
 
@@ -183,7 +183,7 @@ export async function loadAgentView(supabase: Supabase, selected: AgentKey, runI
       text: `${MAIL_KIND[row.kind] ?? row.kind} ${MAIL_STATUS[row.status] ?? row.status}`,
     }));
   } else {
-    lines = [{ time: "", level: "warn", text: "아직 시작 전이에요. 점수와 가중치가 정해지는 5단계 뒤에 만들어요." }];
+    lines = [{ time: "", level: "warn", text: "아직 시작 전이에요. 보정안 기준이 정해지면 시작해요." }];
   }
 
   return { cards, selected, runs, runId: chosenRun, lines, anyRunning, updatedAt: new Date().toISOString(), advice, adviceErrors };

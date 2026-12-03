@@ -11,7 +11,7 @@ export function AdviceBox({ advice, errors, scope }: { advice: Advice[]; errors:
           <h2 className="text-[0.9375rem] font-medium">다음에 할 일 제안</h2>
           <p className="text-xs text-muted">{scope}</p>
         </div>
-        <span className="rounded-full bg-soft px-2.5 py-1 text-[11px] text-muted">자동 해석 · 규칙 기반 시험용</span>
+        <span className="rounded-full bg-soft px-2.5 py-1 text-[11px] text-muted">자동 해석 · 규칙 기반</span>
       </div>
       <ol className="flex flex-col gap-2.5">
         {advice.map((item) => (
@@ -35,7 +35,7 @@ export function AdviceBox({ advice, errors, scope }: { advice: Advice[]; errors:
           </ul>
         </details>
       )}
-      <p className="mt-2.5 text-xs text-faint">정해 둔 규칙으로 만든 제안이에요(AI 판단이 아니에요). 문구와 기준 숫자는 규칙 파일(md)에서 고쳐요. 사용자가 늘면 기준 숫자를 다시 맞춰야 해요.</p>
+      <p className="mt-2.5 text-xs text-faint">정해 둔 규칙으로 만든 제안이에요(AI 판단이 아니에요). 사용자가 늘면 기준 숫자도 함께 조정해요.</p>
     </section>
   );
 }
