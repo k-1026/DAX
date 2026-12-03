@@ -2,10 +2,11 @@
 import Image from "next/image";
 import {useEffect,useRef,useState} from "react";
 import {clampAssistantPosition} from "@/lib/ai/assistant-position";
+import {useJjiksVisibility} from "./jjiks-visibility";
 const viewport = () => ({width:document.documentElement.clientWidth,height:window.innerHeight});
 
 export function JjiksLauncher({open,onToggle,onHide}:{open:boolean;onToggle:()=>void;onHide:()=>void}) {
-  const [hidden,setHidden] = useState(false);
+  const {hidden,hide} = useJjiksVisibility();
   const [position,setPosition] = useState({right:16,bottom:16});
   const [dragging,setDragging] = useState(false);
   const drag = useRef<{x:number;y:number;right:number;bottom:number;moved:boolean}|null>(null);
@@ -17,7 +18,7 @@ export function JjiksLauncher({open,onToggle,onHide}:{open:boolean;onToggle:()=>
   if(hidden) return null;
   return <div data-jjiks-launcher className="fixed z-40" style={{...position,width:160,height:220}}>
     {!open && <button type="button" onClick={onToggle} className="absolute bottom-[172px] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-2xl border border-line bg-panel px-3 py-2 text-sm font-semibold shadow-md after:absolute after:-bottom-1.5 after:left-1/2 after:size-3 after:-translate-x-1/2 after:rotate-45 after:border-b after:border-r after:border-line after:bg-panel">찍스에게 물어봐</button>}
-    <button type="button" aria-label="찍스 캐릭터 숨기기" onClick={()=>{setHidden(true);onHide();}} className="absolute right-0 top-12 z-10 inline-flex size-7 items-center justify-center rounded-full border border-line bg-panel text-lg text-muted shadow-sm hover:text-ink">×</button>
+    <button type="button" aria-label="찍스 캐릭터 숨기기" onClick={()=>{hide();onHide();}} className="absolute right-0 top-12 z-10 inline-flex size-7 items-center justify-center rounded-full border border-line bg-panel text-lg text-muted shadow-sm hover:text-ink">×</button>
     <button type="button" aria-label={open ? "찍스 대화창 닫기" : "찍스에게 물어보기"} aria-expanded={open} title="누르면 상담 · 드래그하면 이동" className="absolute bottom-0 left-0 touch-none cursor-grab rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent active:cursor-grabbing" style={{width:160,height:160}}
       onPointerDown={event=>{
         if(event.button!==0) return;

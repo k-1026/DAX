@@ -165,7 +165,7 @@ export function ListingMap({ pins, missing, fill = false }: { pins: MapPin[]; mi
         )}
 
         {selected && (
-          <div className="absolute bottom-3 left-3 z-10 w-64 rounded-xl border border-zinc-300 bg-white p-3 text-sm shadow-md dark:border-zinc-700 dark:bg-zinc-900">
+          <div className="absolute bottom-3 right-3 z-10 w-64 max-w-[calc(100%-24px)] rounded-xl border border-zinc-300 bg-white p-3 text-sm shadow-md dark:border-zinc-700 dark:bg-zinc-900">
             <div className="flex items-start justify-between gap-2">
               <p className="font-medium">
                 <span className="mr-1 text-blue-700 dark:text-blue-300">{selected.n}</span>
