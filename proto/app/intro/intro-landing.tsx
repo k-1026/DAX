@@ -249,7 +249,7 @@ export function IntroLanding({ categoryIds }: Props) {
             </button>
           </div>
         </div>
-        <div className="ld-foot">매물은 시험 DB(2026-11-26 기준) 실제 수집 자료이고, 업종은 중개사가 적은 추천 업종으로 나눴어요.</div>
+        <div className="ld-foot">매물은 네이버 부동산에서 수집한 실제 자료이고, 업종은 중개사가 적은 추천 업종으로 나눴어요.</div>
       </section>
     </div>
   );
