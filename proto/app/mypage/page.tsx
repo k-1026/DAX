@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { getAccess, TIER_LABELS } from "@/lib/auth/access";
 import { createClient } from "@/lib/supabase/server";
 import { SiteLogo } from "@/app/_components/site-logo";
-import { getAreas } from "@/lib/search/listings";
+import { getAreas, getCategories } from "@/lib/search/listings";
 import { TierBadge } from "./tier-badge";
 import { OptionalConsentRow, PreferencesForm, type Preferences } from "./mypage-forms";
 import type { FeedbackPage } from "./actions";
@@ -119,7 +119,7 @@ async function MypageContent() {
   const claims = data?.claims;
   if (!claims) redirect("/login");
 
-  const [access, { data: prefData }, { data: feedbackData }, areaMap, { data: profile }, { data: consents }, saved, ai] = await Promise.all([
+  const [access, { data: prefData }, { data: feedbackData }, areaMap, { data: profile }, { data: consents }, saved, ai, categories] = await Promise.all([
     getAccess(),
     supabase.rpc("my_preferences"),
     supabase.rpc("my_feedback_list", { p_limit: 5, p_offset: 0 }),
@@ -137,6 +137,7 @@ async function MypageContent() {
       .order("agreed_at", { ascending: false }),
     getSavedState(),
     getAiStatus(),
+    getCategories(),
   ]);
 
   const agreedAt = (type: string) => {
@@ -147,6 +148,7 @@ async function MypageContent() {
   // 첫 추천 메일을 받으려면 수신 동의, 메일 주소, 선호 조건이 모두 필요하다.
   const prefs = (prefData ?? {}) as Preferences;
   const hasPrefs =
+    Boolean(prefs.category) ||
     (prefs.gu?.length ?? 0) > 0 ||
     [prefs.rent_max, prefs.deposit_max, prefs.area_min, prefs.area_max].some((v) => v !== undefined);
   const missing = [
@@ -232,7 +234,7 @@ async function MypageContent() {
             <Link href="/mypage/mail-preview" className="self-start text-sm text-accent underline">
               첫 추천 메일 미리보기
             </Link>
-            <PreferencesForm areas={Object.keys(areaMap)} saved={prefs} />
+            <PreferencesForm areas={Object.keys(areaMap)} categories={categories.map((c) => c.name)} saved={prefs} />
           </Section>
 
           <Section title="내 평가">
