@@ -314,7 +314,7 @@ export default function PricingPage() {
         </div>
         <p className="mt-3 text-sm text-muted">
           더 궁금한 점은{" "}
-          <Link href="/report" className="text-accent underline">
+          <Link href="/help" className="text-accent underline">
             고객센터
           </Link>
           에서 찾아보세요.
