@@ -42,7 +42,9 @@ with targets (no, file, kind, obj, extra, note) as (
   (34, '20261201070000_scoring_v1_use_fields', 'function', 'scoring_use_signal_text', null,               '함수 scoring_use_signal_text'),
   (35, '20261201120000_browser_alerts',       'table',    'push_subscriptions',     null,                 '표 push_subscriptions'),
   (36, '20261201143000_browser_alerts_listing', 'body',   'push_collect_batch',     'top_id',             'push_collect_batch 안에 top_id'),
-  (37, '20261202020000_listing_score_detail', 'function', 'listing_score_detail',   null,                 '함수 listing_score_detail')
+  (37, '20261202020000_listing_score_detail', 'function', 'listing_score_detail',   null,                 '함수 listing_score_detail'),
+  (38, '20261203030000_ai_cost',             'table',    'ai_calls',               null,                 '표 ai_calls'),
+  (39, '20261203050000_scoring_v3',          'function', 'scoring_v3_load',        null,                 '함수 scoring_v3_load')
 )
 select
   t.no   as "#",
