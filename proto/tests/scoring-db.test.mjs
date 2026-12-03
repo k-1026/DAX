@@ -226,7 +226,9 @@ test('스코어링 v1: 업종·규칙·점수 계산·검색 정렬·되돌리�
   });
 
   await t.test('되돌리기: 점수·규칙 내림, 업종 숨김, 점수 단계는 다시 건너뜀', async () => {
-    // 나중에 넣은 파일부터 되돌린다: 속도 개선 → v1
+    // 나중에 넣은 파일부터 되돌린다: v3 → 용도 칸 → 업종 함수 → 속도 개선 → v1
+    await db.exec(await rollback('20261203050000_scoring_v3_rollback.sql'));
+    assert.equal(Number((await one("select count(*) from public.scoring_versions where version = 'v3-1203'")).count), 0);
     await db.exec(await rollback('20261201070000_scoring_v1_use_fields_rollback.sql'));
     await db.exec(await rollback('20261201060000_scoring_categories_rollback.sql'));
     await db.exec(await rollback('20261201050000_scoring_v1_speed_rollback.sql'));
