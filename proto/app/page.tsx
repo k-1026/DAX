@@ -297,16 +297,30 @@ function buildPins(items: ListingCard[], points: { id: string; lat: number; lng:
   });
 }
 
+/** 로그인한 회원이면 회원 번호와 저장한 선호 조건을 돌려준다(비회원은 null). */
+async function getMemberPrefs(): Promise<{ userId: string | undefined; prefs: Record<string, unknown> } | null> {
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims) return null;
+  const { data: prefs } = await supabase.rpc("my_preferences");
+  return { userId: auth.claims.sub, prefs: (prefs ?? {}) as Record<string, unknown> };
+}
+
 async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   // 검색 결과는 요청할 때마다 만든다(로그인 확인에 현재 시각을 쓰기 때문).
   await connection();
   const params = await searchParams;
   const { filters, sort, offset } = parseSearchParams(params);
-  const [result, areas, categories, savedState] = await Promise.all([
+  // 서로 기다릴 필요가 없는 조회는 한꺼번에 보낸다(차례로 보내면 왕복 시간이 쌓여 화면이 늦게 뜬다).
+  // 지도 좌표만 검색 결과(매물 번호)가 있어야 해서 그다음에 가져온다.
+  const [result, areas, categories, savedState, member, aiStatus, { summary }] = await Promise.all([
     searchListings(filters, sort, offset),
     getAreas(),
     getCategories(),
     getSavedState(),
+    getMemberPrefs(),
+    getAiStatus(),
+    getSearchSummary(filters),
   ]);
   const guest = result.tier === "guest";
   const points = result.items.length > 0 ? await getMapPoints(result.items.map((card) => card.id), guest) : [];
@@ -314,12 +328,9 @@ async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["s
   // 회원이 선호 조건을 저장해 뒀으면 "내 선호 조건으로 검색" 링크를 만든다.
   let prefHref: string | undefined;
   let tutorialUserId: string | undefined;
-  if (!guest) {
-    const supabase = await createClient();
-    const {data: auth} = await supabase.auth.getClaims();
-    tutorialUserId = auth?.claims?.sub;
-    const { data: prefs } = await supabase.rpc("my_preferences");
-    const saved = (prefs ?? {}) as Record<string, unknown>;
+  if (!guest && member) {
+    tutorialUserId = member.userId;
+    const saved = member.prefs;
     const query = new URLSearchParams();
     for (const gu of Array.isArray(saved.gu) ? saved.gu : []) query.append("gu", String(gu));
     for (const key of ["rent_max", "deposit_max", "area_min", "area_max"]) {
@@ -327,8 +338,6 @@ async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["s
     }
     if (query.size > 0) prefHref = `/?${query.toString()}`;
   }
-  const aiStatus = await getAiStatus();
-  const { summary } = await getSearchSummary(filters);
   const searchString = (() => {
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
