@@ -1,6 +1,7 @@
 "use client";
 // 마이페이지 맨 위 프로필 카드: 사진·이름·등급·이메일을 한눈에 보여 주고, 눌러서 사진·정보를 고친다.
 import { useState } from "react";
+import Link from "next/link";
 import { Avatar } from "@/app/_components/avatar";
 import { removeAvatar } from "./actions";
 import { AvatarUploadForm, ProfileForm } from "./mypage-forms";
@@ -71,6 +72,12 @@ export function ProfileCard({
           <ProfileForm displayName={displayName} contactEmail={contactEmail} />
         </div>
       )}
+      <div className="flex flex-col items-end gap-2 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+        <p className="text-right text-xs text-muted">탈퇴하면 계정을 복구할 수 없습니다.</p>
+        <Link href="/mypage/withdraw" className="inline-flex min-h-9 items-center justify-center rounded-lg bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700">
+          회원 탈퇴
+        </Link>
+      </div>
     </section>
   );
 }

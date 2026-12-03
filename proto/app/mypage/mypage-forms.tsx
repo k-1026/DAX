@@ -92,11 +92,11 @@ export function OptionalConsentRow({
   const agreed = agreedAt !== null;
 
   return (
-    <form action={action} className="flex flex-col gap-2 py-3">
+    <form action={action} className="flex min-w-0 flex-col gap-2 py-2">
       <input type="hidden" name="type" value={type} />
       <input type="hidden" name="agree" value={agreed ? "false" : "true"} />
-      <div className="flex items-center justify-between gap-3">
-        <div className="text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 basis-36 text-sm">
           <p className="font-medium">[선택] {label}</p>
           <p className="text-xs text-zinc-600 dark:text-zinc-400">
             {agreed ? `${agreedAt} 동의` : "동의하지 않음"}
@@ -105,7 +105,7 @@ export function OptionalConsentRow({
         <button
           type="submit"
           disabled={pending}
-          className="shrink-0 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm disabled:opacity-50 dark:border-zinc-700"
+          className="shrink-0 rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs disabled:opacity-50 dark:border-zinc-700"
         >
           {agreed ? "동의 철회" : "동의하기"}
         </button>

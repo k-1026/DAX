@@ -25,7 +25,7 @@ export function MainNavigation() {
   return <>
     <nav aria-label="메인 메뉴" className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1">
       <button type="button" onClick={findSpace} aria-pressed={active === "공실 찾기"} className={itemClass("공실 찾기")}>공실 찾기</button>
-      <Link href="/subscribe" onClick={()=>setActive("요금제")} className={itemClass("요금제")}>요금제</Link>
+      <Link href="/pricing" onClick={()=>setActive("요금제")} className={itemClass("요금제")}>요금제</Link>
       <button type="button" onClick={()=>openInfo("회사소개")} aria-pressed={active === "회사소개"} className={itemClass("회사소개")}>회사소개</button>
       <button type="button" onClick={()=>openInfo("공지사항")} aria-pressed={active === "공지사항"} className={itemClass("공지사항")}>공지사항</button>
       <Link href="/report" onClick={()=>setActive("고객센터")} className={itemClass("고객센터")}>고객센터</Link>
