@@ -5,7 +5,7 @@ const LABEL = { now: "지금 확인", soon: "곧 점검", info: "참고" } as co
 
 export function AdviceBox({ advice, errors, scope }: { advice: Advice[]; errors: string[]; scope: string }) {
   return (
-    <section className="card p-4" aria-label="다음에 할 일 제안">
+    <section className="admin-advice card p-4" aria-label="다음에 할 일 제안">
       <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="text-[0.9375rem] font-medium">다음에 할 일 제안</h2>

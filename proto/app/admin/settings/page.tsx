@@ -26,11 +26,11 @@ async function AdminSettingsContent() {
         const items = rows.filter((row) => row.group === group);
         if (items.length === 0) return null;
         return (
-          <section key={group} className="card p-4">
+          <section data-admin-width="half" key={group} className="card p-4">
             <h2 className="text-[0.9375rem] font-medium">{group}</h2>
             <p className="mb-2 text-xs text-faint">{GROUP_HINT[group]}</p>
             <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-[0.8125rem]">
+              <table className="admin-settings-table w-full border-collapse text-left text-[0.8125rem]">
                 <tbody>
                   {items.map((row) => (
                     <tr key={row.rawDescription}>

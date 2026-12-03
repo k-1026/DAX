@@ -20,13 +20,13 @@ export const ADMIN_MENU: { href: string; label: string; ready: boolean; note?: s
 export function AdminNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="관리자 메뉴" className="card flex gap-0.5 self-start overflow-x-auto p-2 lg:flex-col">
+    <nav aria-label="관리자 메뉴" className="admin-sidebar card">
       {ADMIN_MENU.map((item) => {
         const on = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
-        const base = `flex items-center gap-1.5 whitespace-nowrap rounded-[10px] py-2 ${item.overviewChild ? "px-3 text-xs lg:ml-2 lg:pl-3" : "px-3 text-[0.8125rem]"}`;
+        const base = `flex items-center gap-1.5 whitespace-nowrap rounded-[10px] px-3 py-2 text-[0.9375rem] ${item.overviewChild ? "lg:ml-2 lg:pl-3" : ""}`;
         if (!item.ready) {
           return (
-            <span key={item.href} className={`${base} text-faint opacity-60`} aria-disabled="true">
+            <span key={item.href} style={{ fontSize: "0.9375rem" }} className={`${base} text-faint opacity-60`} aria-disabled="true">
               {item.overviewChild && <span aria-hidden="true" className="text-faint">↳</span>}
               {item.label}
               {item.note ? ` (${item.note})` : ""}
@@ -34,7 +34,7 @@ export function AdminNav() {
           );
         }
         return (
-          <Link key={item.href} href={item.href} aria-current={on ? "page" : undefined} className={`${base} ${on ? "bg-soft font-medium text-ink" : "text-muted hover:bg-soft"}`}>
+          <Link key={item.href} href={item.href} style={{ fontSize: "0.9375rem" }} aria-current={on ? "page" : undefined} className={`${base} ${on ? "bg-soft font-medium text-ink" : "text-muted hover:bg-soft"}`}>
             {item.overviewChild && <span aria-hidden="true" className="text-faint">↳</span>}
             {item.label}
           </Link>

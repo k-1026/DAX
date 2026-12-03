@@ -2,6 +2,37 @@ import { EXCLUDED_LABELS, NOTE_LABELS, type CategoryScore, type ScoreDetail } fr
 
 const number = (value: number) => value.toLocaleString("ko-KR", { maximumFractionDigits: 1 });
 const percent = (value: number) => Math.max(0, Math.min(100, Number.isFinite(value) ? value : 0));
+const groupPlacement: Record<string, string> = {
+  cost: "md:col-start-1 md:row-start-1",
+  space: "md:col-start-1 md:row-start-2",
+  fit: "md:col-start-2 md:row-start-1",
+  location: "md:col-start-2 md:row-start-2",
+  other: "md:col-span-2",
+};
+
+// 서버 그룹 정의를 우선하며, 기존 v1/알 수 없는 인자도 빠뜨리지 않는다. 계산값은 변경하지 않는다.
+export function groupScoreFactors(item: CategoryScore, score: Pick<ScoreDetail, "group_factors">) {
+  const definitions = [
+    { key: "cost", title: "비용", keys: ["rent_deposit", "rent", "value"] },
+    { key: "space", title: "공간", keys: ["floor", "area_fit", "area", "age"] },
+    { key: "location", title: "입지", keys: ["transit", "subway", "station", "bus", "commerce", "demand"] },
+    { key: "fit", title: "업종적합", keys: ["use_fit", "building"] },
+  ];
+  const configured = new Set(Object.values(score.group_factors ?? {}).flat());
+  const used = new Set<string>();
+  const groups = definitions.map(group => ({
+    ...group,
+    keys: (score.group_factors?.[group.key] ?? group.keys.filter(key => !configured.has(key)))
+      .filter(key => {
+        if (!Object.hasOwn(item.factors, key) || used.has(key)) return false;
+        used.add(key);
+        return true;
+      }),
+  })).filter(group => group.keys.length > 0);
+  const extra = Object.keys(item.factors).filter(key => !used.has(key));
+  if (extra.length) groups.push({ key: "other", title: "기타 항목", keys: extra });
+  return groups;
+}
 
 // 표시할 업종만 선택하며 총점·항목 점수·비중은 다시 계산하지 않는다.
 export function selectScoreCategory(score: ScoreDetail | null, categoryId?: number | null): CategoryScore | null {
@@ -55,17 +86,23 @@ export function ListingScoreReasons({ score, categoryId }: { score: ScoreDetail 
           </summary>
           <div className="flex flex-col gap-2 border-t border-line p-2.5 sm:p-3">
             {item.category_id !== focus?.category_id && !item.excluded && <p className="rounded-lg bg-soft p-3 text-xs leading-5 text-muted">{highlights.sentence}</p>}
-            {item.excluded ? <p className="text-sm text-muted">{EXCLUDED_LABELS[item.excluded] ?? item.excluded}</p> : <div className="flex flex-col gap-1.5">
-              {Object.entries(item.factors).sort((a, b) => b[1].weight - a[1].weight).map(([key, factor]) => {
-                const label = score.labels[key] ?? key;
-                return <div key={key} className="grid gap-2 rounded-lg border border-line px-3 py-2 sm:grid-cols-[8rem_minmax(0,1fr)] sm:items-center">
-                  <div className="min-w-0"><h4 className="text-sm font-medium">{label}</h4></div>
-                  <div className="grid min-w-0 grid-cols-2 gap-3">
-                    <div className="min-w-0"><div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-1 gap-y-0.5 text-xs text-muted"><span>비중</span><span className="whitespace-nowrap tabular-nums">{number(factor.weight)}%</span></div><div aria-hidden="true" className="h-1.5 rounded-full bg-line"><div className="h-full rounded-full bg-category-selected" style={{ width: `${percent(factor.weight)}%` }} /></div></div>
-                    <div className="min-w-0"><div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-1 gap-y-0.5 text-xs"><span className="text-muted">항목 점수</span><span className="whitespace-nowrap tabular-nums">{factor.score === null ? "정보 없음" : `${number(factor.score)}점`}</span></div><div aria-hidden="true" className="h-1.5 rounded-full bg-line">{factor.score !== null && <div className="h-full rounded-full bg-[var(--score-ring)]" style={{ width: `${percent(factor.score)}%` }} />}</div></div>
-                  </div>
-                </div>;
-              })}
+            {item.excluded ? <p className="text-sm text-muted">{EXCLUDED_LABELS[item.excluded] ?? item.excluded}</p> : <div className="grid min-w-0 items-stretch gap-2 md:grid-cols-2">
+              {groupScoreFactors(item, score).map(group => <section key={group.key} data-factor-group={group.key} aria-label={`${item.category} ${group.title} 인자`} className={`flex min-w-0 flex-col rounded-xl border border-line bg-soft p-2.5 ${groupPlacement[group.key] ?? ""}`}>
+                <h4 className="mb-1.5 text-sm font-semibold text-ink">{group.title}</h4>
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  {group.keys.map(key => {
+                    const factor = item.factors[key];
+                    const label = score.labels[key] ?? key;
+                    return <div key={key} data-score-factor={key} className="grid min-w-0 flex-1 gap-1 rounded-lg border border-line bg-panel px-2.5 py-1.5">
+                      <div className="min-w-0"><h5 className="text-sm font-medium">{label}</h5></div>
+                      <div className="grid min-w-0 grid-cols-2 gap-3">
+                        <div className="min-w-0"><div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-1 gap-y-0.5 text-xs text-muted"><span>비중</span><span className="whitespace-nowrap tabular-nums">{number(factor.weight)}%</span></div><div aria-hidden="true" className="h-1.5 rounded-full bg-line"><div className="h-full rounded-full bg-category-selected" style={{ width: `${percent(factor.weight)}%` }} /></div></div>
+                        <div className="min-w-0"><div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-1 gap-y-0.5 text-xs"><span className="text-muted">항목 점수</span><span className="whitespace-nowrap tabular-nums">{factor.score === null ? "정보 없음" : `${number(factor.score)}점`}</span></div><div aria-hidden="true" className="h-1.5 rounded-full bg-line">{factor.score !== null && <div className="h-full rounded-full bg-[var(--score-ring)]" style={{ width: `${percent(factor.score)}%` }} />}</div></div>
+                      </div>
+                    </div>;
+                  })}
+                </div>
+              </section>)}
             </div>}
             {item.notes.map(note => <p key={note} className="text-xs leading-5 text-muted">ⓘ {NOTE_LABELS[note] ?? note}</p>)}
           </div>

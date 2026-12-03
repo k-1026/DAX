@@ -5,9 +5,10 @@ import { meaningful, won } from "./listing-card";
 import { RankLink } from "./rank-link";
 import { SavedButton } from "./saved-button";
 import { listingHref } from "@/lib/scoring/context";
-import { ScoreRing } from "./score-ring";
+import { ScoreRing, tiedRoundedScores } from "./score-ring";
 
 export function RankList({ items, offset, showScore, categoryId }: { items: ListingCard[]; offset: number; showScore: boolean; categoryId?: number }) {
+  const tiedScores = tiedRoundedScores(items.map(card => card.score));
   return (
     <ol className="flex flex-col gap-2" aria-label="추천 순위">
       {items.map((card, index) => {
@@ -42,7 +43,7 @@ export function RankList({ items, offset, showScore, categoryId }: { items: List
                   </span>
                 )}
               </span>
-              {showScore && <ScoreRing score={card.score} />}
+              {showScore && <ScoreRing score={card.score} showDecimal={card.score !== null && tiedScores.has(Math.round(card.score))} />}
             </RankLink>
             <div className="flex shrink-0 items-center pr-1.5">
               <SavedButton listingId={card.id} variant="icon" />
