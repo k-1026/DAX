@@ -1,5 +1,5 @@
 "use client";
-// 추천 패널 질문 칩 (데모 모양). 점수가 필요한 두 질문은 "미확정"으로 흐리게 둔다.
+// 추천 패널에서 실제 응답을 제공하는 질문 칩.
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { ASK_EVENT } from "./ask-bar";
 import { CHIPS } from "@/lib/ai/summary-text";
@@ -63,11 +63,6 @@ export function SummaryChips({ search, guest, remaining: initialRemaining }: { s
           <button key={chip.key} type="button" disabled={pending} onClick={() => ask(chip.key)} className={chipClass}>
             {asking === chip.key ? "AI 검색 중…" : chip.label}
           </button>
-        ))}
-        {["1위는 왜 추천됐어?", "1위와 2위 비교해줘"].map((label) => (
-          <span key={label} aria-disabled="true" className="rounded-full border border-dashed border-line px-3.5 py-1.5 text-sm text-faint">
-            {label} <span className="text-[11px]">미확정</span>
-          </span>
         ))}
       </div>
       {asking && (

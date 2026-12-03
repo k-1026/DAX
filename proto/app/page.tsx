@@ -18,6 +18,7 @@ import { SummaryChips } from "@/app/_components/summary-chips";
 import { PrefNote } from "@/app/_components/pref-note";
 import { RecommendationSummary } from "@/app/_components/recommendation-summary";
 import { GongsilChat } from "@/app/_components/gongsil-chat";
+import { JjiksRestoreButton, JjiksVisibilityProvider } from "@/app/_components/jjiks-visibility";
 import { PanelLayout, Slot } from "@/app/_components/panel-layout";
 import { RecommendLoading } from "@/app/_components/recommend-loading";
 import { RecommendTransition } from "@/app/_components/recommend-transition";
@@ -103,10 +104,10 @@ async function UserStatus() {
 const inputClass =
   "min-h-10 w-full rounded-xl border border-zinc-300 bg-panel px-3.5 py-2.5 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft dark:border-zinc-700";
 
-// PC 조건은 두 그룹씩 배치하고 각 그룹의 이름은 선택지 위에 둔다.
+// 지도 위 조건 패널은 각 그룹의 이름을 선택지 위에 두고 조밀하게 배치한다.
 function Row({ label, wide, note, children }: { label: string; wide?: boolean; note?: string; children: React.ReactNode }) {
   return (
-    <div data-tour={label === "업종" ? "category" : undefined} className={wide ? "min-w-0 flex flex-col gap-2 border-b border-line pb-3.5" : "flex flex-col gap-2.5"}>
+    <div data-tour={label === "업종" ? "category" : undefined} className={wide ? "min-w-0 flex flex-col gap-1.5 border-b border-line pb-2.5" : "flex flex-col gap-2"}>
       <span className="shrink-0 text-sm font-medium">{label}</span>
       <div className="min-w-0 flex-1">
         {children}
@@ -155,7 +156,7 @@ function SearchForm({
         <span className="text-zinc-500 group-open:hidden">펼치기</span>
         <span className="hidden text-zinc-500 group-open:inline">접기</span>
       </summary>
-    <AutoApplyForm id={bare ? "search-form" : "search-form-mobile"} className={wide ? "grid grid-cols-1 items-start gap-y-3.5 [&_:is(label,button).rounded-full]:min-h-8 [&_:is(label,button).rounded-full]:px-3 [&_:is(label,button).rounded-full]:py-1 [&_:is(label,button).rounded-full]:text-xs [&_div.flex-wrap]:gap-1.5 [&_span.bg-soft]:min-h-8 [&_span.bg-soft]:py-1" : `flex flex-col gap-5 ${bare ? "" : "border-t border-zinc-200 p-5 dark:border-zinc-800"}`}>
+    <AutoApplyForm id={bare ? "search-form" : "search-form-mobile"} className={wide ? "grid grid-cols-1 items-start gap-y-2.5 [&_:is(label,button).rounded-full]:min-h-7 [&_:is(label,button).rounded-full]:px-2.5 [&_:is(label,button).rounded-full]:py-0.5 [&_:is(label,button).rounded-full]:text-xs [&_div.flex-wrap]:gap-1 [&_span.bg-soft]:min-h-7 [&_span.bg-soft]:py-0.5" : `flex flex-col gap-3.5 [&_:is(label,button).rounded-full]:min-h-9 [&_:is(label,button).rounded-full]:px-3 [&_:is(label,button).rounded-full]:py-1.5 [&_div.flex-wrap]:gap-1.5 ${bare ? "" : "border-t border-zinc-200 p-4 dark:border-zinc-800"}`}>
       {categories.length > 0 && (
         <Row label="업종" wide={wide} note="업종을 고르면 그 업종에 맞는 점수로 추천순을 보여 드려요.">
           <div className="flex flex-wrap gap-2">
@@ -474,11 +475,13 @@ async function SearchSection({ searchParams }: { searchParams: PageProps<"/">["s
 
 export default function Home(props: PageProps<"/">) {
   return (
+    <JjiksVisibilityProvider>
     <main data-fullscreen className="flex w-full flex-1 flex-col gap-2 px-2 py-1 lg:h-dvh lg:flex-none lg:overflow-hidden">
       <header className="-mx-2 -mt-1 flex min-h-14 shrink-0 flex-wrap items-center justify-start gap-x-6 gap-y-2 border-b border-line bg-panel px-5 py-2">
         <div className="flex shrink-0 items-center gap-3 [&>a]:gap-2 [&>a>span:first-child]:size-9 [&>a>span:last-child]:font-semibold"><SiteLogo /><span className="text-xs text-muted">대구 공실 AI 추천</span></div>
         <MainNavigation />
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 [&_button]:min-h-8 [&_button]:py-1">
+          <JjiksRestoreButton />
           <Suspense fallback={null}>
             <UserStatus />
           </Suspense>
@@ -492,5 +495,6 @@ export default function Home(props: PageProps<"/">) {
       </div>
       <GongsilChat />
     </main>
+    </JjiksVisibilityProvider>
   );
 }

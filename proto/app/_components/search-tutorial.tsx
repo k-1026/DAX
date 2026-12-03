@@ -89,8 +89,10 @@ export function SearchTutorial({userId}: {userId:string}) {
     }
     let target: HTMLElement | null = null;
     const update = () => {
-      const selector = step === "category" ? `#${formId()} [data-tour="category"]`
-        : step === "results" ? 'section[aria-label="검색 결과"]' : `button[form="${formId()}"]`;
+      // 1단계는 필터 전체, 2단계는 추천 실행 버튼만 강조한다.
+      const selector = step === "results" ? 'section[aria-label="검색 결과"]'
+        : step === "category" ? (formId() === "search-form" ? 'section[aria-label="검색 조건"]' : '#search-form-mobile')
+        : `button[form="${formId()}"]`;
       const next = document.querySelector<HTMLElement>(selector);
       if (next !== target) {
         if (target) observer.unobserve(target);

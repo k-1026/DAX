@@ -46,7 +46,7 @@ export function ConditionBar({
           <span className="ml-auto shrink-0 text-xs">{open ? "▲" : "▼"}</span>
         </button>
       </div>
-      <div className={open ? "min-h-0 overflow-y-auto overscroll-contain border-t border-line px-4 py-3.5" : "hidden"}>{children}</div>
+      <div className={open ? "min-h-0 overflow-y-auto overscroll-contain border-t border-line px-3 py-2.5" : "hidden"}>{children}</div>
       {open && <div className="shrink-0 border-t border-line bg-panel px-3 py-2">{actions}</div>}
     </section>
   );
