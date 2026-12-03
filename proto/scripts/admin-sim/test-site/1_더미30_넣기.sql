@@ -21,22 +21,23 @@ end $guard$;
 -- 1. 가짜 회원 27명 -----------------------------------------------------------
 --  1~8  무료회원          9~14 구독 중         15 두 번 결제(2개월)   16 해지 예약
 --  17   구독 만료          18 결제 실패         19 환불                20~21 AI 많이 쓰는 회원
---  22   AI 많이 쓰는 구독  23 이름 없음         24 아주 긴 이름        25 이메일 없음
+--  22   AI 많이 쓰는 구독  23~24 평범한 회원     25 이메일 없음
 --  26~27 탈퇴
+-- 이름은 시연 영상용 흔한 가짜 이름(실제 사람과 무관). 지울 때는 이메일(@sim.test)로 찾으므로 이름은 상관없다.
 insert into auth.users (id, email, raw_user_meta_data, created_at)
 select ('00000000-0000-4000-8000-5130000000' || lpad(n::text, 2, '0'))::uuid,
        'sim' || lpad(n::text, 2, '0') || '@sim.test',
-       jsonb_build_object('name', case
-         when n = 23 then ''
-         when n = 24 then repeat('🐭', 20) || repeat('아주긴이름', 40)
-         else '시뮬고객' || lpad(n::text, 2, '0') end),
+       jsonb_build_object('name', (array[
+         '김민준', '이서연', '박지호', '최수아', '정도윤', '강하은', '조예준', '윤지유', '장시우',
+         '임서윤', '한주원', '오하린', '서지훈', '신채원', '권현우', '황다은', '안준서', '송유나',
+         '전건우', '홍소율', '고민재', '문지아', '양태윤', '손예린', '배승민', '백나연', '허재원'])[n]),
        now() - (n * interval '3 days')
 from generate_series(1, 27) n;
 
 -- 가입일·연락 이메일 맞추기(회원 정보 표는 가입 순간 자동으로 생김)
 update public.profiles p
 set created_at = u.created_at,
-    contact_email = case when right(u.email, 12) = '25@sim.test' then null else u.email end
+    contact_email = case when u.email = 'sim25@sim.test' then null else u.email end
 from auth.users u
 where u.id = p.id and u.email like '%@sim.test';
 
