@@ -15,6 +15,8 @@ import { FeedbackHistory } from "./feedback-history";
 import { ProfileCard } from "./profile-card";
 import { BrowserAlerts } from "./browser-alerts";
 import { pushPublicKey } from "@/lib/push/runtime";
+import { getSavedState } from "@/lib/saved/server";
+import { getAiStatus } from "@/lib/ai/usage";
 
 export const metadata: Metadata = { title: "마이페이지 | DːON" };
 
@@ -42,6 +44,63 @@ function Section({ title, badge, children }: { title: string; badge?: React.Reac
   );
 }
 
+// 구독 칸 한도 줄 앞의 작은 아이콘
+function LimitIcon({ name }: { name: "saved" | "compare" | "ai" }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-muted" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {name === "saved" && <path d="M6 4h12v16l-6-4-6 4z" />}
+      {name === "compare" && (
+        <>
+          <rect x="3" y="5" width="7" height="14" rx="1.5" />
+          <rect x="14" y="5" width="7" height="14" rx="1.5" />
+        </>
+      )}
+      {name === "ai" && (
+        <>
+          <path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8z" />
+          <path d="M18 15l.8 2.2 2.2.8-2.2.8L18 21l-.8-2.2-2.2-.8 2.2-.8z" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+type UsageRow = { key: "saved" | "ai"; label: string; used: number | null; limit: number | null; unit: string; note: string | null };
+
+// 쓴 양 / 한도 + 막대. 한도가 없으면 막대를 옅게 채운다.
+function UsageLine({ row }: { row: UsageRow }) {
+  const percent = row.limit && row.used !== null ? Math.min(100, Math.round((row.used / row.limit) * 100)) : 0;
+  return (
+    <div className="py-2.5 text-sm">
+      <div className="flex items-baseline justify-between gap-3">
+        <dt className="flex items-center gap-2">
+          <LimitIcon name={row.key} />
+          {row.label}
+        </dt>
+        <dd>
+          {row.used !== null && <span className="font-medium">{row.used}</span>}
+          {row.limit === null ? (
+            <span className="text-xs">
+              {row.used !== null && <span className="text-faint"> / </span>}
+              <span className="font-medium text-accent">제한 없음</span>
+            </span>
+          ) : row.used !== null ? (
+            <span className="text-xs text-faint"> / {row.limit}{row.unit}</span>
+          ) : (
+            <span className="font-medium">{row.key === "ai" ? `하루 ${row.limit}회` : `${row.limit}${row.unit}`}</span>
+          )}
+        </dd>
+      </div>
+      {(row.limit === null || row.used !== null) && (
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-soft">
+          <div className={`h-full rounded-full ${row.limit === null ? "w-full bg-accent-soft" : "bg-accent"}`} style={row.limit === null ? undefined : { width: `${percent}%` }} />
+        </div>
+      )}
+      {row.note && <p className="mt-1 text-xs text-faint">{row.note}</p>}
+    </div>
+  );
+}
+
 // 등급 배지에 보여 줄 기능. 일반 회원에게는 신규 매물·구독 안내를 넣지 않는다.
 function tierFeatures(access: Awaited<ReturnType<typeof getAccess>>) {
   const features = [
@@ -60,7 +119,7 @@ async function MypageContent() {
   const claims = data?.claims;
   if (!claims) redirect("/login");
 
-  const [access, { data: prefData }, { data: feedbackData }, areaMap, { data: profile }, { data: consents }] = await Promise.all([
+  const [access, { data: prefData }, { data: feedbackData }, areaMap, { data: profile }, { data: consents }, saved, ai] = await Promise.all([
     getAccess(),
     supabase.rpc("my_preferences"),
     supabase.rpc("my_feedback_list", { p_limit: 5, p_offset: 0 }),
@@ -76,6 +135,8 @@ async function MypageContent() {
       .eq("user_id", claims.sub)
       .is("withdrawn_at", null)
       .order("agreed_at", { ascending: false }),
+    getSavedState(),
+    getAiStatus(),
   ]);
 
   const agreedAt = (type: string) => {
@@ -94,6 +155,43 @@ async function MypageContent() {
     !hasPrefs && "선호 조건 저장",
   ].filter(Boolean);
   const mailReady = missing.length === 0;
+
+  // 구독 칸: 상태 배지와 지금 쓸 수 있는 한도·쓴 양 (담기 개수, 오늘 AI 쓴 횟수)
+  const subscribed = access.tier === "subscriber";
+  const isAdmin = access.tier === "admin";
+  const savedUsed = saved.ok ? saved.total : null;
+  const aiRemaining = ai.ok && ai.limit !== null ? ai.remaining : null;
+  const aiUsed = aiRemaining !== null && access.ai_limit !== null ? Math.max(access.ai_limit - aiRemaining, 0) : null;
+  const limitRows: UsageRow[] = [
+    {
+      key: "saved",
+      label: "담기",
+      used: savedUsed,
+      limit: access.saved_limit,
+      unit: "곳",
+      note:
+        access.saved_limit === null
+          ? "원하는 만큼 담을 수 있어요"
+          : savedUsed === null
+            ? null
+            : savedUsed >= access.saved_limit
+              ? "담을 수 있는 만큼 다 담았어요"
+              : `${access.saved_limit - savedUsed}곳 더 담을 수 있어요`,
+    },
+    {
+      key: "ai",
+      label: "AI 기능 · 오늘",
+      used: aiUsed,
+      limit: access.ai_limit,
+      unit: "회",
+      note:
+        access.ai_limit === null
+          ? "횟수 제한 없이 쓸 수 있어요"
+          : aiRemaining === null
+            ? null
+            : `오늘 ${aiRemaining}번 남았어요 · 밤 12시에 다시 채워져요`,
+    },
+  ];
   const mailStatus = mailReady
     ? "추천 메일을 받을 준비가 됐어요."
     : `첫 추천 메일을 받으려면 다음이 필요해요: ${missing.join(", ")}`;
@@ -116,15 +214,70 @@ async function MypageContent() {
         }
       />
 
-      <Section title="구독">
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {access.tier === "subscriber"
-            ? "구독 중이에요. 이용 기간 확인과 해지는 구독 화면에서 할 수 있어요."
-            : "구독하면 새 매물 알림과 24시간 먼저 보기를 쓸 수 있어요."}
-        </p>
-        <Link href="/subscribe" className="self-start text-sm text-accent underline">
-          {access.tier === "subscriber" ? "내 구독 관리" : "구독 안내 보기"}
-        </Link>
+      <Section
+        title="구독"
+        badge={
+          subscribed ? (
+            <span className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-panel">구독 중</span>
+          ) : isAdmin ? (
+            <span className="rounded-full bg-brand px-3 py-1 text-xs font-medium text-brand-ink">관리자</span>
+          ) : (
+            <span className="rounded-full border border-line bg-soft px-3 py-1 text-xs font-medium text-muted">일반 회원</span>
+          )
+        }
+      >
+        <div>
+          <p className="text-xs text-muted">지금 쓸 수 있는 한도</p>
+          <dl className="divide-y divide-line">
+            <UsageLine row={limitRows[0]} />
+            <div className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
+              <dt className="flex items-center gap-2">
+                <LimitIcon name="compare" />
+                나란히 비교
+              </dt>
+              <dd className={`font-medium ${access.tier === "member" ? "" : "text-accent"}`}>
+                한 번에 {formatLimit(access.compare_limit, "곳")}
+              </dd>
+            </div>
+            <UsageLine row={limitRows[1]} />
+          </dl>
+          {access.early_access && (
+            <p className="mt-2 text-xs text-accent">새 상위 매물을 24시간 먼저 볼 수 있어요.</p>
+          )}
+        </div>
+        {isAdmin ? (
+          <p className="text-sm text-muted">관리자 계정은 구독 없이 모든 기능을 쓸 수 있어요.</p>
+        ) : subscribed ? (
+          <>
+            <p className="text-sm text-muted">이용 기간 확인과 해지는 구독 화면에서 할 수 있어요.</p>
+            <Link
+              href="/subscribe"
+              className="self-start rounded-full border border-line bg-panel px-4 py-2 text-sm font-medium hover:bg-soft"
+            >
+              내 구독 관리
+            </Link>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-muted">
+              구독하면 담기 제한 없음 · 비교 5곳 · AI 하루 20회, 그리고 새 매물을 24시간 먼저 볼 수 있어요.
+            </p>
+            <div className="flex gap-2">
+              <Link
+                href="/subscribe"
+                className="rounded-full border border-accent bg-accent px-4 py-2 text-sm font-medium text-panel hover:opacity-90"
+              >
+                바로 구독하기
+              </Link>
+              <Link
+                href="/pricing"
+                className="rounded-full border border-line bg-panel px-4 py-2 text-sm font-medium hover:bg-soft"
+              >
+                요금제 비교 보기
+              </Link>
+            </div>
+          </>
+        )}
       </Section>
 
       <Section title="브라우저 알림">
