@@ -152,7 +152,6 @@ async function AdminListingsContent() {
               <li key={s.step_key} className="flex items-center gap-2 rounded-xl bg-soft px-3 py-2 text-[0.8125rem]">
                 <span>{STEP_LABEL[s.step_key] ?? s.step_key}</span>
                 <Badge map={STEP_STATUS} status={s.status} />
-                {s.step_key === "score" && <span className="text-xs text-faint">점수는 5단계에서 연결돼요</span>}
               </li>
             ))}
           </ol>

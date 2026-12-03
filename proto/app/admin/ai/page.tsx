@@ -392,7 +392,7 @@ async function AiCostSection({ days }: { days: number }) {
     return (
       <section className="card p-4">
         <h2 className="mb-1 text-[0.9375rem] font-medium">비용·토큰</h2>
-        <p className="text-sm text-muted">비용 기록을 불러오지 못했어요. 비용 기록용 DB 변경(20261203030000_ai_cost)이 아직 적용되지 않았을 수 있어요.</p>
+        <p className="text-sm text-muted">비용 기록을 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>
       </section>
     );
   }
@@ -433,7 +433,7 @@ async function AiCostSection({ days }: { days: number }) {
           </thead>
           <tbody>
             {cost.breakdown.length === 0 && (
-              <tr><td colSpan={6} className="px-1.5 py-3 text-muted">이 기간에 AI를 부른 기록이 없어요. 기록은 이 기능을 넣은 뒤부터 쌓여요.</td></tr>
+              <tr><td colSpan={6} className="px-1.5 py-3 text-muted">이 기간에 AI를 부른 기록이 없어요. AI를 쓰면 여기에 기록돼요.</td></tr>
             )}
             {cost.breakdown.map((row) => (
               <tr key={`${row.purpose}-${row.model}`}>
@@ -449,11 +449,11 @@ async function AiCostSection({ days }: { days: number }) {
         </table>
       </div>
       {cost.unpriced_models.length > 0 && (
-        <p className="mt-2 text-xs text-warn">요금표에 없는 모델: {cost.unpriced_models.join(", ")} — DB 담당(B)이 설정값에 요금을 넣으면 금액이 계산돼요.</p>
+        <p className="mt-2 text-xs text-warn">요금표에 없는 모델: {cost.unpriced_models.join(", ")} — 설정값에 요금을 넣으면 금액이 계산돼요.</p>
       )}
       <p className="mt-2.5 text-xs text-faint">
-        유료 요금표(달러/100만 토큰) × 환율 {n(cost.krw_per_usd)}원으로 계산한 예상치예요. 요금·환율은 <Link href="/admin/settings" className="underline">설정값</Link>에서 볼 수 있고, Google 요금이 바뀌면 DB 담당(B)이 고쳐요.
-        무료 구간을 쓰는 동안 실제 청구는 0원일 수 있고, 실제 청구 금액은 Google AI Studio 결제 화면이 기준이에요. 다시 묻기와 주 1회 작업도 모두 포함해요.
+        유료 요금표(100만 토큰당 달러) × 환율 {n(cost.krw_per_usd)}원으로 계산한 예상 비용이에요. 요금과 환율은 <Link href="/admin/settings" className="underline">설정값</Link>에서 확인할 수 있어요.
+        실제 청구 금액은 Google 결제 화면을 기준으로 해요. 다시 시도한 호출과 주간 자동 작업도 포함해요.
       </p>
     </section>
   );

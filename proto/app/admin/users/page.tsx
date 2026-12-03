@@ -105,7 +105,7 @@ async function AdminUsersContent({ searchParams }: { searchParams: Promise<Recor
           <Tile label="추천 메일 수신 동의" value={`${n(p.mailConsent)}명`} hint={everyone > 0 ? `${pct(p.mailConsent, everyone)}%` : ""} />
           <Tile label={`최근 ${days}일 탈퇴`} value={`${n(p.withdrawalsPeriod)}명`} hint={p.signupsPeriod > 0 ? `가입 대비 ${wdRate}%` : ""} tone={p.withdrawalsPeriod > 0 && wdRate >= 30 ? "warn" : ""} />
         </div>
-        <p className="mt-2.5 text-xs text-faint">전체 회원은 관리자 계정을 뺀 수예요. 구독 회원은 유효한 구독을 가진 회원(구독 해지 후 기간이 남은 회원 포함)이에요. 결제(6-G)가 연결되기 전에는 시험 계정만 있어요.</p>
+        <p className="mt-2.5 text-xs text-faint">전체 회원은 관리자 계정을 뺀 수예요. 구독 회원은 유효한 구독을 가진 회원(구독 해지 후 기간이 남은 회원 포함)이에요.</p>
       </section>
 
       <section className="card p-4">
