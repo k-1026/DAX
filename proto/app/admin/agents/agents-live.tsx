@@ -41,25 +41,25 @@ export function AgentsLive({ initial }: { initial: AgentView }) {
     <>
       <AdviceBox advice={view.advice} errors={view.adviceErrors} scope="에이전트 상태를 풀어서, 관리자가 지금 할 일을 정리했어요. 화면과 같이 몇 초마다 새로 읽어요." />
       <section className="card p-4">
-        <h2 className="mb-2.5 text-[0.9375rem] font-medium">에이전트 상태</h2>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2.5">
+        <h2 className="mb-2 text-[0.9375rem] font-medium">에이전트 상태</h2>
+        <div className="admin-agent-cards">
           {view.cards.map((card) => (
             <button
               key={card.key}
               type="button"
               onClick={() => load(card.key, null)}
               aria-pressed={card.key === view.selected}
-              className={`rounded-xl border px-3 py-2.5 text-left ${card.key === view.selected ? "border-accent bg-panel" : "border-transparent bg-soft hover:border-line"}`}
+              className={`min-w-0 rounded-lg border px-2.5 py-2 text-left ${card.key === view.selected ? "border-accent bg-panel" : "border-transparent bg-soft hover:border-line"}`}
             >
-              <span className="flex items-center gap-2 text-sm font-medium">
+              <span className="flex items-center gap-1.5 text-sm font-medium">
                 <i className="agent-dot" data-light={card.light} aria-hidden="true" />
                 {card.name}
               </span>
-              <span className="mt-0.5 block text-xs text-muted">{card.text}</span>
+              <span className="mt-0.5 block break-words text-xs leading-4 text-muted">{card.text}</span>
             </button>
           ))}
         </div>
-        <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="불빛 설명">
+        <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="불빛 설명">
           {LIGHT_LEGEND.map(([light, text]) => (
             <li key={light} className="flex items-center gap-1.5">
               <i className="agent-dot" data-light={light} aria-hidden="true" />

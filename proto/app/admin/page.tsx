@@ -1,9 +1,11 @@
 // 관리자 개요: 읽기만 한다(숫자·상태 요약). 개인정보는 보여 주지 않는다.
 import { connection } from "next/server";
 import { Suspense } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { collectAttention } from "@/lib/admin/screen-advice";
 import { AttentionBox } from "./_components/attention-box";
+import { AdminBreakdownChart } from "./_components/breakdown-chart";
 
 const DAY = 86_400_000;
 
@@ -15,7 +17,7 @@ const toneText: Record<Tone, string> = { ok: "text-ok", warn: "text-warn", bad: 
 
 function Tile({ label, value, hint, tone = "" }: { label: string; value: string; hint?: string; tone?: Tone }) {
   return (
-    <div className="rounded-xl bg-soft px-3 py-2.5">
+    <div className="admin-metric">
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-0.5">
         <span className="text-xl font-medium">{value}</span>
@@ -66,11 +68,9 @@ async function AdminOverviewContent() {
 
   return (
     <>
-      <AttentionBox groups={attention} />
-
-      <section className="card p-4">
+      <section className="admin-metric-panel card p-4">
         <h2 className="mb-2.5 text-[0.9375rem] font-medium">오늘 한눈에</h2>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2.5">
+        <div data-admin-metrics className="grid gap-3">
           <Tile label="시스템 상태" value={latest.size === 0 ? "기록 없음" : failing.length === 0 ? "정상" : `${failing.length}곳 이상`} tone={failing.length ? "bad" : latest.size ? "ok" : "warn"} hint={latest.size ? `${latest.size}개 점검` : ""} />
           <Tile label="마지막 매물 갱신" value={lastText} hint={days === null ? "" : days === 0 ? "오늘" : `${days}일 전`} tone={refreshTone} />
           <Tile label="실행 중 에이전트" value={`${running.count ?? 0}개`} tone={(running.count ?? 0) > 0 ? "ok" : ""} hint={(running.count ?? 0) > 0 ? "가동 중" : "모두 대기"} />
@@ -78,6 +78,42 @@ async function AdminOverviewContent() {
           <Tile label="새 개선 제안" value={`${candidates.count ?? 0}건`} hint={(urgent.count ?? 0) > 0 ? `긴급 ${urgent.count}건` : ""} tone={(urgent.count ?? 0) > 0 ? "bad" : ""} />
         </div>
       </section>
+
+      <section data-admin-width="half" className="admin-spotlight card p-4">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[0.9375rem] font-medium">시스템 점검 현황</h2>
+          <Link href="/admin/agents" className="rounded-full border border-line px-3 py-1 text-xs text-accent">실행 기록 보기</Link>
+        </div>
+        {latest.size === 0 ? <p className="text-sm text-muted">아직 시스템 점검 기록이 없어요.</p> : <>
+          <div className="admin-overview-health">
+            <div className="admin-overview-ratio"><strong>{latest.size - failing.length}</strong><span>/ {latest.size}</span></div>
+            <div><p className="font-medium">{failing.length ? "확인이 필요한 점검이 있어요" : "모든 점검 항목이 정상이에요"}</p><p className="text-muted">정상 {latest.size - failing.length}개 · 확인 필요 {failing.length}개</p></div>
+          </div>
+          <div className="admin-overview-progress" role="img" aria-label={`시스템 점검 ${latest.size}개 중 정상 ${latest.size - failing.length}개, 확인 필요 ${failing.length}개`}>
+            <div className="bg-ok" style={{ width: `${(latest.size - failing.length) / latest.size * 100}%` }} />
+            <div className="bg-bad" style={{ width: `${failing.length / latest.size * 100}%` }} />
+          </div>
+        </>}
+      </section>
+
+      <section data-admin-width="half" className="card p-4">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-[0.9375rem] font-medium">이번 달 메일 결과</h2>
+          <Link href="/admin/mail" className="rounded-full border border-line px-3 py-1 text-xs text-accent">자세히 보기</Link>
+        </div>
+        {total === 0 ? <p className="text-sm text-muted">이번 달 메일 발송 기록이 없어요.</p> : <AdminBreakdownChart items={[
+          { label: "발송 성공", value: sent, tone: "ok" },
+          { label: "발송 실패", value: failed, tone: "bad" },
+          { label: "그 외 상태", value: Math.max(0, total - sent - failed), tone: "muted" },
+        ]} />}
+      </section>
+
+      <AttentionBox groups={attention} />
+      <div className="admin-overview-links">
+        <Link href="/admin/listings">매물 갱신 확인 <span aria-hidden="true">→</span></Link>
+        <Link href="/admin/quality">개선 후보 검토 <span aria-hidden="true">→</span></Link>
+        <Link href="/admin/users">사용자 현황 보기 <span aria-hidden="true">→</span></Link>
+      </div>
     </>
   );
 }

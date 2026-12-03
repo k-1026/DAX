@@ -6,6 +6,7 @@ import { adviseScreen } from "@/lib/admin/playbook-files";
 import { diffOf, fetchListingsInputs, listingsSignals, numberOrNull as num, stepOf as step, type ListingRun as Run } from "@/lib/admin/screen-advice";
 import { createClient } from "@/lib/supabase/server";
 import { AdviceBox } from "../_components/advice-box";
+import { AdminBreakdownChart } from "../_components/breakdown-chart";
 
 export const metadata: Metadata = { title: "매물 갱신 | DːON 관리자", robots: { index: false, follow: false } };
 
@@ -42,7 +43,7 @@ function Badge({ map, status }: { map: Record<string, [string, string]>; status:
 
 function Tile({ label, value, hint, hintClass = "text-muted" }: { label: string; value: string; hint?: string; hintClass?: string }) {
   return (
-    <div className="rounded-xl bg-soft px-3 py-2.5">
+    <div className="admin-metric">
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-0.5">
         <span className="text-xl font-medium">{value}</span>
@@ -103,7 +104,7 @@ async function AdminListingsContent() {
 
       <section className="card p-4">
         <h2 className="mb-2.5 text-[0.9375rem] font-medium">갱신 현황</h2>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2.5">
+        <div data-admin-metrics className="grid gap-3">
           <Tile label="마지막 갱신" value={lastAt ? fmtDate(lastAt.toISOString()) : "기록 없음"} hint={days === null ? "" : days === 0 ? "오늘" : `${days}일 전`} hintClass={days !== null && days > 3 ? "text-bad" : "text-ok"} />
           <Tile label="지금 공개 중인 매물" value={`${(active.count ?? 0).toLocaleString("ko-KR")}곳`} />
           <Tile label="최근 갱신 신규" value={fmtNum(lastDiff?.new)} />
@@ -144,8 +145,18 @@ async function AdminListingsContent() {
         </div>
       </section>
 
+      <section data-admin-width="half" className="card p-4">
+        <h2 className="mb-4 text-[0.9375rem] font-medium">최근 갱신의 매물 변화</h2>
+        {lastDiff ? <AdminBreakdownChart unit="곳" items={[
+          { label: "신규", value: num(lastDiff.new), tone: "ok" },
+          { label: "바뀜", value: num(lastDiff.changed) },
+          { label: "나감", value: num(lastDiff.gone), tone: "muted" },
+          { label: "그대로", value: num(lastDiff.unchanged), tone: "muted" },
+        ]} /> : <p className="text-sm text-muted">변경 내역이 기록되면 여기에 표시돼요.</p>}
+      </section>
+
       {last && (
-        <section className="card p-4">
+        <section data-admin-width="half" className="card p-4">
           <h2 className="mb-2.5 text-[0.9375rem] font-medium">가장 최근 갱신의 단계 ({fmtDate(last.started_at)})</h2>
           <ol className="flex flex-wrap gap-2">
             {last.agent_steps.map((s) => (

@@ -7,7 +7,7 @@ export function AttentionBox({ groups }: { groups: AttentionGroup[] }) {
   const soon = groups.filter((group) => group.soon.length > 0);
 
   return (
-    <section className={`card p-4 ${nowItems.length > 0 ? "border-bad" : ""}`} aria-label="현재 관리자 확인 필요 사항">
+    <section className={`admin-attention card p-4 ${nowItems.length > 0 ? "border-bad" : ""}`} aria-label="현재 관리자 확인 필요 사항">
       <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="text-[0.9375rem] font-medium">현재 관리자 확인 필요 사항</h2>

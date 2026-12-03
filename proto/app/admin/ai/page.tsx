@@ -60,7 +60,7 @@ const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / who
 
 function Tile({ label, value, hint, tone = "" }: { label: string; value: string; hint?: string; tone?: Tone }) {
   return (
-    <div className="rounded-xl bg-soft px-3 py-2.5">
+    <div className="admin-metric">
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-0.5">
         <span className="text-xl font-medium">{value}</span>
@@ -205,9 +205,9 @@ async function AdminAiContent({ searchParams }: { searchParams: Promise<Record<s
 
       <AdviceBox advice={advice} errors={adviceErrors} scope={`아래 숫자와 그래프를 풀어서, 관리자가 지금 할 일을 정리했어요(최근 ${usage.days}일 기준).`} />
 
-      <section className="card p-4">
+      <section className="admin-metric-panel card p-4">
         <Heading title="한눈에" know="오늘이 평소보다 많은지, 이번 기간이 지난 기간보다 늘었는지, 비회원 한도 소진(로그인 전환 신호)" />
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2.5">
+        <div data-admin-metrics className="grid gap-3">
           <Tile label="오늘 사용" value={`${n(usage.today)}회`} hint={spike === null ? "평소 기록 없음" : `평소의 ${spike.toFixed(1)}배`} tone={spikeBad ? "bad" : ""} />
           <Tile label={`최근 ${usage.days}일 사용`} value={`${n(usage.period)}회`} hint={change === null ? "비교할 지난 기록 없음" : `지난 ${usage.days}일 대비 ${change >= 0 ? "+" : ""}${change}%`} tone={growthBad ? "warn" : ""} />
           <Tile label="이번 달 사용" value={`${n(usage.month)}회`} />
@@ -219,9 +219,9 @@ async function AdminAiContent({ searchParams }: { searchParams: Promise<Record<s
         <p className="mt-2.5 text-xs text-faint">횟수는 AI를 성공적으로 쓴 것만 세요. 한도에 막혀서 거절된 시도는 기록되지 않아요. &quot;평소&quot;는 오늘을 뺀 최근 7일의 하루 평균이에요.</p>
       </section>
 
-      <section className="card p-4">
+      <section data-admin-width="wide" className="card p-4">
         <Heading title={`최근 ${series.length}일 사용`} know="사용이 늘고 있는지(비용 추세), 어느 날 몰렸는지, 누가(등급별) 또는 무엇에(기능별) 쓰는지" />
-        <div className="flex h-32 items-end gap-[3px]" role="img" aria-label={`최근 ${series.length}일 AI 사용 횟수. 가장 많은 날 ${maxBar}회`}>
+        <div className="admin-chart flex items-end" role="img" aria-label={`최근 ${series.length}일 AI 사용 횟수. 가장 많은 날 ${maxBar}회`}>
           {series.map((day) => {
             const total = dayTotal(day);
             return (
@@ -236,10 +236,10 @@ async function AdminAiContent({ searchParams }: { searchParams: Promise<Record<s
             );
           })}
         </div>
-        <div className="mt-1 flex gap-[3px]" aria-hidden="true">
+        <div className="admin-chart-labels mt-1" aria-hidden="true">
           {series.map((day, index) => (
             <span key={day.day} className="min-w-0 flex-1 text-center text-[0.625rem] text-faint">
-              {(series.length - 1 - index) % labelEvery === 0 ? day.day.split("/")[1] : ""}
+              <b>{(series.length - 1 - index) % labelEvery === 0 ? day.day.split("/")[1] : ""}</b>
             </span>
           ))}
         </div>
@@ -254,7 +254,7 @@ async function AdminAiContent({ searchParams }: { searchParams: Promise<Record<s
         <p className="mt-1 text-xs text-faint">막대 하나가 하루이고, 전체 높이가 그날 AI를 쓴 횟수예요. 막대에 마우스를 올리면 총 횟수가 보여요. 날짜는 한국 시간 기준이에요.</p>
       </section>
 
-      <section className="card p-4">
+      <section data-admin-width="narrow" className="card p-4">
         <Heading title={`한도 대비 사용 (최근 ${usage.days}일)`} know="한도가 너무 낮아서 불편한지, 너무 넉넉해서 의미가 없는지 (사람이 하루에 한도의 몇 %를 쓰는지)" />
         <div className="flex flex-col gap-4">
           {([["일반 회원", usage.limits.member, dm], ["구독 회원", usage.limits.subscriber, ds]] as const).map(([name, limit, d]) => (
@@ -269,7 +269,7 @@ async function AdminAiContent({ searchParams }: { searchParams: Promise<Record<s
                   {BUCKETS.map((bucket) => {
                     const value = d.b![bucket.key];
                     return (
-                      <div key={bucket.key} className="flex items-center gap-2 text-xs">
+                      <div key={bucket.key} className="admin-horizontal-row">
                         <span className="w-28 shrink-0">{bucket.name} <span className="text-faint">({bucket.hint})</span></span>
                         <div className="h-2 flex-1 overflow-hidden rounded-full bg-soft">
                           <div className={`h-full rounded-full ${bucket.key === "b4" ? "bg-bad" : bucket.key === "b3" ? "bg-warn" : "bg-accent"}`} style={{ width: `${pct(value, d.total)}%` }} />
@@ -398,7 +398,7 @@ async function AiCostSection({ days }: { days: number }) {
   }
   const cost = data as Cost;
   const maxCost = Math.max(1, ...cost.series.map((day) => day.cost));
-  const labelEvery = cost.series.length > 31 ? 7 : cost.series.length > 14 ? 3 : 1;
+  const labelEvery = Math.max(1, Math.ceil(cost.series.length / 4));
   return (
     <section className="card p-4">
       <Heading title="비용·토큰 (예상)" know="AI에 돈이 얼마나 나가는지, 어떤 기능이 비용을 많이 쓰는지" />
@@ -411,13 +411,13 @@ async function AiCostSection({ days }: { days: number }) {
 
       {cost.series.some((day) => day.calls > 0) && (
         <div className="mt-3">
-          <div className="flex h-24 items-end gap-px" role="img" aria-label="하루 예상 비용 막대그래프">
+          <div className="admin-chart flex items-end" role="img" aria-label="하루 예상 비용 막대그래프">
             {cost.series.map((day) => (
               <div key={day.day} className="flex-1 rounded-t-sm bg-[#E07B39]" style={{ height: `${(day.cost / maxCost) * 100}%`, minHeight: day.calls > 0 ? 2 : 0 }} title={`${day.day} · ${won(day.cost)} · ${day.calls}번`} />
             ))}
           </div>
-          <div className="mt-1 flex gap-px text-[0.625rem] text-faint">
-            {cost.series.map((day, i) => <span key={day.day} className="flex-1 text-center">{i % labelEvery === 0 ? day.day : ""}</span>)}
+          <div className="admin-chart-labels mt-1 text-[0.625rem] text-faint">
+            {cost.series.map((day, i) => <span key={day.day} className="flex-1 text-center"><b>{i % labelEvery === 0 ? day.day : ""}</b></span>)}
           </div>
         </div>
       )}
