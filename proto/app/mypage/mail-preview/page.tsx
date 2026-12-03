@@ -17,6 +17,7 @@ type Preview = {
   sent_at: string | null;
   total: number;
   items: FirstRecipient["items"];
+  category_id?: number | null;
 };
 
 async function PreviewContent() {
@@ -46,7 +47,7 @@ async function PreviewContent() {
   const message =
     hasFilters && preview.total > 0
       ? buildFirstMail(
-          { user_id: claims.sub, to: address || "(메일 주소 없음)", filters: preview.filters, total: preview.total, items: preview.items },
+          { user_id: claims.sub, to: address || "(메일 주소 없음)", filters: preview.filters, total: preview.total, items: preview.items, category_id: preview.category_id },
           createMailDeps(),
         )
       : null;
