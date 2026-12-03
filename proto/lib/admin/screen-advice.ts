@@ -362,7 +362,15 @@ export function userTimes() {
 
 export async function fetchUsersInputs(supabase: Supabase) {
   const t = userTimes();
-  const consent = (type: string) => supabase.from("user_consents").select("id", { count: "exact", head: true }).eq("consent_type", type).is("withdrawn_at", null).not("user_id", "is", null);
+  // 비율을 "전체 회원"(관리자 제외)과 같은 기준으로 맞추려고 관리자·탈퇴 표시된 계정의 동의는 뺀다.
+  const consent = (type: string) =>
+    supabase
+      .from("user_consents")
+      .select("id, profiles!inner(role, deleted_at)", { count: "exact", head: true })
+      .eq("consent_type", type)
+      .is("withdrawn_at", null)
+      .neq("profiles.role", "admin")
+      .is("profiles.deleted_at", null);
   const [profiles, subs, mailConsent, behaviorConsent, addresses, withdrawals] = await Promise.all([
     // 가입 시각과 역할만 읽는다(이름·이메일은 읽지 않는다).
     supabase.from("profiles").select("created_at, role").is("deleted_at", null).order("created_at", { ascending: false }).limit(20000),
@@ -374,7 +382,7 @@ export async function fetchUsersInputs(supabase: Supabase) {
       .limit(5000),
     consent("email"),
     consent("behavior_tracking"),
-    supabase.from("profiles").select("id", { count: "exact", head: true }).is("deleted_at", null).not("contact_email", "is", null),
+    supabase.from("profiles").select("id", { count: "exact", head: true }).is("deleted_at", null).neq("role", "admin").not("contact_email", "is", null),
     supabase.from("account_withdrawals").select("reason_code, withdrawn_at").order("withdrawn_at", { ascending: false }).limit(5000),
   ]);
   return { t, profiles, subs, mailConsent, behaviorConsent, addresses, withdrawals };
@@ -476,10 +484,10 @@ export function usersSignals(inputs: UsersInputs): Signals {
     탈퇴_최다_사유: topReason ? (WITHDRAWAL_LABEL[topReason[0]] ?? topReason[0]) : "없음",
     탈퇴_최다_사유_비율: topReason ? pct(topReason[1], p.withdrawals30) : 0,
     메일_동의_수: p.mailConsent,
-    메일_동의_퍼센트: pct(p.mailConsent, p.members + p.admins),
-    행동기록_동의_퍼센트: pct(p.behaviorConsent, p.members + p.admins),
+    메일_동의_퍼센트: pct(p.mailConsent, p.members),
+    행동기록_동의_퍼센트: pct(p.behaviorConsent, p.members),
     메일주소_등록_수: p.addresses,
-    메일주소_등록_퍼센트: pct(p.addresses, p.members + p.admins),
+    메일주소_등록_퍼센트: pct(p.addresses, p.members),
     구독_전환_퍼센트: pct(p.subscribers, p.members),
   };
 }

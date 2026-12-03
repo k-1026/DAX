@@ -47,6 +47,7 @@ export function geminiGrouper(onFail?: () => void): Grouper {
         schema: GROUP_SCHEMA as unknown as Record<string, unknown>,
         timeoutMs: 30_000,
         retries: 1,
+        purpose: "improvement_group",
       });
       // Gemini가 끝내 실패하면 이 묶음 전체를 저장하지 않는다(다음 주에 다시).
       if (!answer.ok) {

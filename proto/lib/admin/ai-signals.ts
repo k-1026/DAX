@@ -16,7 +16,7 @@ export type AiUsageForAdvice = {
   limits: { member: number; subscriber: number; guest_total: number; guest_cap: number };
 };
 
-const TIER_NAME = { guest: "비회원", member: "로그인 회원", subscriber: "구독 회원", admin: "관리자", withdrawn: "탈퇴 회원 기록" } as const;
+const TIER_NAME = { guest: "비회원", member: "일반 회원", subscriber: "구독 회원", admin: "관리자", withdrawn: "탈퇴 회원 기록" } as const;
 const FEATURE_NAME = { ai1: "문장으로 찾기", ai2: "질문 칩·질문 입력창", ai3: "비교 요약", ai4: "공실이 대화" } as const;
 const FEATURE_KEY = { ai1: "ai1_search_text", ai2: "ai2_explain", ai3: "ai3_compare", ai4: "ai4_assistant" } as const;
 
