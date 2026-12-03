@@ -215,7 +215,7 @@ async function AdminQualityContent() {
         )}
         <p className="mt-2.5 text-xs text-faint">
           채택은 이번에 고치기로 한 것, 보류는 나중에 다시 볼 것, 반려는 하지 않기로 한 것(이유 필수)이에요. 누가·언제 처리했는지 기록돼요. 리뷰 원문은 보여 주지 않고 근거 개수만 보여 줘요.
-          {testCount > 0 && ` 시험용(가짜 묶기) 후보 ${testCount}건은 목록에서 뺐어요.`}
+          {testCount > 0 && ` 연습 데이터로 만든 후보 ${testCount}건은 목록에서 뺐어요.`}
         </p>
       </section>
     </>
