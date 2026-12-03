@@ -32,9 +32,9 @@ function formatLimit(limit: number | null, unit: string) {
   return limit === null ? "제한 없음" : `${limit}${unit}`;
 }
 
-function Section({ title, badge, children }: { title: string; badge?: React.ReactNode; children: React.ReactNode }) {
+function Section({ title, badge, children, compact = false }: { title: string; badge?: React.ReactNode; children: React.ReactNode; compact?: boolean }) {
   return (
-    <section className="flex flex-col gap-3 card p-5">
+    <section className={`flex min-w-0 flex-col card ${compact ? "gap-2 p-4" : "gap-3 p-5"}`}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-medium">{title}</h2>
         {badge}
@@ -214,151 +214,147 @@ async function MypageContent() {
         }
       />
 
-      <Section
-        title="구독"
-        badge={
-          subscribed ? (
-            <span className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-panel">구독 중</span>
-          ) : isAdmin ? (
-            <span className="rounded-full bg-brand px-3 py-1 text-xs font-medium text-brand-ink">관리자</span>
-          ) : (
-            <span className="rounded-full border border-line bg-soft px-3 py-1 text-xs font-medium text-muted">일반 회원</span>
-          )
-        }
-      >
-        <div>
-          <p className="text-xs text-muted">지금 쓸 수 있는 한도</p>
-          <dl className="divide-y divide-line">
-            <UsageLine row={limitRows[0]} />
-            <div className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
-              <dt className="flex items-center gap-2">
-                <LimitIcon name="compare" />
-                나란히 비교
-              </dt>
-              <dd className={`font-medium ${access.tier === "member" ? "" : "text-accent"}`}>
-                한 번에 {formatLimit(access.compare_limit, "곳")}
-              </dd>
-            </div>
-            <UsageLine row={limitRows[1]} />
-          </dl>
-          {access.early_access && (
-            <p className="mt-2 text-xs text-accent">새 상위 매물을 24시간 먼저 볼 수 있어요.</p>
-          )}
-        </div>
-        {isAdmin ? (
-          <p className="text-sm text-muted">관리자 계정은 구독 없이 모든 기능을 쓸 수 있어요.</p>
-        ) : subscribed ? (
-          <>
-            <p className="text-sm text-muted">이용 기간 확인과 해지는 구독 화면에서 할 수 있어요.</p>
-            <Link
-              href="/subscribe"
-              className="self-start rounded-full border border-line bg-panel px-4 py-2 text-sm font-medium hover:bg-soft"
+      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Section title="선호 조건">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              한 세트만 저장돼요. 검색 화면에서 &ldquo;내 선호 조건으로 검색&rdquo;을 누르면 바로 적용돼요.
+            </p>
+            <p
+              className={`rounded-lg px-3 py-2 text-sm ${
+                mailReady
+                  ? "bg-green-50 text-green-900 dark:bg-green-950 dark:text-green-200"
+                  : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+              }`}
             >
-              내 구독 관리
+              {mailStatus}
+            </p>
+            <Link href="/mypage/mail-preview" className="self-start text-sm text-accent underline">
+              첫 추천 메일 미리보기
             </Link>
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-muted">
-              구독하면 담기 제한 없음 · 비교 5곳 · AI 하루 20회, 그리고 새 매물을 24시간 먼저 볼 수 있어요.
-            </p>
-            <div className="flex gap-2">
-              <Link
-                href="/subscribe"
-                className="rounded-full border border-accent bg-accent px-4 py-2 text-sm font-medium text-panel hover:opacity-90"
-              >
-                바로 구독하기
-              </Link>
-              <Link
-                href="/pricing"
-                className="rounded-full border border-line bg-panel px-4 py-2 text-sm font-medium hover:bg-soft"
-              >
-                요금제 비교 보기
-              </Link>
-            </div>
-          </>
-        )}
-      </Section>
+            <PreferencesForm areas={Object.keys(areaMap)} saved={prefs} />
+          </Section>
 
-      <Section title="브라우저 알림">
-        <BrowserAlerts publicKey={pushPublicKey()} subscriber={access.tier === "subscriber"} />
-      </Section>
-
-      <Section title="선호 조건">
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          한 세트만 저장돼요. 검색 화면에서 &ldquo;내 선호 조건으로 검색&rdquo;을 누르면 바로 적용돼요.
-        </p>
-        <p
-          className={`rounded-lg px-3 py-2 text-sm ${
-            mailReady
-              ? "bg-green-50 text-green-900 dark:bg-green-950 dark:text-green-200"
-              : "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-          }`}
-        >
-          {mailStatus}
-        </p>
-        <Link href="/mypage/mail-preview" className="self-start text-sm text-accent underline">
-          첫 추천 메일 미리보기
-        </Link>
-        <PreferencesForm areas={Object.keys(areaMap)} saved={prefs} />
-      </Section>
-
-      <Section title="내 평가">
-        <FeedbackHistory initial={(feedbackData ?? { total: 0, items: [] }) as FeedbackPage} />
-      </Section>
-
-      <Section title="동의 관리">
-        <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
-          <div className="py-3 text-sm">
-            <p className="font-medium">
-              [필수] <Link href="/terms" className="underline">이용약관</Link>
-            </p>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              {agreedAt("terms") ? `${agreedAt("terms")} 동의` : "동의 기록 없음"}
-            </p>
-          </div>
-          <div className="py-3 text-sm">
-            <p className="font-medium">
-              [필수] <Link href="/privacy" className="underline">개인정보 처리방침</Link>
-            </p>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              {agreedAt("privacy") ? `${agreedAt("privacy")} 동의` : "동의 기록 없음"}
-            </p>
-          </div>
-          <OptionalConsentRow
-            type="behavior_tracking"
-            label="검색 조건과 정렬 방식 기록"
-            agreedAt={agreedAt("behavior_tracking")}
-          />
-          <OptionalConsentRow
-            type="email"
-            label="추천 메일 수신"
-            agreedAt={agreedAt("email")}
-          />
-          <p className="py-2 text-xs text-zinc-600 dark:text-zinc-400">
-            가입 후 선호 조건을 저장하면 첫 추천 메일을 한 번 보내요. 실제 발송은 서비스 준비 후 시작돼요.
-          </p>
+          <Section title="내 평가">
+            <FeedbackHistory initial={(feedbackData ?? { total: 0, items: [] }) as FeedbackPage} />
+          </Section>
         </div>
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">
-          필수 항목의 동의를 철회하려면 회원 탈퇴가 필요합니다.
-        </p>
-      </Section>
 
-      <Section title="회원 탈퇴">
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          탈퇴하면 계정을 복구할 수 없습니다.
-        </p>
-        <Link href="/mypage/withdraw" className="self-start text-sm text-red-700 underline dark:text-red-400">
-          회원 탈퇴하기
-        </Link>
-      </Section>
+        <aside aria-label="구독·알림 및 동의 설정" className="flex min-w-0 flex-col gap-5">
+          <Section
+            title="구독"
+            badge={
+              subscribed ? (
+                <span className="rounded-full bg-accent px-3 py-1 text-xs font-medium text-panel">구독 중</span>
+              ) : isAdmin ? (
+                <span className="rounded-full bg-brand px-3 py-1 text-xs font-medium text-brand-ink">관리자</span>
+              ) : (
+                <span className="rounded-full border border-line bg-soft px-3 py-1 text-xs font-medium text-muted">일반 회원</span>
+              )
+            }
+          >
+            <div>
+              <p className="text-xs text-muted">지금 쓸 수 있는 한도</p>
+              <dl className="divide-y divide-line">
+                <UsageLine row={limitRows[0]} />
+                <div className="flex items-baseline justify-between gap-3 py-2.5 text-sm">
+                  <dt className="flex items-center gap-2">
+                    <LimitIcon name="compare" />
+                    나란히 비교
+                  </dt>
+                  <dd className={`font-medium ${access.tier === "member" ? "" : "text-accent"}`}>
+                    한 번에 {formatLimit(access.compare_limit, "곳")}
+                  </dd>
+                </div>
+                <UsageLine row={limitRows[1]} />
+              </dl>
+              {access.early_access && (
+                <p className="mt-2 text-xs text-accent">새 상위 매물을 24시간 먼저 볼 수 있어요.</p>
+              )}
+            </div>
+            {isAdmin ? (
+              <p className="text-sm text-muted">관리자 계정은 구독 없이 모든 기능을 쓸 수 있어요.</p>
+            ) : subscribed ? (
+              <>
+                <p className="text-sm text-muted">이용 기간 확인과 해지는 구독 화면에서 할 수 있어요.</p>
+                <Link
+                  href="/subscribe"
+                  className="self-start rounded-full border border-line bg-panel px-4 py-2 text-sm font-medium hover:bg-soft"
+                >
+                  내 구독 관리
+                </Link>
+              </>
+            ) : (
+              <>
+                <p className="text-sm text-muted">
+                  구독하면 담기 제한 없음 · 비교 5곳 · AI 하루 20회, 그리고 새 매물을 24시간 먼저 볼 수 있어요.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href="/subscribe"
+                    className="rounded-full border border-accent bg-accent px-4 py-2 text-sm font-medium text-panel hover:opacity-90"
+                  >
+                    바로 구독하기
+                  </Link>
+                  <Link
+                    href="/pricing"
+                    className="rounded-full border border-line bg-panel px-4 py-2 text-sm font-medium hover:bg-soft"
+                  >
+                    요금제 비교 보기
+                  </Link>
+                </div>
+              </>
+            )}
+          </Section>
+
+          <Section title="브라우저 알림">
+            <BrowserAlerts publicKey={pushPublicKey()} subscriber={access.tier === "subscriber"} />
+          </Section>
+          <Section title="동의 관리" compact>
+            <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
+              <div className="py-2 text-sm">
+                <p className="font-medium">
+                  [필수] <Link href="/terms" className="underline">이용약관</Link>
+                </p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                  {agreedAt("terms") ? `${agreedAt("terms")} 동의` : "동의 기록 없음"}
+                </p>
+              </div>
+              <div className="py-2 text-sm">
+                <p className="font-medium">
+                  [필수] <Link href="/privacy" className="underline">개인정보 처리방침</Link>
+                </p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                  {agreedAt("privacy") ? `${agreedAt("privacy")} 동의` : "동의 기록 없음"}
+                </p>
+              </div>
+              <OptionalConsentRow
+                type="behavior_tracking"
+                label="검색 조건과 정렬 방식 기록"
+                agreedAt={agreedAt("behavior_tracking")}
+              />
+              <OptionalConsentRow
+                type="email"
+                label="추천 메일 수신"
+                agreedAt={agreedAt("email")}
+              />
+              <p className="pt-2 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                가입 후 선호 조건을 저장하면 첫 추천 메일을 한 번 보내요. 실제 발송은 서비스 준비 후 시작돼요.
+              </p>
+            </div>
+            <p className="text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+              필수 항목의 동의를 철회하려면 회원 탈퇴가 필요합니다.
+            </p>
+          </Section>
+        </aside>
+      </div>
     </>
   );
 }
 
 export default function MypagePage() {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col gap-5 px-4 py-10">
+    <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8 lg:py-10">
       <div className="flex items-center justify-between">
         <SiteLogo />
         <Link href="/" className="rounded-full border border-line bg-panel px-3.5 py-2 text-sm hover:bg-soft">

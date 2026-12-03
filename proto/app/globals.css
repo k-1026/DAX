@@ -159,6 +159,27 @@ body {
   font-family: var(--font-noto), system-ui, sans-serif;
 }
 
+/* 지도 순위: 핀 끝이 좌표를 가리키며, 흰 원 안에 순위를 표시한다. */
+.rank-map-pin {
+  display: block;
+  position: relative;
+  width: 28px;
+  height: 36.4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #269ed4;
+  cursor: pointer;
+  overflow: visible;
+}
+.rank-map-pin[data-rank="1"], .rank-map-pin[data-rank="2"], .rank-map-pin[data-rank="3"] { color: #efb928; }
+.rank-map-pin-art { display: block; position: relative; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px #0003); }
+.rank-map-pin-art svg { display: block; width: 100%; height: 100%; }
+.rank-map-pin-number { position: absolute; top: 4.9px; left: 4.9px; display: flex; align-items: center; justify-content: center; width: 18.2px; height: 18.2px; color: #102f49; font-size: 11px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.rank-map-pin[data-rank="1"] .rank-map-pin-number, .rank-map-pin[data-rank="2"] .rank-map-pin-number, .rank-map-pin[data-rank="3"] .rank-map-pin-number { color: #493200; }
+.rank-map-pin[data-highlighted] .rank-map-pin-art { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #0b57d0); }
+.rank-map-pin:focus-visible { outline: 3px solid #0b57d0; outline-offset: 3px; border-radius: 16px; }
+
 /* 로딩 중 찍스의 탐색 모션 */
 .agent-mascot-motion { animation: agent-mascot-motion 0.65s ease-in-out infinite alternate; }
 @keyframes agent-mascot-motion {
