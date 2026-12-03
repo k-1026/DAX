@@ -1,5 +1,8 @@
 "use server";
 // AI 상담견 공실이: 대화로 고른 조건(업종·월세·동네·넓이)으로 미리 검색해서 몇 곳인지, 1번 매물과 업종 점수를 알려 준다.
+// 결과 상위 3곳은 Gemini에 보내 "추천 한마디"를 받는다. Gemini가 실패하거나 키가 없으면 한마디 없이 기존 안내만 보여 준다.
+import { askGeminiJson } from "@/lib/ai/gemini";
+import { buildGongsilCommentUser, GONGSIL_COMMENT_SCHEMA, GONGSIL_COMMENT_SYSTEM, toGongsilComment } from "@/lib/ai/gongsil-comment";
 import { filtersToQuery, type InterpretedFilters } from "@/lib/ai/search-text";
 import { consumeAi, getAiStatus } from "@/lib/ai/usage";
 import { RANGES, SQM_PER_PYEONG } from "@/lib/search/ranges";
@@ -10,7 +13,7 @@ export type GongsilChoice = { category?: number | null; rent: number | null; gu:
 /** 공실이가 묻지 않지만 화면에 이미 걸려 있는 조건(층·보증금). 몇 곳인지 셀 때 함께 넣어 화면과 숫자를 맞춘다. */
 export type GongsilKeep = { floors: string[]; deposit_max: number | null; sort?: string | null };
 export type GongsilResult =
-  | { ok: true; total: number; href: string; first: { place: string; deposit: number | null; rent: number | null; score: number | null } | null; remaining: number | null }
+  | { ok: true; total: number; href: string; first: { place: string; deposit: number | null; rent: number | null; score: number | null } | null; remaining: number | null; /** Gemini가 쓴 추천 한마디. 못 받았으면 null */ comment: string | null }
   | { ok: false; href: string; reason?: "limit" };
 
 export type GongsilStart = { ok: boolean; guest: boolean; remaining: number | null; limit: number | null; period: "total" | "day"; categories: { id: number; name: string }[] };
@@ -59,10 +62,47 @@ export async function gongsilFind(choice: GongsilChoice, keep: GongsilKeep = { f
     } else {
       remaining = (await getAiStatus()).remaining;
     }
+    // 맞는 매물이 있을 때만 Gemini에게 추천 한마디를 받는다(횟수는 위에서 이미 1회 차감).
+    let comment: string | null = null;
+    if (result.total > 0) {
+      const place = (item: (typeof result.items)[number]) => `${item.gu} ${item.dong}${item.floor ? ` ${item.floor}` : ""}`;
+      const categoryName = category === undefined ? null : ((await getCategories().catch(() => [])).find((c) => c.id === category)?.name ?? null);
+      const conditions = [
+        filters.gu.length ? filters.gu.join("·") : null,
+        filters.rent_max !== undefined ? `월세+관리비 ${filters.rent_max}만원 이하` : null,
+        deposit !== undefined ? `보증금 ${deposit}만원 이하` : null,
+        filters.area_min !== undefined ? `전용 ${Math.round(filters.area_min / SQM_PER_PYEONG)}평 이상` : null,
+        filters.area_max !== undefined ? `전용 ${Math.round(filters.area_max / SQM_PER_PYEONG)}평 이하` : null,
+      ].filter((value): value is string => Boolean(value));
+      const answer = await askGeminiJson({
+        system: GONGSIL_COMMENT_SYSTEM,
+        user: buildGongsilCommentUser({
+          category: categoryName,
+          conditions,
+          total: result.total,
+          items: result.items.slice(0, 3).map((item, index) => ({
+            rank: index + 1,
+            place: place(item),
+            deposit: item.deposit,
+            rent: item.rent,
+            maintenance_fee: item.maintenance_fee,
+            area_pyeong: item.area_m2 === null ? null : Math.round(item.area_m2 / SQM_PER_PYEONG),
+            recommended_use: item.recommended_use,
+            score: categoryName ? item.score : null,
+          })),
+        }),
+        schema: GONGSIL_COMMENT_SCHEMA as unknown as Record<string, unknown>,
+        // 대화 화면이 오래 멈추지 않도록 짧게 기다린다.
+        timeoutMs: 7_000,
+        purpose: "other",
+      });
+      if (answer.ok) comment = toGongsilComment(answer.data);
+    }
     return {
       ok: true,
       total: result.total,
       remaining,
+      comment,
       href,
       first: card ? { place: `${card.gu} ${card.dong}${card.floor ? ` ${card.floor}` : ""}`, deposit: card.deposit, rent: card.rent, score: card.score } : null,
     };
