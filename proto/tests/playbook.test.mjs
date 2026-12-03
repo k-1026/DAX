@@ -89,7 +89,7 @@ test('AI 사용량: 여러 문제가 겹치면 급한 순서로 나온다', () =
   assert.equal(result.advice[0].level, 'now');
   assert.ok(list.includes('비회원이 갑자기 몰렸어요'));
   assert.ok(!list.includes('회원 중심으로 사용이 갑자기 늘었어요'));
-  for (const expected of ['비회원 상한에 가까워지고 있어요', '사용이 기간 전체로 크게 늘었어요', '로그인 회원 한도가 낮을 수 있어요', '비회원이 AI 한도를 다 쓰고 있어요', '한 기능에 사용이 몰려 있어요', '공실이 대화가 한 번도 쓰이지 않았어요']) {
+  for (const expected of ['비회원 상한에 가까워지고 있어요', '사용이 기간 전체로 크게 늘었어요', '일반 회원 한도가 낮을 수 있어요', '비회원이 AI 한도를 다 쓰고 있어요', '한 기능에 사용이 몰려 있어요', '공실이 대화가 한 번도 쓰이지 않았어요']) {
     assert.ok(list.includes(expected), expected);
   }
   const levels = result.advice.map((item) => item.level);
@@ -99,7 +99,7 @@ test('AI 사용량: 여러 문제가 겹치면 급한 순서로 나온다', () =
 test('AI 사용량: 비회원 상한 도달·회원 중심 급증·한도 넉넉', () => {
   assert.ok(titles(run({ period: 100, guest_today: 300, today: 20, avg7: 18, series: [day({ guest: 20, ai1: 20 })] })).includes('비회원 AI가 오늘 막혔어요'));
   assert.ok(titles(run({ period: 200, today: 30, avg7: 5, series: [day({ member: 30, ai2: 30 })] })).includes('회원 중심으로 사용이 갑자기 늘었어요'));
-  assert.ok(titles(run({ period: 200, today: 8, avg7: 7, distribution: { member: { b1: 38, b2: 1, b3: 1, b4: 0 }, subscriber: null } })).includes('로그인 회원 한도는 넉넉한 편이에요'));
+  assert.ok(titles(run({ period: 200, today: 8, avg7: 7, distribution: { member: { b1: 38, b2: 1, b3: 1, b4: 0 }, subscriber: null } })).includes('일반 회원 한도는 넉넉한 편이에요'));
 });
 
 test('문구: 숫자와 글자가 들어가고, 모르는 이름은 오류로 알린다', () => {

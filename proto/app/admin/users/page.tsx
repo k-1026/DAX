@@ -62,7 +62,8 @@ async function AdminUsersContent({ searchParams }: { searchParams: Promise<Recor
   const p = usersParts(inputs, days);
   const { advice, errors: adviceErrors } = await adviseScreen("users", usersSignals(inputs));
 
-  const everyone = p.members + p.admins;
+  // 비율은 모두 "전체 회원"(관리자 제외)과 같은 기준
+  const everyone = p.members;
   const general = Math.max(0, p.members - p.subscribers);
   const maxBar = Math.max(1, ...p.series.map((day) => day.count));
   const labelEvery = p.series.length > 31 ? 7 : p.series.length > 14 ? 3 : 1;
@@ -100,11 +101,11 @@ async function AdminUsersContent({ searchParams }: { searchParams: Promise<Recor
           <Tile label="전체 회원" value={`${n(p.members)}명`} hint={`관리자 ${p.admins}명 제외`} />
           <Tile label="오늘 가입" value={`${n(p.today)}명`} hint={p.avg7 > 0 ? `평소 하루 ${p.avg7}명` : ""} />
           <Tile label="최근 7일 가입" value={`${n(p.signups7)}명`} hint={change === null ? "전주 기록 없음" : `전주 대비 ${change >= 0 ? "+" : ""}${change}%`} tone={change !== null && change < -30 ? "warn" : ""} />
-          <Tile label="구독 중" value={`${n(p.subscribers)}명`} hint={p.members > 0 ? `${pct(p.subscribers, p.members)}%` : ""} />
+          <Tile label="구독 회원" value={`${n(p.subscribers)}명`} hint={p.members > 0 ? `${pct(p.subscribers, p.members)}%` : ""} />
           <Tile label="추천 메일 수신 동의" value={`${n(p.mailConsent)}명`} hint={everyone > 0 ? `${pct(p.mailConsent, everyone)}%` : ""} />
           <Tile label={`최근 ${days}일 탈퇴`} value={`${n(p.withdrawalsPeriod)}명`} hint={p.signupsPeriod > 0 ? `가입 대비 ${wdRate}%` : ""} tone={p.withdrawalsPeriod > 0 && wdRate >= 30 ? "warn" : ""} />
         </div>
-        <p className="mt-2.5 text-xs text-faint">전체 회원은 관리자 계정을 뺀 수예요. 구독 중은 유효한 구독을 가진 회원(구독 해지 후 기간이 남은 회원 포함)이에요. 결제(6-G)가 연결되기 전에는 시험 계정만 있어요.</p>
+        <p className="mt-2.5 text-xs text-faint">전체 회원은 관리자 계정을 뺀 수예요. 구독 회원은 유효한 구독을 가진 회원(구독 해지 후 기간이 남은 회원 포함)이에요. 결제(6-G)가 연결되기 전에는 시험 계정만 있어요.</p>
       </section>
 
       <section className="card p-4">
@@ -151,7 +152,7 @@ async function AdminUsersContent({ searchParams }: { searchParams: Promise<Recor
             <Bar label="행동 기록 저장 동의" value={p.behaviorConsent} whole={everyone} />
           </div>
         )}
-        <p className="mt-2.5 text-xs text-faint">비율은 관리자를 포함한 전체 계정 기준이에요. 메일은 &quot;동의&quot;와 &quot;주소&quot;가 둘 다 있어야 갈 수 있어요(카카오 가입자는 주소를 따로 입력해요).</p>
+        <p className="mt-2.5 text-xs text-faint">비율은 전체 회원(관리자 제외) 기준이에요. 메일은 &quot;동의&quot;와 &quot;주소&quot;가 둘 다 있어야 갈 수 있어요(카카오 가입자는 주소를 따로 입력해요).</p>
       </section>
 
       <section className="card p-4">

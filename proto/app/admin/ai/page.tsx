@@ -41,7 +41,7 @@ const FEATURES = [
 ] as const;
 const TIERS = [
   { key: "guest", name: "비회원", color: "#B4B2A9" },
-  { key: "member", name: "로그인 회원", color: "#378ADD" },
+  { key: "member", name: "일반 회원", color: "#378ADD" },
   { key: "subscriber", name: "구독 회원", color: "#2e9e5b" },
   { key: "admin", name: "관리자", color: "#7F77DD" },
   { key: "withdrawn", name: "탈퇴 회원(등급 모름)", color: "#d6d3cc" },
@@ -173,7 +173,7 @@ async function AdminAiContent({ searchParams }: { searchParams: Promise<Record<s
       )}
       {((memberNear !== null && memberNear >= 30) || (subscriberNear !== null && subscriberNear >= 30)) && (
         <div className="rounded-xl bg-warn-soft px-3.5 py-2.5 text-sm text-warn" role="alert">
-          회원 중 한도의 60% 넘게 쓰는 날이 {memberNear !== null && memberNear >= 30 ? `로그인 회원 ${memberNear}%` : `구독 회원 ${subscriberNear}%`}예요. 한도가 낮아서 불편할 수 있어요.
+          회원 중 한도의 60% 넘게 쓰는 날이 {memberNear !== null && memberNear >= 30 ? `일반 회원 ${memberNear}%` : `구독 회원 ${subscriberNear}%`}예요. 한도가 낮아서 불편할 수 있어요.
         </div>
       )}
       {reachedToday > 0 && (
@@ -211,7 +211,7 @@ async function AdminAiContent({ searchParams }: { searchParams: Promise<Record<s
           <Tile label="오늘 사용" value={`${n(usage.today)}회`} hint={spike === null ? "평소 기록 없음" : `평소의 ${spike.toFixed(1)}배`} tone={spikeBad ? "bad" : ""} />
           <Tile label={`최근 ${usage.days}일 사용`} value={`${n(usage.period)}회`} hint={change === null ? "비교할 지난 기록 없음" : `지난 ${usage.days}일 대비 ${change >= 0 ? "+" : ""}${change}%`} tone={growthBad ? "warn" : ""} />
           <Tile label="이번 달 사용" value={`${n(usage.month)}회`} />
-          <Tile label="오늘 쓴 로그인 회원" value={`${n(loggedPeople)}명`} />
+          <Tile label="오늘 AI 쓴 회원" value={`${n(loggedPeople)}명`} hint="일반·구독·관리자" />
           <Tile label="오늘 한도를 다 쓴 회원" value={`${n(reachedToday)}명`} tone={reachedToday > 0 ? "warn" : ""} />
           <Tile label="비회원 한도 소진 (누적)" value={`${n(usage.reached.guest_total)}곳`} hint="로그인 전환 대상" />
           <Tile label="비회원 오늘 사용" value={`${n(usage.guest_today)}회`} hint={`상한 ${n(cap)}`} tone={capRatio >= 1 ? "bad" : capRatio >= 0.8 ? "warn" : ""} />
@@ -257,7 +257,7 @@ async function AdminAiContent({ searchParams }: { searchParams: Promise<Record<s
       <section className="card p-4">
         <Heading title={`한도 대비 사용 (최근 ${usage.days}일)`} know="한도가 너무 낮아서 불편한지, 너무 넉넉해서 의미가 없는지 (사람이 하루에 한도의 몇 %를 쓰는지)" />
         <div className="flex flex-col gap-4">
-          {([["로그인 회원", usage.limits.member, dm], ["구독 회원", usage.limits.subscriber, ds]] as const).map(([name, limit, d]) => (
+          {([["일반 회원", usage.limits.member, dm], ["구독 회원", usage.limits.subscriber, ds]] as const).map(([name, limit, d]) => (
             <div key={name}>
               <p className="mb-1.5 text-sm">
                 {name} <span className="text-xs text-muted">· 하루 한도 {limit}회 · {n(d.total)}명·일</span>
