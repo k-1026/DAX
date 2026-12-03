@@ -2,8 +2,7 @@
 // 스튜디오 타일을 누르면 열리는 상세 화면들: 임대료 시뮬레이터, 현장 체크리스트, 추천 메일 받기.
 // 점수와 상관없는 기능만 둔다. 점수가 필요한 항목은 5단계에서 연결한다.
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { AiWorking } from "./ai-working";
+import { useEffect, useMemo, useState } from "react";
 import { getMailStatus, type MailStatus } from "./mail-status-actions";
 
 export type Candidate = { id: string; title: string; place: string; rent: number | null; fee: number | null };
@@ -11,13 +10,7 @@ export type StudioView = "simulator" | "checklist" | "mail";
 
 const TITLES: Record<StudioView, string> = { simulator: "임대료 비율 계산기", checklist: "현장 체크리스트", mail: "추천 메일 받기" };
 
-const WORK_STEPS: Record<"mail", string[]> = {
-  mail: ["AI가 내 메일 설정을 확인하는 중", "보낼 조건이 갖춰졌는지 점검하는 중", "결과를 정리하는 중"],
-};
-
 export function StudioDetail({ view, onBack, candidates, guest }: { view: StudioView; onBack: () => void; candidates: Candidate[]; guest: boolean }) {
-  const [ready, setReady] = useState(false);
-  const done = useCallback(() => setReady(true), []);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
@@ -26,10 +19,9 @@ export function StudioDetail({ view, onBack, candidates, guest }: { view: Studio
           ← 돌아가기
         </button>
       </div>
-      {!ready && view === "mail" && <AiWorking steps={WORK_STEPS[view]} onDone={done} />}
       {view === "simulator" && <RentSimulator candidates={candidates} />}
       {view === "checklist" && <FieldChecklist />}
-      {ready && view === "mail" && <MailPanel guest={guest} />}
+      {view === "mail" && <MailPanel guest={guest} />}
     </div>
   );
 }
@@ -188,7 +180,7 @@ function MailPanel({ guest }: { guest: boolean }) {
     );
   }
   return (
-    <div className="reveal-seq flex flex-col gap-4 text-sm">
+    <div className="flex flex-col gap-4 text-sm">
       <div className="rounded-xl bg-soft p-4 text-xs leading-relaxed text-muted">
         <p className="font-medium text-ink">이렇게 보내요</p>
         <ul className="mt-1.5 list-disc pl-4">
@@ -198,7 +190,7 @@ function MailPanel({ guest }: { guest: boolean }) {
         </ul>
       </div>
       {status === null ? (
-        <p className="text-muted">내 상태를 확인하는 중…</p>
+        <p role="status" className="text-muted">메일 수신 설정을 불러오는 중…</p>
       ) : !status.ok ? (
         <p role="alert" className="text-bad">상태를 불러오지 못했어요. 잠시 후 다시 열어 주세요.</p>
       ) : (

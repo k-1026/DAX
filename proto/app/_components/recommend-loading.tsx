@@ -28,7 +28,7 @@ export function RecommendProgress() {
           </div>
           <div role="progressbar" aria-label="AI 추천 준비 진행 중" className="size-28 shrink-0 animate-spin rounded-full border-4 border-accent/20 border-t-accent motion-reduce:animate-none" />
         </div>
-        <div className="flex flex-col items-center gap-1 text-xs text-muted"><span>추천 준비 중</span><span className="text-accent">잠시만 기다려 주세요</span></div>
+        <div className="flex flex-col items-center gap-2 text-center text-2xl font-bold leading-snug text-muted"><span>추천 준비 중</span><span className="text-accent">잠시만 기다려 주세요</span></div>
       </div>
     </section>
   );

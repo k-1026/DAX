@@ -42,7 +42,7 @@ function Heading({ title, know }: { title: string; know: string }) {
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-xl bg-soft px-3 py-2.5">
+    <div className="admin-metric">
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-0.5">
         <span className="text-xl font-medium">{value}</span>
@@ -55,7 +55,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
 function Progress({ value, max, label }: { value: number; max: number; label: string }) {
   const ratio = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
-    <div className="flex items-center gap-2 text-xs">
+    <div className="admin-horizontal-row">
       <span className="w-32 shrink-0 text-muted">{label}</span>
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-soft">
         <div className={`h-full rounded-full ${value >= max ? "bg-ok" : "bg-accent"}`} style={{ width: `${ratio}%` }} />
@@ -107,7 +107,7 @@ async function AdminWeightsContent() {
     <>
       <AdviceBox advice={advice} errors={adviceErrors} scope="보정안과 평가가 모이는 모습을 풀어서, 관리자가 지금 할 일을 정리했어요." />
 
-      <section className="card p-4">
+      <section data-admin-width="half" className="card p-4">
         <Heading title="보정안이 나오려면" know="왜 아직 보정안이 없는지, 무엇이 갖춰져야 하는지" />
         <ul className="flex flex-col gap-1.5 text-sm">
           <CheckLine ok={parts.categoryCount > 0} title={`업종 목록 ${parts.categoryCount}개`} hint={parts.categoryCount > 0 ? "" : "아직 정해지지 않았어요"} />
@@ -116,6 +116,36 @@ async function AdminWeightsContent() {
           <CheckLine ok={parts.withReason >= parts.minSamples} title={`평가 표본 ${parts.withReason}건`} hint={`보정안은 사유를 고른 싫어요 ${parts.minSamples}건·${parts.minUsers}명부터`} />
         </ul>
         <p className="mt-2.5 text-xs text-faint">위 네 가지가 모두 갖춰지면 주간 분석이 보정안을 만들어요.</p>
+      </section>
+
+      <section data-admin-width="half" className="card p-4">
+        <Heading title="평가가 모이는 현황 (전체)" know="사용자 평가가 몇 건 쌓였는지, 싫어요 이유가 어디에 몰리는지, 보정안에 필요한 표본까지 얼마나 남았는지" />
+        <div data-admin-metrics className="grid gap-3">
+          <Tile label="전체 평가" value={`${parts.total.toLocaleString("ko-KR")}건`} />
+          <Tile label="좋아요" value={`${parts.good.toLocaleString("ko-KR")}건`} hint={parts.total > 0 ? `${pct(parts.good, parts.total)}%` : ""} />
+          <Tile label="싫어요" value={`${parts.bad.toLocaleString("ko-KR")}건`} />
+          <Tile label="사유를 고른 싫어요" value={`${parts.withReason.toLocaleString("ko-KR")}건`} />
+        </div>
+        <div className="mt-3 flex flex-col gap-1.5">
+          <Progress value={parts.withReason} max={parts.minSamples} label="보정안 표본" />
+        </div>
+        <h3 className="mb-1.5 mt-4 text-[0.8125rem] font-medium text-muted">싫어요 이유 분포</h3>
+        {parts.withReason === 0 ? (
+          <p className="text-xs text-faint">사유를 고른 싫어요가 아직 없어요.</p>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {REASON_KEYS.map((key) => (
+              <div key={key} className="admin-horizontal-row">
+                <span className="w-24 shrink-0">{REASON_LABEL[key]}</span>
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-soft">
+                  <div className={`h-full rounded-full ${key === "info_error" ? "bg-warn" : "bg-accent"}`} style={{ width: `${(parts.reasonCounts[key] / maxReason) * 100}%` }} />
+                </div>
+                <span className="w-20 shrink-0 text-right tabular-nums text-muted">{parts.reasonCounts[key]}건 ({pct(parts.reasonCounts[key], parts.withReason)}%)</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="mt-2.5 text-xs text-faint">업종이 아직 정해지지 않아 전체 평가를 한 묶음으로 보여 줘요. 한 사람이 여러 이유를 고르면 이유마다 세요. 사용자 수와 회원 정보는 보여 주지 않아요.</p>
       </section>
 
       <section className="card p-4">
@@ -161,36 +191,6 @@ async function AdminWeightsContent() {
           </div>
         )}
         <p className="mt-2.5 text-xs text-faint">승인은 &quot;팀이 이 방향에 동의했다&quot;는 기록이에요. 점수 가중치를 바로 바꾸지는 않고, 조정 크기는 스코어링 확정 때 정해요. 반려는 이유를 꼭 적어 주세요.</p>
-      </section>
-
-      <section className="card p-4">
-        <Heading title="평가가 모이는 현황 (전체)" know="사용자 평가가 몇 건 쌓였는지, 싫어요 이유가 어디에 몰리는지, 보정안에 필요한 표본까지 얼마나 남았는지" />
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2.5">
-          <Tile label="전체 평가" value={`${parts.total.toLocaleString("ko-KR")}건`} />
-          <Tile label="좋아요" value={`${parts.good.toLocaleString("ko-KR")}건`} hint={parts.total > 0 ? `${pct(parts.good, parts.total)}%` : ""} />
-          <Tile label="싫어요" value={`${parts.bad.toLocaleString("ko-KR")}건`} />
-          <Tile label="사유를 고른 싫어요" value={`${parts.withReason.toLocaleString("ko-KR")}건`} />
-        </div>
-        <div className="mt-3 flex flex-col gap-1.5">
-          <Progress value={parts.withReason} max={parts.minSamples} label="보정안 표본" />
-        </div>
-        <h3 className="mb-1.5 mt-4 text-[0.8125rem] font-medium text-muted">싫어요 이유 분포</h3>
-        {parts.withReason === 0 ? (
-          <p className="text-xs text-faint">사유를 고른 싫어요가 아직 없어요.</p>
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            {REASON_KEYS.map((key) => (
-              <div key={key} className="flex items-center gap-2 text-xs">
-                <span className="w-24 shrink-0">{REASON_LABEL[key]}</span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-soft">
-                  <div className={`h-full rounded-full ${key === "info_error" ? "bg-warn" : "bg-accent"}`} style={{ width: `${(parts.reasonCounts[key] / maxReason) * 100}%` }} />
-                </div>
-                <span className="w-20 shrink-0 text-right tabular-nums text-muted">{parts.reasonCounts[key]}건 ({pct(parts.reasonCounts[key], parts.withReason)}%)</span>
-              </div>
-            ))}
-          </div>
-        )}
-        <p className="mt-2.5 text-xs text-faint">업종이 아직 정해지지 않아 전체 평가를 한 묶음으로 보여 줘요. 한 사람이 여러 이유를 고르면 이유마다 세요. 사용자 수와 회원 정보는 보여 주지 않아요.</p>
       </section>
 
       <section className="card p-4">

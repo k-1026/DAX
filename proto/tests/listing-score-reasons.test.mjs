@@ -14,6 +14,28 @@ const labels = { station: '지하철역 거리', floor: '층', age: '건물 연�
 const category = { category_id: 3, category: '뷰티', total: 84.8, coverage: 90, excluded: null, notes: ['building_missing'], factors: { station: { score: 100, weight: 35 }, floor: { score: 100, weight: 20 }, age: { score: 47, weight: 10 }, building: { score: null, weight: 5 } } };
 const score = { labels, version: 'v1', items: [{ ...category, category_id: 4, category: '공연문화', total: 89.1 }, category] };
 
+test('v3 인자를 비용·공간·입지·업종적합 순서로 묶고 누락·추가 항목도 보존한다', () => {
+  assert.equal(typeof components.groupScoreFactors, 'function');
+  const keys = ['transit', 'value', 'rent_deposit', 'area_fit', 'use_fit', 'demand', 'commerce', 'building', 'age', 'floor', 'future'];
+  const item = { ...category, factors: Object.fromEntries(keys.map(key => [key, { score: key === 'building' ? null : 75, weight: 10 }])) };
+  const groups = components.groupScoreFactors(item, {});
+  assert.deepEqual(groups.map(group => group.title), ['비용', '공간', '입지', '업종적합', '기타 항목']);
+  assert.deepEqual(groups.slice(0, 4).map(group => group.keys), [['rent_deposit', 'value'], ['floor', 'area_fit', 'age'], ['transit', 'commerce', 'demand'], ['use_fit', 'building']]);
+  assert.equal(new Set(groups.flatMap(group => group.keys)).size, keys.length);
+  assert.equal(item.factors.building.score, null);
+});
+
+test('서버 그룹 정의를 사용하며 v1 항목도 빠짐없이 표시한다', () => {
+  const groups = components.groupScoreFactors(category, { group_factors: { location: ['station', 'floor'] } });
+  assert.equal(groups.flatMap(group => group.keys).length, Object.keys(category.factors).length);
+  assert.equal(new Set(groups.flatMap(group => group.keys)).size, Object.keys(category.factors).length);
+  assert.ok(groups.find(group => group.title === '입지').keys.includes('station'));
+  const html = renderToStaticMarkup(createElement(components.ListingScoreReasons, { score, categoryId: 3 }));
+  assert.ok(html.includes('data-factor-group="space"'));
+  assert.ok(html.includes('35%'));
+  assert.ok(html.includes('정보 없음'));
+});
+
 test('선택 업종의 실제 점수로 강점과 보완을 요약하고 누락 정보와 구분한다', () => {
   assert.equal(typeof components.scoreHighlights, 'function');
   const result = components.scoreHighlights(category, labels);
