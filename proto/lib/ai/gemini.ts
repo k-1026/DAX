@@ -2,11 +2,12 @@
 // GEMINI_API_KEY가 비어 있으면 null을 돌려준다. 부르는 쪽은 null이면 기존 규칙 방식으로 대신 처리한다.
 import "server-only";
 import { GoogleGenAI } from "@google/genai";
+import { isRetryableStatus, retryDelayMs } from "./retry";
 
-/** 문장으로 찾기, 리뷰 분류 1차, 개선 후보 묶기에 쓰는 모델 (무료 구간) */
-export const GEMINI_MODEL = "gemini-3.5-flash-lite";
-/** 리뷰 분류 2차 확인에 쓰는 모델. 1차와 다른 모델이어야 비교 의미가 있다. */
-export const GEMINI_CHECK_MODEL = "gemini-3.6-flash";
+/** 문장으로 찾기, 리뷰 분류 1차, 개선 후보 묶기에 쓰는 모델 (무료 구간). 환경변수 GEMINI_MODEL로 코드 수정 없이 바꿀 수 있다. */
+export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+/** 리뷰 분류 2차 확인에 쓰는 모델. 1차와 다른 모델이어야 비교 의미가 있다. 환경변수 GEMINI_CHECK_MODEL로 바꿀 수 있다. */
+export const GEMINI_CHECK_MODEL = process.env.GEMINI_CHECK_MODEL?.trim() || "gemini-3.6-flash";
 
 let cached: GoogleGenAI | null | undefined;
 
@@ -18,7 +19,7 @@ export function getGemini(): GoogleGenAI | null {
   return cached;
 }
 
-export type GeminiJsonResult = { ok: true; data: unknown } | { ok: false; reason: "no_key" | "not_completed" | "bad_json" | "error" };
+export type GeminiJsonResult = { ok: true; data: unknown } | { ok: false; reason: "no_key" | "not_completed" | "bad_json" | "error"; retryable?: boolean };
 
 type AskParams = {
   system: string;
@@ -44,6 +45,12 @@ export async function askGeminiJson(params: AskParams): Promise<GeminiJsonResult
   const attempts = 1 + Math.max(0, Math.floor(params.retries ?? 0));
   let last: GeminiJsonResult = { ok: false, reason: "error" };
   for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (attempt > 0) {
+      // 잘못된 요청(400 등)은 다시 물어도 똑같이 실패하므로 바로 멈춘다.
+      if (last.ok || !last.retryable) break;
+      // 곧바로 다시 물으면 같은 이유(429 등)로 또 막히므로 간격을 두고 묻는다.
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs(attempt - 1)));
+    }
     last = await askOnce(client, params);
     if (last.ok) return last;
   }
@@ -66,7 +73,7 @@ async function askOnce(client: GoogleGenAI, params: AskParams): Promise<GeminiJs
       // 다시 묻기는 위의 askGeminiJson이 정해진 횟수만큼 직접 한다(부품 자체의 자동 재시도는 끔).
       { timeout_ms: params.timeoutMs ?? 10_000, retries: { strategy: "none" } },
     );
-    if (interaction.status && interaction.status !== "completed") return { ok: false, reason: "not_completed" };
+    if (interaction.status && interaction.status !== "completed") return { ok: false, reason: "not_completed", retryable: true };
     const text = interaction.output_text;
     if (!text) return { ok: false, reason: "bad_json" };
     try {
@@ -76,7 +83,8 @@ async function askOnce(client: GoogleGenAI, params: AskParams): Promise<GeminiJs
     }
   } catch (error) {
     // 키 값이 로그에 남지 않도록 오류 종류만 남긴다.
-    console.error(`[ai] Gemini 호출 실패 (${error instanceof Error ? error.name : "unknown"})`);
-    return { ok: false, reason: "error" };
+    const status = typeof (error as { status?: unknown })?.status === "number" ? (error as { status: number }).status : undefined;
+    console.error(`[ai] Gemini 호출 실패 (${error instanceof Error ? error.name : "unknown"}${status ? ` ${status}` : ""})`);
+    return { ok: false, reason: "error", retryable: isRetryableStatus(status) };
   }
 }
