@@ -125,10 +125,19 @@ export function GongsilChat() {
     const applied = apply(result.href, ["floors", "deposit_max", "sort"]);
     await say({
       text: `알겠심더! 조건에 맞는 빈 상가가 ${result.total.toLocaleString("ko-KR")}곳 있어예 🔍 뒤에 조건하고 지도·순위에 바로 반영해 놨어예.${keptText ? ` (먼저 골라 두신 ${keptText} 조건도 그대로 넣었어예.)` : ""}${first}${result.remaining === null ? "" : ` (AI 횟수 ${result.remaining}회 남았어예)`}`,
-      link: { href: applied, label: "창 닫고 지도·순위 보기" },
-      options: [{ label: "처음부터 다시", value: "restart" }],
+      link: result.comment ? undefined : { href: applied, label: "창 닫고 지도·순위 보기" },
+      options: result.comment ? undefined : [{ label: "처음부터 다시", value: "restart" }],
       step: "end",
     });
+    // Gemini가 쓴 추천 한마디(받았을 때만). 버튼은 마지막 말풍선에 붙인다.
+    if (result.comment) {
+      await say({
+        text: `🤖 AI 한마디: ${result.comment}`,
+        link: { href: applied, label: "창 닫고 지도·순위 보기" },
+        options: [{ label: "처음부터 다시", value: "restart" }],
+        step: "end",
+      });
+    }
   }
 
   async function pick(step: string, option: Option) {

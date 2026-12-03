@@ -45,7 +45,7 @@ with targets (no, file, kind, obj, extra, note) as (
   (37, '20261202020000_listing_score_detail', 'function', 'listing_score_detail',   null,                 '함수 listing_score_detail'),
   (38, '20261203030000_ai_cost',             'table',    'ai_calls',               null,                 '표 ai_calls'),
   (39, '20261203050000_scoring_v3',          'function', 'scoring_v3_load',        null,                 '함수 scoring_v3_load'),
-  (40, '20261203090000_mail_category',       'function_has', 'my_first_mail_preview', 'category_id',       'my_first_mail_preview 안에 category_id')
+  (40, '20261203090000_mail_category',       'body',     'my_first_mail_preview', 'category_id',       'my_first_mail_preview 안에 category_id')
 )
 select
   t.no   as "#",
