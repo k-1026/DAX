@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { kstDaysSince } from "@/lib/admin/kst-days";
 import { adviseScreen } from "@/lib/admin/playbook-files";
 import { diffOf, fetchListingsInputs, listingsSignals, numberOrNull as num, stepOf as step, type ListingRun as Run } from "@/lib/admin/screen-advice";
 import { createClient } from "@/lib/supabase/server";
@@ -10,10 +11,8 @@ import { AdminBreakdownChart } from "../_components/breakdown-chart";
 
 export const metadata: Metadata = { title: "매물 갱신 | DːON 관리자", robots: { index: false, follow: false } };
 
-const DAY = 86_400_000;
-
-// 지금 시각을 쓰는 계산은 화면 함수 밖에 둔다.
-const daysSince = (date: Date) => Math.floor((Date.now() - date.getTime()) / DAY);
+// 지금 시각을 쓰는 계산은 화면 함수 밖에 둔다. "오늘/며칠 전"은 한국 날짜 기준.
+const daysSince = (date: Date) => kstDaysSince(date, Date.now());
 
 
 const STEP_LABEL: Record<string, string> = { quality_check: "품질 검사", diff: "변경 비교", validate: "검증", score: "점수", mail: "메일" };

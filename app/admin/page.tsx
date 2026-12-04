@@ -3,14 +3,13 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { kstDaysSince, kstMonthDay } from "@/lib/admin/kst-days";
 import { collectAttention } from "@/lib/admin/screen-advice";
 import { AttentionBox } from "./_components/attention-box";
 import { AdminBreakdownChart } from "./_components/breakdown-chart";
 
-const DAY = 86_400_000;
-
-// 지금 시각을 쓰는 계산은 화면 함수 밖에 둔다.
-const daysSince = (date: Date) => Math.floor((Date.now() - date.getTime()) / DAY);
+// 지금 시각을 쓰는 계산은 화면 함수 밖에 둔다. "오늘/며칠 전"은 한국 날짜 기준.
+const daysSince = (date: Date) => kstDaysSince(date, Date.now());
 
 type Tone = "ok" | "warn" | "bad" | "";
 const toneText: Record<Tone, string> = { ok: "text-ok", warn: "text-warn", bad: "text-bad", "": "text-muted" };
@@ -58,7 +57,7 @@ async function AdminOverviewContent() {
   const last = refresh.data?.[0];
   const lastAt = last ? new Date(last.finished_at ?? last.started_at) : null;
   const days = lastAt ? daysSince(lastAt) : null;
-  const lastText = lastAt ? `${lastAt.getMonth() + 1}/${lastAt.getDate()}` : "기록 없음";
+  const lastText = lastAt ? kstMonthDay(lastAt) : "기록 없음";
   const refreshTone: Tone = last?.status === "failed" ? "bad" : days !== null && days > 3 ? "bad" : days !== null ? "ok" : "warn";
 
   const sent = mailSent.count ?? 0;
