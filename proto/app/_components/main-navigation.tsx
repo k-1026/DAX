@@ -24,6 +24,7 @@ export function MainNavigation() {
   }
   return (
     <nav aria-label="메인 메뉴" className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1">
+      <Link href="/intro" className={itemClass(pathname === "/intro")} title="소개 첫 화면으로 돌아가기">첫 화면</Link>
       {onHome ? <button type="button" onClick={findSpace} aria-pressed="true" className={itemClass(true)}>공실 찾기</button> : <Link href="/" className={itemClass(false)}>공실 찾기</Link>}
       {pages.map(page => {
         const active = pathname === page.href || pathname.startsWith(`${page.href}/`);
