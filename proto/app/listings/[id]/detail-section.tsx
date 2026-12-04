@@ -112,7 +112,7 @@ function DetailView({ item, point, score, categoryId }: { item: ListingDetail; p
             </div>
           </div>
           <aside aria-label="업종별 추천 점수" className="flex shrink-0 flex-col items-center gap-1.5 rounded-2xl border border-line bg-soft px-3 py-2">
-            <ScoreRing score={highlightedScore?.total ?? null} />
+            <ScoreRing score={highlightedScore?.total ?? null} showDecimal />
             <span className="max-w-20 break-words text-center text-[10px] text-muted">{highlightedScore ? `${categoryId == null ? "최고 업종 · " : ""}${highlightedScore.category} 기준` : "점수 미확정"}</span>
           </aside>
         </div>
