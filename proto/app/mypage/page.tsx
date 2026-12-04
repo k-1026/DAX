@@ -350,6 +350,13 @@ async function MypageContent() {
           </Section>
         </aside>
       </div>
+
+      <section aria-label="회원 탈퇴" className="flex flex-col items-end gap-2 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+        <p className="text-right text-xs text-muted">탈퇴하면 계정을 복구할 수 없습니다.</p>
+        <Link href="/mypage/withdraw" className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg bg-red-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700">
+          회원 탈퇴
+        </Link>
+      </section>
     </>
   );
 }
