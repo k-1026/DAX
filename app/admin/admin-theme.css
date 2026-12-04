@@ -58,10 +58,15 @@
 .admin-overview-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; }
 .admin-overview-links a { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: var(--panel); font-size: 13px; }
 .admin-overview-links a:hover { background: var(--soft); color: var(--accent); }
-.admin-page-body > section.admin-spotlight { background: var(--accent); color: var(--panel); border-color: var(--accent); }
-.admin-spotlight .text-muted, .admin-spotlight .admin-overview-ratio, .admin-spotlight .admin-overview-ratio span { color: var(--panel); }
-.admin-spotlight .text-muted, .admin-spotlight .admin-overview-ratio span { opacity: .85; }
-.admin-spotlight a { color: var(--panel); border-color: currentColor; }
+/* 고정된 밝은 배경에서는 OS 다크 모드에서도 어두운 글자를 유지한다. */
+.admin-page-body > section.admin-spotlight { background: #ffffff; color: #1f1f1f; border: 2px solid #D3E3FD; animation: admin-spotlight-glow 2.4s ease-in-out infinite; }
+@keyframes admin-spotlight-glow {
+  0%, 100% { box-shadow: 0 0 3px #D3E3FD55, 0 0 8px #D3E3FD33; }
+  50% { box-shadow: 0 0 8px #D3E3FD, 0 0 22px #D3E3FDaa; }
+}
+.admin-spotlight .admin-overview-ratio { color: #1f1f1f; }
+.admin-spotlight .text-muted, .admin-spotlight .admin-overview-ratio span { color: #5f6368; }
+.admin-spotlight a { color: #0b57d0; border-color: currentColor; }
 .admin-month-chart { display: flex; align-items: stretch; gap: 14px; min-width: 0; overflow-x: auto; padding: 8px 0 6px; }
 .admin-month-column { flex: 1 0 52px; min-width: 52px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .admin-month-track { height: 120px; display: flex; align-items: end; width: 100%; max-width: 46px; border-bottom: 1px solid var(--line); }
@@ -100,3 +105,4 @@
   .admin-overview-health { gap: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .admin-shell *, .admin-shell *::before, .admin-shell *::after { scroll-behavior: auto !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .admin-page-body > section.admin-spotlight { animation: none; box-shadow: 0 0 8px #D3E3FD66; } }
